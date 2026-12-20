@@ -15,8 +15,8 @@ and open issues are in **`TASKS.md`**.
 **Phase 1 (visual foundation + interactive map) and Phase 2 (archive, statistics,
 about/methodology, privacy, accessibility; SPEC.md §40) are complete and were
 approved by the owner on 20 December 2026. Phase 3 (PostgreSQL/Supabase, auth,
-admin area, manual case workflow, audit log) is implemented and awaiting the
-owner's review.** Remaining blockers are listed in TASKS.md. Do **not** start
+admin area, manual case workflow, audit log) is complete and was approved by
+the owner on 20 December 2026.** Remaining blockers are listed in TASKS.md. Do **not** start
 Phase 4+ (news sources, AI pipeline, sync jobs, public submissions, deployment)
 without explicit approval.
 

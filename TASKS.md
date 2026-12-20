@@ -113,7 +113,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 - [~] Without JavaScript the archive search and pagination work; the filter selects need JS.
 - [ ] Homepage: optional `?an=` / `?judet=` deep links into the map
 
-## Phase 3 — Database and administration (implemented — awaiting owner review)
+## Phase 3 — Database and administration (complete — approved by the owner on 20 December 2026)
 
 ### Done
 - [x] PostgreSQL schema `femicid` in Supabase migrations: counties, cases, victims, articles,
@@ -160,7 +160,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
       `.env.local.example`, README, ARCHITECTURE, DATA_SOURCES
 
 ### Blockers / must do before using real data in production
-- [ ] Owner review and approval of Phase 3.
+- [x] Owner review and approval of Phase 3 (20 December 2026).
 - [ ] Choose and set up hosting + a hosted Supabase project (free tier) — needs the owner's approval
       (no deployment has been made). Configure custom SMTP for Auth e-mails (the built-in mailer is
       for testing only) and the Auth settings listed in docs/DATABASE.md.
