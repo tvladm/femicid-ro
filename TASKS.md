@@ -221,8 +221,9 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
       unreviewed articles
 - [x] /despre (automation and AI sections) and /confidentialitate (analysed articles, retention)
       updated
-- [x] Tests: see "Test results" in the Phase 4 report (unit, database integration with a local
-      fixture news site and a fake model server, admin e2e incl. axe-core scans of the new pages)
+- [x] Tests (all run on 20 December 2026): 137 unit, 20 database integration (`npm run test:db`,
+      incl. a local fictional news site and a fake model server), 34 admin e2e
+      (`npm run test:e2e:admin`, incl. axe-core scans of the new pages), 55 public e2e
 
 ### Blockers / must do before enabling real sources
 - [ ] Owner review and approval of Phase 4.
