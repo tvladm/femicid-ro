@@ -647,24 +647,31 @@ interface CandidateRow {
 
 /**
  * Claims queued candidates: newly reported articles before historical ones,
- * and alternating between sites (so one site's backlog does not make the
- * run wait on that site's politeness interval).
+ * then those whose (possibly URL-derived) title names a woman, and
+ * alternating between sites (so one site's backlog does not make the run
+ * wait on that site's politeness interval).
  */
 async function claimCandidates(db: Queryable, limit: number, ids: string[] | null): Promise<CandidateRow[]> {
   const { rows } = await db.query<CandidateRow>(
-    `with ranked as (
-       select id, priority, discovered_at,
-              row_number() over (partition by substring(url from '^https?://([^/]+)') order by priority, discovered_at) as rn
+    `with queued as (
+       select id, priority, discovered_at, url,
+              case when lower(translate(title, 'ăâîșşțţĂÂÎȘŞȚŢ', 'aaissttAAISSTT'))
+                        ~ '\\m(femei|femeia|femeie|femicid|sotia|sotie|sotiei|mama|mamei|fiica|tanara|tinara|batrana|iubita|concubina|partenera|bunica|eleva|studenta|pensionara)\\M'
+                   then 0 else 1 end as woman_rank
          from femicid.candidate_articles
         where status = 'queued'
           and (next_attempt_at is null or next_attempt_at <= now())
           and (locked_until is null or locked_until < now())
           and ($2::uuid[] is null or id = any($2::uuid[]))
-        order by priority, discovered_at
+     ), ranked as (
+       select id, priority, woman_rank, discovered_at,
+              row_number() over (partition by substring(url from '^https?://([^/]+)') order by priority, woman_rank, discovered_at) as rn
+         from queued
+        order by priority, woman_rank, discovered_at
         limit 2000
      ), picked as (
        select c.id from femicid.candidate_articles c join ranked r on r.id = c.id
-        order by r.priority, r.rn, r.discovered_at
+        order by r.priority, r.woman_rank, r.rn, r.discovered_at
         limit $1
         for update of c skip locked
      )
