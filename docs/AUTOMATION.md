@@ -157,6 +157,7 @@ and incident groups, and writes the same data, metadata only, to
 | `FEMICID_LIVE_SOURCES` | `gdelt-romania,digi24,hotnews,stirileprotv,adevarul,libertatea` | Catalogue keys to test |
 | `FEMICID_LIVE_BACKFILL_DAYS` | `7` | Days of history to search |
 | `FEMICID_LIVE_MAX_FETCHES` | `20` | Article fetches per run (polite limit) |
+| `FEMICID_LIVE_PUBLIC_LOG` | unset | Set it wherever the output is public (for example a public CI log): only counts, per-site detection and warnings with article addresses reduced to the site are printed, never headlines or links of unreviewed articles |
 
 Being polite to publishers is built in: robots.txt, at least 10 seconds between
 requests to one host, and the fetch cap. A full run takes several minutes.
