@@ -20,7 +20,7 @@ test.describe("admin accessibility (axe-core)", () => {
 
   test.describe("signed in", () => {
     test.use({ storageState: storageState("admin") });
-    for (const path of ["/admin", "/admin/cazuri", "/admin/cazuri?statut=published&judet=CJ", "/admin/cazuri/nou", "/admin/jurnal", "/admin/setari", "/admin/administratori", "/admin/candidati", "/admin/candidati?statut=all", "/admin/import", "/admin/surse", "/admin/surse/noua", "/admin/sincronizare"]) {
+    for (const path of ["/admin", "/admin/cazuri", "/admin/cazuri?statut=published&judet=CJ", "/admin/cazuri/nou", "/admin/jurnal", "/admin/setari", "/admin/administratori", "/admin/candidati", "/admin/candidati?statut=all", "/admin/import", "/admin/surse", "/admin/surse/noua", "/admin/surse/catalog", "/admin/cautare-istorica", "/admin/sincronizare"]) {
       test(`${path} has no WCAG A/AA violations`, async ({ page }) => {
         await page.goto(path);
         await expect(page.locator("main:visible h1")).toBeVisible();

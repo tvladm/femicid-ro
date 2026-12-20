@@ -39,7 +39,7 @@ export default defineConfig({
       command: `npx next start -p ${PORT}`,
       url: `http://localhost:${PORT}`,
       // Fictional *.fictiv.test hosts resolve to the local fixture site (test-only; ignored for real data).
-      env: { FEMICID_TEST_FETCH_HOSTS: `stiri.fictiv.test=127.0.0.1:${NEWS_PORT},ziar.fictiv.test=127.0.0.1:${NEWS_PORT}` },
+      env: { FEMICID_TEST_FETCH_HOSTS: ["stiri", "ziar", "arhiva", "gdelt"].map((h) => `${h}.fictiv.test=127.0.0.1:${NEWS_PORT}`).join(",") },
       reuseExistingServer: false,
       timeout: 60_000,
     },

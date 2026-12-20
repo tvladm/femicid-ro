@@ -1,0 +1,45 @@
+# Scheduled news synchronization for a deployed femicid.ro instance.
+#
+# Calls POST /api/sync every 15 minutes. Each call discovers new articles,
+# advances historical backfill jobs and analyses queued articles; it never
+# publishes anything. Nothing happens until both repository secrets are set
+# (Settings → Secrets and variables → Actions):
+#   FEMICID_SYNC_URL     e.g. https://example.org/api/sync
+#   FEMICID_SYNC_SECRET  the same value as the deployment's FEMICID_SYNC_SECRET
+# and "Sincronizare programată" is enabled in /admin/sincronizare.
+# GitHub runs scheduled workflows only from the default branch, and may
+# delay them when its runners are busy.
+name: Scheduled sync
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: femicid-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Call the sync endpoint
+        env:
+          SYNC_URL: ${{ secrets.FEMICID_SYNC_URL }}
+          SYNC_SECRET: ${{ secrets.FEMICID_SYNC_SECRET }}
+        run: |
+          if [ -z "$SYNC_URL" ] || [ -z "$SYNC_SECRET" ]; then
+            echo "FEMICID_SYNC_URL or FEMICID_SYNC_SECRET is not set; nothing to do."
+            exit 0
+          fi
+          status=$(curl --silent --show-error --max-time 330 --retry 2 --retry-delay 20 \
+            --output response.json --write-out '%{http_code}' \
+            --request POST --header "Authorization: Bearer $SYNC_SECRET" "$SYNC_URL")
+          echo "HTTP $status"
+          # The summary holds counts only (no article content or personal data).
+          head -c 2000 response.json; echo
+          test "$status" = "200"

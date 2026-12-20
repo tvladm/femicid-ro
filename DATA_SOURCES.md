@@ -63,17 +63,28 @@ application. **No real cases have been entered yet**: the local database holds
 the same fictional dataset (`npm run db:import-demo`), marked as a `demo`
 dataset so that it can only be served in demo mode (`database-demo`).
 
-### Automated discovery (Phase 4)
+### Automated discovery (Phases 4 and 5A)
 
-Phase 4 adds feed monitoring and manual URL imports (methodology:
-[`docs/AI_METHODOLOGY.md`](docs/AI_METHODOLOGY.md)). **No sources are
-configured yet**: an administrator adds each feed in `/admin/surse` only after
-checking the publisher's terms of use and robots.txt, and records the result in
-the source's notes. Each enabled source will be listed here:
+Articles are discovered automatically from RSS/Atom feeds, sitemaps, listing
+pages and the GDELT DOC 2.0 search API, and historical backfill searches the
+sources' archives (methodology: [`docs/AI_METHODOLOGY.md`](docs/AI_METHODOLOGY.md);
+operations: [`docs/AUTOMATION.md`](docs/AUTOMATION.md)).
+
+`src/lib/ingestion/catalogue.ts` holds a starting list of site addresses:
+national news sites, regional news sites (one or more per county where known),
+the 42 county police inspectorates (`{code}.politiaromana.ro`) and one GDELT
+search. It lists addresses only. Importing it (`/admin/surse/catalog`) detects
+each site's feed and sitemaps from its homepage and robots.txt; the resulting
+sources are created **disabled**. An administrator enables them only after
+checking each publisher's terms of use (the confirmation and its date are
+stored on the source). The addresses were written without access to the sites
+from the development environment, so some may be outdated; detection reports
+those. **No source has been enabled against a real site yet.** Once sources
+are enabled, list them here:
 
 | Publication | Discovery method | Terms / robots.txt checked | Notes |
 | --- | --- | --- | --- |
-| — | — | — | none configured |
+| — | — | — | none enabled |
 
 For every article the system stores the normalized URL, headline, publication,
 publication date, a content hash, short evidence quotes verified against the

@@ -186,7 +186,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 - [~] Next.js dev mode logs a "params outside Suspense" warning for `/demonstrativ/articol/[id]`
       (production build unaffected).
 
-## Phase 4 — Discovery, analysis and review queue (implemented — awaiting the owner's review)
+## Phase 4 — Discovery, analysis and review queue (complete — approved by the owner on 20 December 2026)
 
 ### Done
 - [x] Migration `20261221120000_ingestion.sql`: `news_sources`, `feed_items_seen`,
@@ -226,11 +226,11 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
       (`npm run test:e2e:admin`, incl. axe-core scans of the new pages), 55 public e2e
 
 ### Blockers / must do before enabling real sources
-- [ ] Owner review and approval of Phase 4.
-- [ ] No feeds are preconfigured. For each real source: check the publisher's terms of use and
-      robots.txt, prefer official RSS feeds, record the result in the source's notes.
-- [ ] Scheduled synchronization needs an external scheduler calling `/api/sync` (for example a
-      hosting cron job); none is configured or committed. Decide the interval with the owner.
+- [x] Owner review and approval of Phase 4 (20 December 2026).
+- [~] Sources: a starting catalogue and automatic detection now exist (Phase 5A); each real
+      source still needs the publisher's terms checked before it is enabled.
+- [~] Scheduled synchronization: `.github/workflows/sync.yml` calls `/api/sync` every 15 minutes
+      once its secrets are set (Phase 5A); needs a deployment.
 - [ ] If a language model is enabled: the owner decides the provider account, the monthly budget,
       and confirms the provider's data-processing terms; the privacy page already says that
       article text is then sent to the provider.
@@ -246,7 +246,59 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 - [~] Serverless platforms may stop a run at their own time limit; `FEMICID_SYNC_MAX_SECONDS`
       should be set below it. Leases make interrupted items retry automatically.
 
+## Phase 5A — Automated collection (implemented — real-source verification pending)
+
+The owner made automated discovery the primary goal on 20 December 2026: the editor's recurring
+work should be Approve/Reject only. Operations, services and costs: `docs/AUTOMATION.md`.
+
+### Done
+- [x] Migration `20261222120000_automation.sql`: source kinds, scope/county, terms confirmation,
+      `backfill_jobs`, incident groups, suggested cases, priorities; RLS + `femicid_app` policy
+- [x] Discovery from XML sitemaps (indexes, Google News titles, gzip), paginated listing pages
+      and the GDELT DOC 2.0 API (free, no key), besides RSS/Atom; `strict`/`broad` topic filter
+      (`broad` for URL-derived titles); provisional titles replaced by the page headline
+- [x] Source detection from a site address (homepage feed links, common feed paths, robots.txt
+      sitemaps) and a starting catalogue (national and regional news sites, 42 county police
+      inspectorates, GDELT); sources are created disabled; enabling requires confirming the
+      publisher's terms (stored, audited); bulk enable
+- [x] Historical backfill (`/admin/cautare-istorica`): per-source jobs for a period, advanced a
+      few steps per synchronization (≤ 40% of a run), round-robin across sites, backoff and
+      automatic stop after repeated failures, cancellable; new reports are processed first
+- [x] Automatic incident grouping on strong matches only (same county, compatible date or same
+      locality, no conflicting facts); editors can detach an article (never regrouped)
+- [x] One-click decisions on an incident: approve and publish (or wait for a second editor with
+      `FEMICID_REQUIRE_INDEPENDENT_APPROVAL`), add to the suggested case, reject all; merged facts
+      with conflicts left empty and listed; the next article opens after each decision
+- [x] Scheduled workflow `.github/workflows/sync.yml` (no-op until its secrets are set)
+- [x] Docs: `docs/AUTOMATION.md` (services, credentials, costs), methodology, database,
+      architecture, data sources; /despre and /confidentialitate updated
+- [x] Tests (all run on 20 December 2026): 158 unit (21 new: sitemaps, listings, GDELT, topic
+      filter, grouping, merge rules, catalogue), 30 database integration (10 new, against a
+      fictional archive site with sitemaps, listing pages and a fake GDELT endpoint: detection,
+      terms check, backfill, grouping, one-click publish, independent approval, rejection, detach),
+      37 admin e2e (new: terms confirmation, one-click approve-and-publish reaching the public
+      archive, axe scans of the catalogue and backfill pages, editor access), 55 public e2e
+
+### Blockers / must do before relying on it
+- [ ] **Verify against real news sites and the real GDELT API.** The development sandbox blocks
+      them; the catalogue addresses, each site's feed/sitemap layout and GDELT's query behaviour
+      are unverified.
+- [ ] A deployment (hosting + Supabase) with `FEMICID_SYNC_SECRET`, and the workflow secrets
+      `FEMICID_SYNC_URL` / `FEMICID_SYNC_SECRET` — needs the owner's approval (Phase 5).
+- [ ] The owner checks each publisher's terms before enabling sources; record them in
+      DATA_SOURCES.md.
+- [ ] Optional AI analysis: the owner creates an Anthropic API key and sets a monthly budget.
+
+### Known issues / limitations
+- [~] With the rule-based analyser, reports that omit the county, date or locality are not grouped
+      automatically (they are flagged as possible duplicates instead).
+- [~] Backfill depth depends on each site's sitemaps; GDELT covers about three months.
+- [~] Articles without a publication date cannot become sources by one click (the detailed form
+      is needed); they stay in the queue, suggested for the case.
+
 ## Phase 5 — Production readiness (not started)
+- [ ] Configure real news sources, the AI provider (optional), scheduled processing and historical
+      collection on the deployment (owner's requirement, 20 December 2026)
 - [ ] Public submissions and correction requests (moderated, rate-limited)
 - [ ] Security, privacy and methodology reviews (baseline security headers added in Phase 3)
 - [ ] Deployment, domain, monitoring, backups

@@ -71,6 +71,26 @@ None of these is readable through the public views.
   meaning no AI calls), AI calls per run, fetches per run, minimum interval per
   host.
 
+#### Automation (migration `20261222120000_automation.sql`)
+
+- `news_sources` gains `kind` (`rss`, `sitemap`, `listing`, `gdelt`),
+  `monitor` (checked at every synchronization, or used only for backfill),
+  `search_query` (GDELT), `link_pattern` (optional URL filter), `scope`
+  (`national`, `regional`, `official`, `search`) and `county_code`,
+  `catalogue_key` (the catalogue entry it was created from) and
+  `terms_checked_at` / `terms_checked_by` (who confirmed the publisher's terms
+  of use; required before a source can be enabled).
+- `backfill_jobs`: one historical search per source and period (status,
+  cursor, steps done and allowed, items seen, candidates created, failures with
+  backoff). Deleted with the source.
+- `candidate_articles` gains `origin = 'backfill'`, `priority` (0 for new
+  reports, 1 for backfill), `provisional_title` (title derived from the URL
+  until the page is read), `incident_group` (the lead candidate of an
+  automatic group; `ON DELETE SET NULL`), `grouping_locked` (an editor took the
+  article out of a group), `suggested_case_id` and `backfill_job_id`.
+- `ingestion_settings` gains `discovery_filter` (`strict` or `broad`) and
+  `max_backfill_steps_per_run`.
+
 ### Roles and least privilege
 
 - `femicid_app` (NOLOGIN) owns no tables. It has the minimum grants on

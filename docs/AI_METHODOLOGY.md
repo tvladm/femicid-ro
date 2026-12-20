@@ -4,11 +4,13 @@ Current version: **`2026-12-v1`** (`METHODOLOGY_VERSION` in
 `src/lib/ingestion/extraction.ts`). Every stored extraction records the version
 and the analyser (`heuristic` or `anthropic`) that produced it.
 
-This document describes how candidate news articles are analysed in Phase 4.
-The analysis never decides anything: it fills an editor's review form.
-**No candidate is published without a human decision**, and a published case
-is created as a draft with `classificationStatus = "needs_verification"` that
-goes through the normal Phase 3 editorial workflow (review, publication).
+This document describes how candidate news articles are found, analysed and
+grouped. The analysis never decides anything: it prepares an editor's decision.
+**No candidate is published without a human decision.** An editor either
+approves an incident in one step (which confirms that it meets the published
+criteria and publishes it, or sends it to a second editor when independent
+approval is required), or creates a draft with
+`classificationStatus = "needs_verification"` for detailed editing.
 
 ## Changing the methodology
 
@@ -24,13 +26,24 @@ articles are re-analysed under the new rules only when an editor requeues them.
 
 ## Pipeline
 
-1. **Discovery.** Configured RSS/Atom feeds are fetched with conditional
-   requests (ETag / Last-Modified). Entries are kept only if their title or
-   summary matches a topic filter (`matchesTopic`: a strong femicide phrasing,
-   or a death term together with a female noun, or a domestic-violence term
-   together with a death term). Already seen links (`feed_items_seen`) are skipped.
-   URLs are normalized (tracking parameters removed) and exact duplicates of an
-   existing candidate or published article are never imported.
+1. **Discovery.** Sources are RSS/Atom feeds (fetched with conditional
+   requests), XML sitemaps (including Google News sitemaps and sitemap
+   indexes), paginated HTML listing pages, and the GDELT DOC 2.0 search API
+   (free, no key, roughly the last three months). Entries are kept only if
+   their title or summary matches a topic filter (`matchesTopic`). In
+   `strict` mode (the default) it needs a strong femicide phrasing, or a death
+   term together with a female noun, or a domestic-violence term together with
+   a death term; in `broad` mode any killing term is enough. When the only
+   title available is derived from the URL slug (sitemaps without news titles,
+   listing links without text, GDELT results without a title), `broad` is used,
+   because slugs often omit who was killed. The page's own headline replaces
+   the provisional title after fetching. Already seen links (`feed_items_seen`)
+   are skipped. URLs are normalized (tracking parameters removed) and exact
+   duplicates of an existing candidate or published article are never imported.
+   **Historical backfill** walks a source's archive for a chosen period
+   (sitemaps whose URL or last modification shows they cannot cover the period
+   are skipped; listing pages until they repeat; GDELT one day at a time) a few
+   steps per synchronization. Backfill results are processed after new reports.
 2. **Fetching.** Pages are fetched by `FemicidBot` only if robots.txt allows
    it, with a per-host minimum interval (and any `Crawl-delay`), a size limit,
    timeouts, and SSRF protection (public addresses only, re-checked on each
@@ -147,22 +160,61 @@ Applied to the output of both analysers:
 `src/lib/ingestion/dedup.ts` compares title words, county, incident date,
 locality, victim ages and relationship, and gives a score from 0 to 1 with
 reasons. A score ≥ 0.75 is shown as a likely duplicate and ≥ 0.45 as a
-possible one; matches are linked in both directions. **Nothing is merged
-automatically**: the editor either adds the article as a source to an existing
-case or creates a new draft.
+possible one; matches are linked in both directions.
+
+### Incident groups (automatic, reversible)
+
+Articles are **grouped** automatically only on a strong match
+(`strongMatch`): a likely score, the same county, a compatible date (within two
+days, or the same month or year when less precise) or the same locality, and
+no contradiction on dates, localities, victim ages (±1 year) or the
+relationship. A group is reviewed as one incident; an editor can take any
+article out of it ("Alt incident: scoate din grup"), after which it is never
+regrouped automatically. A strong match with an existing case is shown as a
+suggestion ("Adaugă la cazul existent"). **Nothing is added to a case or merged
+without an editor's decision.**
+
+### The proposed case (`mergeIncident`, `src/lib/ingestion/incident.ts`)
+
+The facts extracted from the articles of an incident are combined as follows:
+
+- a field is filled only if at least one article states it;
+- if articles state different values, the field is left **empty (unknown)** and
+  the disagreement is listed for the editor; values are compared ignoring case
+  and diacritics;
+- the most precise incident date that agrees with all the others wins
+  (`2026-03` and `2026-03-14` give `2026-03-14`; `2026-03-12` and `2026-03-14`
+  conflict);
+- the victim count is the stated count (or the number of victims listed); one
+  victim when no article states a count; ages are matched by position;
+- the primary source is the earliest dated article whose page could be read;
+  the public title is that article's original headline;
+- articles without a publication date are not attached (a source needs one);
+  they stay in the queue, suggested for the new case;
+- warnings are shown for attempts, several incidents in one article, an
+  unknown county (possibly outside Romania), contradictions found by the
+  analyser, and articles judged irrelevant by the analyser.
 
 ## Review decisions
 
-From the candidate page an editor can: create a draft case (form prefilled
-from the extraction, editable), add the article as a source of an existing
-case, mark it as needing verification, save it for later, reject it with a
-reason, or requeue it. Each decision is checked against the row version
-(optimistic concurrency) and recorded in the audit log. When a case created
-from a candidate is deleted, the candidate returns to the review queue.
+An incident (one article, or a group) has three one-click decisions:
+**Aprobă și publică** (creates the case with `meets_criteria`, attaches every
+dated article and publishes it; with `FEMICID_REQUIRE_INDEPENDENT_APPROVAL` the
+case waits for a second editor instead), **Adaugă la cazul existent** (when a
+case is suggested) and **Respinge** (all articles, with a reason). After a
+decision the editor is taken to the next article to review. **Creează ciornă
+pentru editare** creates a `needs_verification` draft instead.
 
-Rejecting a candidate deletes its extracted information immediately (only the
-URL, title and reason remain, so the article is not imported again); rejected
-rows are deleted after 12 months, failed ones after 90 days.
+Per article, an editor can still use the detailed form (prefilled from the
+extraction), add it to any case by identifier, mark it as needing
+verification, save it for later, or requeue it. Each decision is checked
+against the row versions (optimistic concurrency) and recorded in the audit
+log. When a draft created from a candidate is deleted, the candidate returns to
+the review queue.
+
+Rejecting deletes the extracted information immediately (only the URL, title
+and reason remain, so the article is not imported again); rejected rows are
+deleted after 12 months, failed ones after 90 days.
 
 ## Known limitations
 
@@ -171,10 +223,25 @@ rows are deleted after 12 months, failed ones after 90 days.
 - Neither analyser can verify that an article's facts are true.
 - Romanian-language rules only; regional or foreign-language sources are not
   handled.
-- No feeds are preconfigured: sources, their terms of use and their robots
-  policies must be verified by an administrator before they are enabled.
+- The source catalogue (`src/lib/ingestion/catalogue.ts`) lists site
+  addresses only; feeds and sitemaps are detected when a site is imported, and
+  sources stay disabled until an administrator confirms the publisher's terms.
+  The addresses were written without access to the sites and may be outdated.
+- How far back a backfill can reach depends on each site's sitemaps; GDELT
+  covers about three months. Sites without sitemaps can only be searched
+  through listing pages.
+- Automatic grouping relies on the extracted county, date and locality: with
+  the heuristic analyser, reports that omit them are not grouped and appear as
+  separate items (flagged as possible duplicates).
 
 ## Changelog
+
+- **Discovery and grouping rules** (22 December 2026, version unchanged):
+  sitemaps, listing pages, GDELT, historical backfill, `broad` filtering of
+  URL-derived titles, automatic incident groups and the merge rules above.
+  They change which articles are considered and how they are presented, not
+  the extraction (schema, prompt, heuristic, validation), so cached analyses
+  stay valid and `METHODOLOGY_VERSION` was not bumped.
 
 - **2026-12-v1** (Phase 4): first version — schema, system prompt, heuristic
   rules and validation as described above.

@@ -15,11 +15,15 @@ Romania:
   authenticator-app sign-in: manual case creation, sources, review and
   publication workflow, merge of duplicates, audit log (Phase 3; needs
   PostgreSQL + Supabase Auth, see [`docs/DATABASE.md`](docs/DATABASE.md)).
-- **Articole descoperite** (`/admin/candidati`, Phase 4) — news feeds and manual
-  URL imports are analysed (rule-based by default; optional language model
-  within a monthly budget) into a human review queue with evidence quotes and
-  duplicate suggestions. Nothing is published without an editor's decision.
-  See [`docs/AI_METHODOLOGY.md`](docs/AI_METHODOLOGY.md).
+- **Automated collection** (`/admin/candidati`, `/admin/surse`,
+  `/admin/cautare-istorica`; Phases 4 and 5A) — news feeds, sitemaps, listing
+  pages and the GDELT index are monitored on a schedule, and the sources'
+  archives can be searched for past years. Articles are analysed (rule-based by
+  default; optional language model within a monthly budget), reports of the
+  same incident are grouped, and each incident waits for one editor decision:
+  approve and publish, add to an existing case, or reject. Nothing is published
+  without an editor's decision. See [`docs/AUTOMATION.md`](docs/AUTOMATION.md)
+  and [`docs/AI_METHODOLOGY.md`](docs/AI_METHODOLOGY.md).
 
 > **No real data has been entered yet.** The demo build and the local database
 > use fictional demonstration data; every case, headline and publication shown

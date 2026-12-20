@@ -54,7 +54,7 @@ export default async function SourcePage({ params }: PageProps<"/admin/surse/[id
             countyCode: s.countyCode ?? "",
             enabled: s.enabled,
             monitor: s.monitor,
-            termsCheckedAt: s.termsCheckedAt ? s.termsCheckedAt.toISOString() : null,
+            termsCheckedAt: s.termsCheckedAt ? formatRomanianDateTime(s.termsCheckedAt) : null,
             pollIntervalHours: s.pollIntervalHours,
             maxItemsPerRun: s.maxItemsPerRun,
             notes: s.notes ?? "",

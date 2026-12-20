@@ -175,7 +175,7 @@ synthetic data silently. The source is required in production builds.
   `frame-ancestors`/`form-action`/`base-uri`/`object-src`, `X-Frame-Options`,
   `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP, HSTS on https).
 
-## Ingestion (Phase 4)
+## Ingestion (Phases 4 and 5A)
 
 All modules are in `src/lib/ingestion/` and import `server-only` where they
 touch the network, the database or secrets (a unit test checks this).
@@ -186,21 +186,27 @@ touch the network, the database or secrets (a unit test checks this).
 | `robots.ts`, `host-policy.ts` | robots.txt parsing and caching (`fetch_hosts`), per-host minimum interval and `Crawl-delay` |
 | `feeds.ts`, `html.ts`, `text.ts` | RSS/Atom parsing (feeds declaring entities are rejected), page metadata (JSON-LD, Open Graph, paywall flag), readable text, Romanian folding, quote matching |
 | `extraction.ts` | `METHODOLOGY_VERSION`, the zod schema both analysers return, `sanitizeExtraction` (quotes verified against the article) |
-| `heuristic.ts` | Rule-based analyser (default) and the feed topic filter |
+| `heuristic.ts` | Rule-based analyser (default) and the discovery topic filter (`strict` / `broad`) |
+| `discovery.ts` | Sitemap, listing-page and GDELT parsing, URL-slug titles, sitemap date hints (pure) |
+| `detect.ts`, `source-setup.ts`, `catalogue.ts` | Feed/sitemap detection from a site address, catalogue of starting sites, creation of disabled sources |
+| `backfill.ts` | Historical backfill jobs (creation, cancellation, listing); steps run in `pipeline.ts` |
+| `incident.ts`, `incident-review.ts` | Merging an incident group's facts (pure); one-click decisions on a whole group (approve and publish, add to case, reject, detach) |
 | `anthropic.ts`, `costs.ts` | Optional language-model analyser, price table, worst-case budget check |
 | `analyze.ts` | Chooses the analyser: cache → budget → model, falling back to the heuristic |
 | `dedup.ts` | Duplicate scoring against cases and candidates (pure) |
-| `pipeline.ts` | `runSync`: advisory lock, discovery, claim with lease (`FOR UPDATE SKIP LOCKED`), fetch, analyse, dedup, backoff, retention cleanup, run log |
+| `pipeline.ts` | `runSync`: advisory lock, discovery (all source kinds), backfill steps (≤ 40% of the run), claim with lease (`FOR UPDATE SKIP LOCKED`, new reports first, hosts interleaved), fetch, analyse, dedup, automatic grouping, backoff, retention cleanup, run log |
 | `review.ts`, `sources.ts`, `settings.ts` | Editor decisions, manual imports, source and settings mutations (transaction + version check + audit entry) |
 | `queries.ts`, `labels.ts` | Admin read models; Romanian labels and form prefills (pure) |
 
 Entry points: Server Actions in `src/app/admin/ingestion-actions.ts`
 (manual sync, imports, decisions) and `POST /api/sync` (scheduled; bearer
 secret, 404 without a secret or a database; runs only when the schedule is
-enabled in the settings). Approving a candidate reuses the Phase 3 mutations
-(`createCaseIn`, `addArticleIn`) inside the same transaction, so the case and
-the candidate's status change together and the normal editorial workflow
-applies from there.
+enabled in the settings; `.github/workflows/sync.yml` calls it every 15
+minutes once its secrets are set). Approving a candidate or an incident reuses
+the Phase 3 mutations (`createCaseIn`, `addArticleIn`, `transitionCaseIn`)
+inside the same transaction, so the case, its sources, its workflow status and
+the candidates' statuses change together, with the same publication checks
+and the same independent-approval rule as manual cases.
 
 Full article text exists only in memory during analysis. The stored
 extraction is unverified material shown only in `/admin`.

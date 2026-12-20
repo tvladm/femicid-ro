@@ -22,6 +22,11 @@ test("an administrator adds a feed and synchronizes", async ({ page }) => {
   const m = main(page);
   await m.locator("#name").fill("Gazeta Fictivă");
   await m.locator("#feedUrl").fill("https://stiri.fictiv.test/feed.xml");
+  // A source can only be enabled once the publisher's terms are confirmed.
+  await m.getByLabel("Activă").check();
+  await m.getByRole("button", { name: "Adaugă sursa" }).click();
+  await expect(m.getByText("Confirmați că ați verificat condițiile de utilizare", { exact: false })).toBeVisible();
+  await m.getByLabel(/Am verificat condițiile de utilizare/).check();
   await m.getByRole("button", { name: "Adaugă sursa" }).click();
   await page.waitForURL(/\/admin\/surse\?mesaj=adaugata/);
   await expectMessage(page, "Sursa a fost adăugată.");
@@ -65,6 +70,26 @@ test("rejecting purges the analysis", async ({ page }) => {
   await m.getByRole("button", { name: "Confirmă respingerea" }).click();
   await expectMessage(page, "Respins: Tentativă, nu omor consumat.");
   await expect(m.getByText("Analiză automată")).toHaveCount(0);
+});
+
+test("one click approves and publishes an incident, then the next article opens", async ({ page }) => {
+  const title = "Știre fictivă: Femeie ucisă, pagină interzisă de robots.txt";
+  await page.goto("/admin/candidati");
+  await main(page).getByRole("link", { name: title }).click();
+  await page.waitForURL(/\/admin\/candidati\/[0-9a-f-]{36}$/);
+  const m = main(page);
+  await expect(m.getByRole("heading", { name: "Incident" })).toBeVisible();
+  await expect(m.getByText("Județul nu este menționat", { exact: false })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await m.getByRole("button", { name: "Aprobă și publică" }).click();
+  await page.waitForURL(/\/admin\/candidati\/[0-9a-f-]{36}\?mesaj=publicat&caz=/);
+  await expectMessage(page, "Cazul a fost publicat.");
+  // The next article to review is the other pending one.
+  await expect(main(page).getByRole("heading", { level: 1 })).toHaveText("Știre fictivă: Crimă într-un sat inventat, anchetă în desfășurare");
+
+  // The case is on the public site, under the original headline.
+  await page.goto("/cazuri");
+  await expect(page.locator("main:visible").getByText(title).first()).toBeVisible();
 });
 
 test("a manually imported report of the same incident is flagged and associated", async ({ page }) => {

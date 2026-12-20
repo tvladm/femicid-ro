@@ -190,8 +190,10 @@ export default async function AboutPage() {
 
       <ArticleSection id="automatizare" title="Căutarea automată a articolelor">
         <p>
-          Pentru a nu rata cazuri, platforma poate verifica periodic fluxurile RSS publice ale unor publicații, alese și configurate de echipa
-          editorială. Din fiecare flux sunt reținute doar articolele care par să descrie uciderea unei femei; celelalte sunt ignorate.
+          Pentru a nu rata cazuri, platforma verifică periodic surse publice alese de echipa editorială: fluxurile RSS și fișierele sitemap ale
+          unor publicații naționale și regionale, paginile de știri ale unor instituții publice și indexul public de știri GDELT. Poate căuta
+          și în arhivele acestor surse, pentru cazuri relatate în anii trecuți. Sunt reținute doar articolele care par să descrie uciderea unei
+          femei; celelalte sunt ignorate.
         </p>
         <p>
           Programul care citește paginile se identifică drept <code>FemicidBot</code>. Respectă fișierul robots.txt al fiecărui site, face pauze
@@ -200,8 +202,9 @@ export default async function AboutPage() {
           se păstrează titlul, publicația, data, legătura și scurte citate care justifică informațiile extrase.
         </p>
         <p>
-          Articolele găsite automat ajung într-o listă internă de verificare. Niciun articol nu devine caz și nimic nu este publicat fără
-          decizia unei persoane din echipa editorială, care citește sursa originală.
+          Articolele găsite automat ajung într-o listă internă de verificare. Articolele care par să relateze același incident sunt grupate,
+          pentru a fi verificate împreună; un incident relatat de mai multe publicații devine un singur caz. Niciun articol nu devine caz și
+          nimic nu este publicat fără decizia unei persoane din echipa editorială, care citește sursa originală.
         </p>
       </ArticleSection>
 

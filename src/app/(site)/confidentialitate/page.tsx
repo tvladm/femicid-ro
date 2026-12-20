@@ -81,7 +81,7 @@ export default function PrivacyPage() {
 
       <ArticleSection id="articole" title="Articole analizate automat">
         <p>
-          Echipa editorială poate configura căutarea automată a articolelor în fluxuri RSS publice (vezi{" "}
+          Platforma caută automat articole în surse publice de știri (fluxuri RSS, fișiere sitemap, indexul GDELT; vezi{" "}
           <Link href="/despre#automatizare" className="link-underline text-burgundy hover:text-burgundy-dark">
             Despre proiect
           </Link>

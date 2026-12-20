@@ -16,12 +16,19 @@ and open issues are in **`TASKS.md`**.
 about/methodology, privacy, accessibility; SPEC.md §40) are complete and were
 approved by the owner on 20 December 2026. Phase 3 (PostgreSQL/Supabase, auth,
 admin area, manual case workflow, audit log) is complete and was approved by
-the owner on 20 December 2026.** Phase 4 (news sources, discovery, rule-based and
+the owner on 20 December 2026. Phase 4 (news sources, discovery, rule-based and
 optional LLM analysis, duplicate detection, human review queue, manual imports,
-scheduled sync endpoint, cost monitoring) is implemented and **awaiting the
-owner's approval**. Remaining blockers are listed in TASKS.md. Do **not** start
-Phase 5 (public submissions, corrections, security/privacy/methodology review,
-deployment, domain, monitoring, backups) without explicit approval.
+scheduled sync endpoint, cost monitoring) was approved by the owner on 20
+December 2026.** The owner then made automated collection the primary goal
+(the editor's only recurring task should be Approve/Reject). **Phase 5A
+(automation: sitemap/listing/GDELT discovery, source detection and catalogue,
+historical backfill, automatic incident grouping, one-click approve-and-publish,
+scheduled workflow) is implemented; verification against real news sites is
+pending** (the dev sandbox blocks them; see `docs/AUTOMATION.md`). The rest of
+Phase 5 (configuring real sources, the AI provider and the schedule on a
+deployment; public submissions, corrections, security/privacy/methodology
+review, deployment, domain, monitoring, backups) needs explicit approval,
+especially anything that deploys, purchases or incurs charges.
 
 ## Stack
 
@@ -92,8 +99,11 @@ production must never use demo data silently.
 - `src/lib/admin/` — validation (zod), pure workflow rules, mutations (one
   transaction each, version check, audit entry), URL normalization. User-facing
   errors are `AdminError`; anything else is logged and replaced by a generic message.
-- `src/lib/ingestion/` — Phase 4 (see ARCHITECTURE.md "Ingestion" and
-  `docs/AI_METHODOLOGY.md`): SSRF-safe fetcher (`FemicidBot`, robots.txt, per-host
+- `src/lib/ingestion/` — Phases 4 and 5A (see ARCHITECTURE.md "Ingestion",
+  `docs/AI_METHODOLOGY.md` and `docs/AUTOMATION.md`): discovery kinds
+  (`discovery.ts`), detection and catalogue, backfill, incident grouping and
+  one-click decisions (`incident.ts`, `incident-review.ts`); sources stay
+  disabled until an admin confirms the publisher's terms; SSRF-safe fetcher (`FemicidBot`, robots.txt, per-host
   pauses), feeds, extraction schema + `sanitizeExtraction`, heuristic analyser
   (default), optional Anthropic analyser (only with key AND DB budget > 0; cached by
   content hash + `METHODOLOGY_VERSION`), dedup, `runSync` pipeline, review actions.
