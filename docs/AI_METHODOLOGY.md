@@ -1,6 +1,6 @@
 # Article analysis methodology
 
-Current version: **`2026-12-v2`** (`METHODOLOGY_VERSION` in
+Current version: **`2026-12-v3`** (`METHODOLOGY_VERSION` in
 `src/lib/ingestion/extraction.ts`). Every stored extraction records the version
 and the analyser (`heuristic` or `anthropic`) that produced it.
 
@@ -83,9 +83,11 @@ Romanian diacritics and looks for explicit phrasings:
   victim/perpetrator role words, and prior violence, protection orders or
   threats when stated.
 
-When no county is found and the headline places the story abroad ("ucisă în
-Spania"), the reason says so for the editor; the classification is not changed
-(whether incidents abroad are in scope is the owner's decision).
+Scope is Romania only (as /despre states). When no Romanian county is found
+and the headline places the incident abroad ("ucisă în Spania", "în Ucraina"),
+the article is `not_relevant` and the reason says why; it goes to the "likely
+irrelevant" list, not the review queue, and stays visible there. The language
+model receives the same rule.
 
 `possible_femicide` requires a strong pattern, no attempt language and no
 historical framing; weaker signals give `requires_review`; otherwise
@@ -242,12 +244,16 @@ deleted after 12 months, failed ones after 90 days.
 
 ## Changelog
 
+- **2026-12-v3** (20 December 2026, owner's decision): incidents outside
+  Romania are `not_relevant` — in the heuristic when the headline names a
+  foreign place and no Romanian county is found, and in the system prompt
+  (rule 12). Schema and validation unchanged.
+
 - **2026-12-v2** (20 December 2026, after the first run against real news
   sites): the heuristic also takes the county from the headline when exactly
   one is named there ("din Iași", "în Teleorman"); in that run only 11 of 38
   articles had a county, which kept the same incident reported by two outlets
-  from being grouped. It also notes a foreign place in the headline in the
-  reason. Prompt, schema and validation are unchanged.
+  from being grouped. Prompt, schema and validation are unchanged.
 
 - **Discovery and grouping rules** (20 December 2026, version unchanged):
   sitemaps, listing pages, GDELT, historical backfill, `broad` filtering of

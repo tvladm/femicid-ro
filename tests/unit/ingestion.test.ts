@@ -135,13 +135,16 @@ describe("rule-based analyser", () => {
     expect(heuristicExtraction({ title: "Femeie ucisă de soț (fictiv)", summary: null, text }, null).county).toBeNull();
   });
 
-  it("notes a foreign place in the headline without changing the classification", () => {
+  it("treats incidents outside Romania as not relevant (Romania only)", () => {
     const text = "Femeia a fost ucisă de soț în locuința lor.";
     const abroad = heuristicExtraction({ title: "O româncă a fost ucisă de soț în Spania (fictiv)", summary: null, text }, null);
-    const home = heuristicExtraction({ title: "O femeie a fost ucisă de soț (fictiv)", summary: null, text }, null);
-    expect(abroad.classification).toBe(home.classification);
+    expect(abroad).toMatchObject({ classification: "not_relevant", is_candidate: false });
     expect(abroad.classification_reason).toContain("din afara României (spania)");
-    expect(home.classification_reason).not.toContain("din afara României");
+    // A Romanian county in the headline wins: the incident is in Romania.
+    const home = heuristicExtraction({ title: "Un bărbat din Galați și-a ucis soția înainte să plece în Germania (fictiv)", summary: null, text }, null);
+    expect(home.classification).not.toBe("not_relevant");
+    expect(home.county).toBe("GL");
+    expect(heuristicExtraction({ title: "O femeie a fost ucisă de soț (fictiv)", summary: null, text }, null).classification).toBe("possible_femicide");
   });
 });
 

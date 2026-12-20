@@ -107,7 +107,7 @@ const HEADLINE_COUNTY_PATTERNS = COUNTIES.filter((c) => c.kind === "county").map
 }));
 /** A place outside Romania named in the headline ("ucisă în Spania"). */
 const FOREIGN_PLACE =
-  /\b(?:in|din)\s+(spania|italia|germania|franta|anglia|marea britanie|regatul unit|irlanda|austria|belgia|olanda|elvetia|portugalia|grecia|cipru|ungaria|bulgaria|serbia|croatia|ucraina|republica moldova|rusia|turcia|polonia|cehia|suedia|norvegia|danemarca|finlanda|israel|gaza|siria|liban|iran|irak|pakistan|india|china|japonia|sua|statele unite|america|canada|mexic|brazilia|australia|florida|texas|california|new york|londra|paris|roma|milano|madrid|viena|berlin|kiev|chisinau)\b/;
+  /\b(?:in|din)\s+(spania|italia|germania|franta|anglia|marea britanie|regatul unit|irlanda|austria|belgia|olanda|elvetia|portugalia|grecia|cipru|ungaria|bulgaria|serbia|croatia|ucraina|republica moldova|rusia|turcia|polonia|cehia|suedia|norvegia|danemarca|finlanda|israel|gaza|siria|liban|iran|irak|pakistan|india|china|japonia|sua|statele unite|america|canada|mexic|brazilia|australia|florida|texas|california|new york|londra|paris|milano|madrid|viena|berlin|kiev|chisinau|vietnam|thailanda|egipt|maroc|tunisia|dubai|emiratele arabe|qatar|afganistan|coreea|minneapolis|chicago|los angeles)\b/;
 
 const LOCALITY_RE =
   /(?<![\p{L}])(?:în|in|din)\s+(localitatea|comuna|satul|orașul|orasul|municipiul)\s+((?:[A-ZĂÂÎȘŞȚŢ][\p{L}]+)(?:[- ](?:[A-ZĂÂÎȘŞȚŢ][\p{L}]+|de|lui)){0,3})/u;
@@ -192,7 +192,6 @@ export function heuristicExtraction(source: SourceMaterial, publishedOn: string 
     }
   }
   const foreign = county ? null : foldRomanian(source.title).match(FOREIGN_PLACE);
-  if (foreign) signals.push(`titlul indică un loc din afara României (${foreign[1]})`);
 
   let locality: string | null = null;
   let area_type: ModelExtraction["area_type"] = null;
@@ -249,7 +248,11 @@ export function heuristicExtraction(source: SourceMaterial, publishedOn: string 
 
   let classification: ModelExtraction["classification"];
   let is_candidate: boolean;
-  if (strong && attemptIdx < 0 && report_type !== "historical") {
+  if (foreign && (strong || weak || attemptIdx >= 0)) {
+    // The archive covers incidents in Romania only.
+    classification = "not_relevant";
+    is_candidate = false;
+  } else if (strong && attemptIdx < 0 && report_type !== "historical") {
     classification = "possible_femicide";
     is_candidate = true;
   } else if (strong || weak || attemptIdx >= 0) {
@@ -261,8 +264,9 @@ export function heuristicExtraction(source: SourceMaterial, publishedOn: string 
     is_candidate = false;
   }
 
-  const reason =
-    classification === "not_relevant"
+  const reason = foreign && classification === "not_relevant" && (strong || weak || attemptIdx >= 0)
+    ? `Analiză automată pe bază de reguli: titlul indică un incident din afara României (${foreign[1]}), iar arhiva include doar incidente petrecute în România. Verificați dacă articolul a fost încadrat corect.`
+    : classification === "not_relevant"
       ? "Analiză automată pe bază de reguli: nu au fost găsite formulări care să descrie uciderea unei femei."
       : `Analiză automată pe bază de reguli: ${signals.join("; ") || "termeni relevanți"}. Verificați articolul complet.`;
 
