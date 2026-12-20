@@ -24,7 +24,10 @@ December 2026.** The owner then made automated collection the primary goal
 (automation: sitemap/listing/GDELT discovery, source detection and catalogue,
 historical backfill, automatic incident grouping, one-click approve-and-publish,
 scheduled workflow) is implemented and was verified against real news sites on
-20 December 2026** (`npm run test:live`; results in `docs/AUTOMATION.md`). The rest of
+20 December 2026** (`npm run test:live`; results in `docs/AUTOMATION.md`).
+**The deployment plan (`docs/DEPLOYMENT.md`) was approved on 20 December 2026;
+its code (private-site switch `FEMICID_SITE_MODE`, encrypted backups,
+`check:production`) is done; nothing is deployed.** The rest of
 Phase 5 (configuring real sources, the AI provider and the schedule on a
 deployment; public submissions, corrections, security/privacy/methodology
 review, deployment, domain, monitoring, backups) needs explicit approval,
@@ -68,6 +71,9 @@ npm run admin -- …     # administrator accounts (invite, grant, role, deactiva
 npm run sync           # POST to FEMICID_SYNC_URL with FEMICID_SYNC_SECRET (scheduled sync)
 npm run test:db        # DB integration tests (throwaway database)
 npm run test:e2e:admin # admin e2e (resets local demo data + e2e accounts, builds database-demo)
+npm run test:live      # real news sites end to end (local DB; FEMICID_LIVE_PUBLIC_LOG for public logs)
+npm run check:production # production env check, never prints secrets (-- --connect for the DB)
+npm run backup:test-restore # backup → fresh DB → restore round trip (local stack, Docker)
 ```
 
 Local configuration: copy `.env.local.example` to `.env.local` (local-only values).

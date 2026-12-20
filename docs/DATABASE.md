@@ -216,8 +216,10 @@ deployment. Hosted Supabase's free plan is sufficient. Do not buy add-ons.
    calls `POST /api/sync`; `FEMICID_AI_PROVIDER` / `ANTHROPIC_API_KEY` only if
    the owner approves a language model and a budget (see `.env.example`).
    Never set `FEMICID_TEST_FETCH_HOSTS` there.
-7. Review backups, log retention and the privacy policy (pre-release blockers
-   in TASKS.md).
+7. Backups: the free plan has none; set up the encrypted nightly backup and
+   test a restore ([`DEPLOYMENT.md`](DEPLOYMENT.md), "Backups" and "Restoring a
+   backup"). Review log retention and the privacy policy (pre-release blockers
+   in TASKS.md). The full plan, with who does what, is in `DEPLOYMENT.md`.
 
 ### Administrator accounts
 

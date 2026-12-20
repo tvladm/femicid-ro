@@ -1,7 +1,8 @@
 # Deployment plan
 
-Status: **plan only — nothing is deployed.** Every step that creates an
-account, deploys, buys or incurs charges needs the owner's explicit approval.
+Status: **plan approved by the owner on 20 December 2026; code prepared;
+nothing is deployed.** Every step that creates an account, deploys, buys or
+incurs charges is done by the owner or needs their explicit approval.
 Prepared 20 December 2026; plan limits change, so check them again when acting.
 
 Goal: the collection pipeline runs on its own every 15 minutes, and the
@@ -14,7 +15,7 @@ editor's only recurring work is Approve/Reject in `/admin`.
 | Website and server functions | Vercel, Hobby (free) | Native Next.js 16 support (Cache Components, Server Actions) | Functions run at most 300 s (`/api/sync` stops itself at 240 s). Hobby is for non-commercial use only: fine for a volunteer, non-profit archive without ads or paid services. |
 | Database and sign-in | Supabase, Free, region Frankfurt (EU) | PostgreSQL + Auth already used locally; EU data location | 500 MB database (metadata only, so years of use); **no automatic backups**; a project with no database activity for a week is paused (the 15-minute sync keeps it active). |
 | Schedule | GitHub Actions (`.github/workflows/sync.yml`, included) | Free for public repositories | GitHub turns scheduled workflows off after 60 days without repository activity; the admin dashboard shows the last run, and re-enabling is one click. |
-| Backups | Nightly encrypted dump by GitHub Actions (to be added) | Free; the repository is public, so the dump is encrypted with a key only the owner holds | Keeps 30 days. Alternative: Supabase Pro (about $25/month) with daily backups. |
+| Backups | Nightly encrypted dump by GitHub Actions (`.github/workflows/backup.yml`) | Free; the repository is public, so the dump is encrypted with a key only the owner holds | Keeps 30 days. Alternative: Supabase Pro (about $25/month) with daily backups. |
 | Discovery | Publishers' feeds and sitemaps, GDELT | No key, no cost | GDELT rate-limits shared addresses; retried automatically. |
 | AI analysis | Off (rule-based analyser) | No key needed | Optional later: Anthropic API key + monthly budget (see `AUTOMATION.md`). |
 | Address | `<project>.vercel.app` first | No purchase needed | A domain such as femicid.ro is a purchase: the owner's decision. |
@@ -31,20 +32,27 @@ contact address; see TASKS.md). Whether Vercel's free plan can password-protect
 the production address is unclear in its own documentation, so the site gets
 its own switch:
 
-- **To build (small):** `FEMICID_SITE_MODE=private` — public pages show only a
-  short "în pregătire" page (no data), `noindex`; `/admin` and `/api/sync` work
-  normally; the editor approves cases, which are stored as published but not
-  shown until the switch is removed.
+- **Built:** `FEMICID_SITE_MODE=private` — every public path (pages, their
+  data requests, sitemap) answers with a short "în pregătire" page without
+  data or phone numbers, `noindex`, and robots.txt disallows everything;
+  `/admin` and `/api/sync` work normally and the dashboard says the site is
+  closed. Approved cases are stored as published and appear when the switch is
+  removed (and the site redeployed). Enforced in `src/proxy.ts` before any page
+  or cached payload is served; verified on a production build.
 
 ## Steps
 
 Who does what: the owner creates accounts and enters secrets (never in chat);
 Claude prepares code and configuration and checks each step.
 
-1. **Approve this plan** (providers, stage 1, backups choice). — owner
-2. **Prepare the code** — Claude: the private-site switch, the encrypted backup
-   workflow, a `fra1` region setting, a production checklist command that
-   checks the configuration without printing secrets. All tested, pushed.
+1. **Approve this plan** — done (20 December 2026: free plans, private stage
+   first, encrypted GitHub backups).
+2. **Prepare the code** — done (20 December 2026): the private-site switch,
+   the encrypted backup workflow (`.github/workflows/backup.yml`,
+   `scripts/backup/`), the `fra1` region (`vercel.json`) and
+   `npm run check:production`, which checks the configuration without printing
+   secrets (`-- --connect` also checks the database role, migrations, dataset
+   kind and coverage date).
 3. **Production branch** — owner approves creating `main` from the current
    branch (or merging into it); Vercel deploys production from `main` only.
 4. **Supabase project** — owner: create it (Free, Frankfurt), then follow
@@ -62,16 +70,46 @@ Claude prepares code and configuration and checks each step.
 6. **First administrator** — owner, from their own computer:
    `npm run admin -- invite …` (needs the Supabase secret key locally), then
    sign in, set up TOTP.
-7. **Schedule** — owner: repository secrets `FEMICID_SYNC_URL`
-   (`https://<project>.vercel.app/api/sync`) and `FEMICID_SYNC_SECRET`; backup
-   secrets (database URL for dumps, public encryption key).
-8. **Sources and backfill** — owner in `/admin`: import the catalogue, check
+7. **Check** — owner, on their computer: `vercel env pull .env.production.local`
+   then `npm run check:production -- --connect`; fix anything marked FAIL.
+8. **Schedule** — owner: repository secrets `FEMICID_SYNC_URL`
+   (`https://<project>.vercel.app/api/sync`) and `FEMICID_SYNC_SECRET`.
+9. **Backups** — owner:
+   - on their own computer, create the key pair: `age-keygen -o femicid-backup.key`
+     (install `age` first). Keep `femicid-backup.key` offline in two safe
+     places (for example a password manager and an encrypted USB stick):
+     without it the backups cannot be opened. It never goes to GitHub.
+   - repository secrets: `FEMICID_BACKUP_AGE_RECIPIENT` = the public key the
+     command printed (`age1...`), and `FEMICID_BACKUP_DATABASE_URL` = the
+     Supabase **session pooler** connection string (port 5432, IPv4; the
+     direct connection is IPv6-only and GitHub's runners have no IPv6) with the
+     `postgres` role. This secret can read everything: it is used only by the
+     backup workflow, which never runs for pull requests.
+   - run "Database backup" once by hand (Actions tab) and check that the
+     artifact appears.
+10. **Sources and backfill** — owner in `/admin`: import the catalogue, check
    publishers' terms, enable sources, start a historical search (e.g. from
    2015), enable "Sincronizare programată". Record sources in
    `DATA_SOURCES.md`.
-9. **First week** — check runs and the queue daily; GDELT and the regional and
+11. **First week** — check runs and the queue daily; GDELT and the regional and
    police sources were not yet tested from a real server; adjust sources.
-   Test a backup restore once.
+   Test a restore once into a second free Supabase project (below).
+
+## Restoring a backup
+
+1. Download the artifact from the "Database backup" run (Actions tab) and unzip it.
+2. Create the target database's schema: a new Supabase project, then
+   `supabase link` and `supabase db push`.
+3. On a trusted computer with the private key:
+   `RESTORE_DATABASE_URL=<target session-pooler URL, postgres role> AGE_IDENTITY=femicid-backup.key scripts/backup/restore.sh femicid-<date>.sql.gz.age`
+   It replaces the target's data in one transaction (all or nothing).
+4. Create the `femicid_web` role on the new project (DATABASE.md, step 2),
+   point the website's `DATABASE_URL` at it and redeploy.
+
+The round trip (backup → fresh database built from the migrations → restore →
+every table's row count compared) is tested by `npm run backup:test-restore`
+on the local stack: 19 tables, 921 rows matched on 20 December 2026. A restore
+into a hosted Supabase project has not been tested yet (step 11).
 
 ## Stage 2 — public release (separate approval)
 

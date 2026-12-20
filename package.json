@@ -20,6 +20,8 @@
     "check": "npm run typecheck && npm run lint && npm run test",
     "admin": "node --env-file-if-exists=.env.local scripts/admin.ts",
     "sync": "node --env-file-if-exists=.env.local scripts/sync.ts",
+    "check:production": "node --env-file-if-exists=.env.production.local scripts/check-production.ts",
+    "backup:test-restore": "scripts/backup/test-restore.sh",
     "db:start": "supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor,postgrest",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",

@@ -1,15 +1,27 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_COOKIE_OPTIONS, getSupabaseConfig } from "@/lib/auth/config";
+import { getSiteMode, isReachableWhenPrivate, privateSiteResponse } from "@/lib/config/site-mode";
 
 /**
- * Runs only for /admin. Refreshes the Supabase session (rotating tokens and
+ * Public paths: nothing to do unless FEMICID_SITE_MODE=private, which answers
+ * every public path with the "în pregătire" page (src/lib/config/site-mode.ts).
+ * Public responses never touch the Supabase session (no cookies).
+ *
+ * /admin: refreshes the Supabase session (rotating tokens and
  * writing updated cookies) before Server Components render, and marks every
  * administration response as private and uncacheable. Authorization is NOT
  * decided here: every admin page and Server Action checks it on the server
  * (src/lib/auth/session.ts).
  */
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return adminProxy(request);
+  if (getSiteMode() === "private" && !isReachableWhenPrivate(pathname)) return privateSiteResponse(pathname);
+  return NextResponse.next();
+}
+
+async function adminProxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const config = getSupabaseConfig();
 
@@ -37,5 +49,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*"],
+  // Everything except build assets and icons (needed by the admin area too).
+  matcher: ["/((?!_next/static|_next/image|icon.svg|apple-icon.png).*)"],
 };

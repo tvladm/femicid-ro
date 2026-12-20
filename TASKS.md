@@ -164,8 +164,10 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 - [ ] Choose and set up hosting + a hosted Supabase project (free tier) — needs the owner's approval
       (no deployment has been made). Configure custom SMTP for Auth e-mails (the built-in mailer is
       for testing only) and the Auth settings listed in docs/DATABASE.md.
-- [ ] Backups and restore procedure for the hosted database; retention of audit logs confirmed in
-      the privacy policy.
+- [~] Backups: encrypted nightly backup workflow and restore script done and round-trip tested
+      locally (`docs/DEPLOYMENT.md`); still to do on the deployment: set its secrets, keep the
+      private key safe, test one restore into a hosted project. Retention of audit logs to be
+      confirmed in the privacy policy.
 - [ ] Set `dataset_settings.coverage_start` (and coverage gaps) before the first real build.
 - [ ] Decide whether to enable `FEMICID_REQUIRE_INDEPENDENT_APPROVAL` (recommended with ≥ 2 editors).
 
@@ -307,6 +309,25 @@ work should be Approve/Reject only. Operations, services and costs: `docs/AUTOMA
 - [~] Backfill depth depends on each site's sitemaps; GDELT covers about three months.
 - [~] Articles without a publication date cannot become sources by one click (the detailed form
       is needed); they stay in the queue, suggested for the case.
+
+## Deployment preparation (plan approved 20 December 2026; nothing deployed)
+
+Plan: `docs/DEPLOYMENT.md` (Vercel Hobby + Supabase Free in Frankfurt, GitHub Actions schedule and
+encrypted backups, private stage first).
+
+### Done
+- [x] `FEMICID_SITE_MODE=private`: public paths answer with an "în pregătire" page (no data), robots
+      disallow, `/admin` and `/api/sync` work; enforced in `src/proxy.ts`; dashboard notice;
+      6 unit tests; verified on a production build (pages, RSC requests, sitemap, no cookies)
+- [x] Encrypted nightly backup (`.github/workflows/backup.yml`, `scripts/backup/backup.sh`, age
+      public key, 30-day artifacts) and `restore.sh`; `npm run backup:test-restore` round trip:
+      19 tables, 921 rows matched
+- [x] `vercel.json` region `fra1`; `npm run check:production [-- --connect]` (5 unit tests; checked
+      against the local database)
+
+### Next (owner actions, see the plan's steps 3–11)
+- [ ] Approve creating the `main` branch for production deployments
+- [ ] Create the Supabase and Vercel projects, secrets, first administrator, backups
 
 ## Phase 5 — Production readiness (not started)
 - [ ] Configure real news sources, the AI provider (optional), scheduled processing and historical
