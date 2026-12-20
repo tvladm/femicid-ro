@@ -2,6 +2,7 @@ import "server-only";
 import { writeAudit } from "@/lib/admin/audit";
 import { AdminError } from "@/lib/admin/errors";
 import { actorLabel, type AdminUser } from "@/lib/auth/types";
+import { formatRomanianDate } from "@/lib/formatting/dates";
 import { getPool, withTransaction } from "@/lib/db/pool";
 
 /**
@@ -37,6 +38,13 @@ export function validateBackfill(req: BackfillRequest, today: string): void {
 export async function createBackfillJobs(admin: AdminUser, req: BackfillRequest, today: string): Promise<{ created: number; skipped: number }> {
   validateBackfill(req, today);
   return withTransaction(async (db) => {
+    const { rows: coverage } = await db.query<{ coverage_start: string | null }>(
+      "select coverage_start::text as coverage_start from femicid.dataset_settings limit 1",
+    );
+    const coverageStart = coverage[0]?.coverage_start ?? null;
+    if (coverageStart && req.fromDate < coverageStart) {
+      throw new AdminError(`Data de început nu poate fi înainte de începutul perioadei acoperite (${formatRomanianDate(coverageStart)}).`, "fromDate");
+    }
     const { rows: sources } = await db.query<{ id: string; name: string; active: boolean }>(
       `select s.id, s.name,
               exists (select 1 from femicid.backfill_jobs j where j.source_id = s.id and j.status in ('queued', 'running')) as active

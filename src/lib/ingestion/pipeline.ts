@@ -597,6 +597,16 @@ async function backfillStep(ctx: RunContext, job: JobRow): Promise<void> {
 }
 
 async function runBackfill(ctx: RunContext, maxSteps: number, until: number): Promise<void> {
+  // The archive covers incidents from the coverage start date: active jobs
+  // never search before it (jobs that end before it are stopped).
+  await ctx.db.query(
+    `update femicid.backfill_jobs j
+        set status = case when j.to_date < ds.coverage_start then 'cancelled' else j.status end,
+            finished_at = case when j.to_date < ds.coverage_start then now() else j.finished_at end,
+            from_date = greatest(j.from_date, least(ds.coverage_start, j.to_date))
+       from (select coverage_start from femicid.dataset_settings where coverage_start is not null limit 1) ds
+      where j.status in ('queued', 'running') and j.from_date < ds.coverage_start`,
+  );
   let steps = 0;
   while (steps < maxSteps && Date.now() < until) {
     const { rows: jobs } = await ctx.db.query<JobRow>(

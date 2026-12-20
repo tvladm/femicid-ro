@@ -62,7 +62,9 @@ by mistake, "Alt incident: scoate din grup" separates it.
    every inactive source. The
    confirmation, its author and date are stored and audited. Record enabled
    sources in [`../DATA_SOURCES.md`](../DATA_SOURCES.md).
-3. **Historical backfill.** `/admin/cautare-istorica`: choose the period,
+3. **Historical backfill.** Never before the coverage start date: earlier
+   start dates are refused and active jobs are clamped to it at each sync.
+   `/admin/cautare-istorica`: choose the period,
    starting at the coverage start date (1 January 2025, the owner's choice;
    earlier incidents are not published), and start. Progress is shown per source; jobs can be
    stopped.

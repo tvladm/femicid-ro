@@ -353,6 +353,9 @@ encrypted backups, private stage first).
 - [x] Methodology 2026-12-v4 after the first production sync (4 of 5 queued articles unrelated):
       a woman's violent death in one sentence; "victima" is not a female signal; "found dead" goes
       to review; anniversaries not relevant; conflicting counties stay unknown
+- [x] Historical backfill never searches before the coverage start date: new jobs are refused,
+      active jobs are clamped (or stopped if they end before it) at each sync, and the form
+      defaults to the coverage start (production jobs had been created from 2015); integration test
 - [ ] Limit Vercel variables to Production or disable preview deployments
 - [ ] Schedule secrets, backups, sources and backfill (plan steps 7–11)
 

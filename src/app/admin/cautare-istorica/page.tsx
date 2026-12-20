@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BackfillForm, CancelBackfillButton } from "@/components/admin/ingestion/forms";
 import { AdminPage, Alert, BUTTON, PageHeading, Section } from "@/components/admin/ui";
+import { getDatasetSettings } from "@/lib/admin/settings";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatRomanianDate, formatRomanianDateTime, todayInBucharest } from "@/lib/formatting/dates";
 import { backfillEligibleCount, listBackfillJobs, type BackfillJobItem } from "@/lib/ingestion/backfill";
@@ -24,7 +25,7 @@ const KIND: Record<string, string> = { sitemap: "Sitemap", listing: "Pagini de l
 export default async function BackfillPage() {
   await requireAdmin("admin");
   const today = todayInBucharest();
-  const [jobs, eligible] = await Promise.all([listBackfillJobs(), backfillEligibleCount()]);
+  const [jobs, eligible, settings] = await Promise.all([listBackfillJobs(), backfillEligibleCount(), getDatasetSettings()]);
   return (
     <AdminPage>
       <PageHeading
@@ -51,7 +52,7 @@ export default async function BackfillPage() {
             </Alert>
           </div>
         )}
-        <BackfillForm today={today} eligible={eligible} />
+        <BackfillForm today={today} eligible={eligible} coverageStart={settings.coverageStart} />
       </Section>
       <Section title="Căutări">
         {jobs.length === 0 ? (

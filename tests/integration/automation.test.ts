@@ -302,3 +302,39 @@ describe("sources served from another site", () => {
     await db.admin.query("update femicid.news_sources set enabled = false where id = $1", [id]);
   });
 });
+
+describe("coverage start", () => {
+  it("never searches archives before the coverage start date", async () => {
+    // The archive site's sitemap source from the first test.
+    const { rows: src } = await db.admin.query("select id from femicid.news_sources where feed_url = 'https://arhiva.fictiv.test/sitemap_index.xml'");
+    const id: string = src[0].id;
+    await db.admin.query("update femicid.news_sources set enabled = true where id = $1", [id]);
+    await db.admin.query("update femicid.backfill_jobs set status = 'cancelled' where source_id = $1 and status in ('queued', 'running')", [id]);
+    // A job created before the coverage start date was set.
+    await backfill.createBackfillJobs(admin, { sourceIds: [id], fromDate: "2015-01-01", toDate: isoDay(0), maxSteps: 50 }, isoDay(0));
+    const { rows: job } = await db.admin.query("select id from femicid.backfill_jobs where source_id = $1 and status = 'queued'", [id]);
+    expect(job).toHaveLength(1);
+    const jobId: string = job[0].id;
+    await db.admin.query("update femicid.dataset_settings set coverage_start = '2025-01-01'");
+    try {
+      await expect(
+        backfill.createBackfillJobs(admin, { sourceIds: [id], fromDate: "2024-12-31", toDate: isoDay(0), maxSteps: 50 }, isoDay(0)),
+      ).rejects.toThrow(/înainte de începutul perioadei acoperite \(1 ianuarie 2025\)/);
+
+      await pipeline.runSync({ trigger: "manual", triggeredBy: admin.userId });
+      const { rows } = await db.admin.query("select from_date::text as from_date, status from femicid.backfill_jobs where id = $1", [jobId]);
+      expect(rows[0].from_date).toBe("2025-01-01");
+      expect(rows[0].status).not.toBe("cancelled");
+
+      // A job that ends before the coverage start is stopped.
+      await db.admin.query("update femicid.backfill_jobs set from_date = '2015-01-01', to_date = '2016-01-01', status = 'queued', finished_at = null where id = $1", [jobId]);
+      await pipeline.runSync({ trigger: "manual", triggeredBy: admin.userId });
+      const { rows: after } = await db.admin.query("select status from femicid.backfill_jobs where id = $1", [jobId]);
+      expect(after[0].status).toBe("cancelled");
+    } finally {
+      await db.admin.query("update femicid.dataset_settings set coverage_start = null");
+      await db.admin.query("update femicid.backfill_jobs set status = 'cancelled' where id = $1 and status in ('queued', 'running')", [jobId]);
+      await db.admin.query("update femicid.news_sources set enabled = false where id = $1", [id]);
+    }
+  });
+});

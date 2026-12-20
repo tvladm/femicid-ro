@@ -513,14 +513,23 @@ export function EnableSourcesForm({ disabled, disabledNational }: { disabled: nu
   );
 }
 
-export function BackfillForm({ today, eligible }: { today: string; eligible: number }) {
+export function BackfillForm({ today, eligible, coverageStart }: { today: string; eligible: number; coverageStart: string | null }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(createBackfillAction, {});
   const err = (k: string) => state.fieldErrors?.[k];
   return (
     <form action={action} className="grid gap-5" noValidate>
       <Feedback state={state} />
       <div className="grid gap-5 sm:grid-cols-3">
-        <TextField id="fromDate" name="fromDate" type="date" label="De la" min="2000-01-01" max={today} defaultValue={str(state, "fromDate", "2015-01-01")} error={err("fromDate")} />
+        <TextField
+          id="fromDate"
+          name="fromDate"
+          type="date"
+          label="De la"
+          min={coverageStart ?? "2000-01-01"}
+          max={today}
+          defaultValue={str(state, "fromDate", coverageStart ?? "2015-01-01")}
+          error={err("fromDate")}
+        />
         <TextField id="toDate" name="toDate" type="date" label="Până la" min="2000-01-01" max={today} defaultValue={str(state, "toDate", today)} error={err("toDate")} />
         <TextField
           id="maxSteps"
