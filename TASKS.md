@@ -168,7 +168,8 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
       locally (`docs/DEPLOYMENT.md`); still to do on the deployment: set its secrets, keep the
       private key safe, test one restore into a hosted project. Retention of audit logs to be
       confirmed in the privacy policy.
-- [ ] Set `dataset_settings.coverage_start` (and coverage gaps) before the first real build.
+- [ ] Set `dataset_settings.coverage_start` before the first real build: **2025-01-01** (owner's
+      decision, 20 December 2026); the historical search starts at the same date. Coverage gaps as found.
 - [ ] Decide whether to enable `FEMICID_REQUIRE_INDEPENDENT_APPROVAL` (recommended with ≥ 2 editors).
 
 ### Known issues / limitations

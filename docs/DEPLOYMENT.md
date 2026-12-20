@@ -59,7 +59,8 @@ Claude prepares code and configuration and checks each step.
    it (Settings → Branches: require a pull request before merging). Vercel
    deploys production from `main` only; later work reaches `main` through
    reviewed pull requests.
-4. **Supabase project** — owner: create it (Free, Frankfurt), then follow
+4. **Supabase project** (coverage start date: **1 January 2025**, owner's
+   decision of 20 December 2026) — owner: create it (Free, Frankfurt), then follow
    `DATABASE.md` → "Production setup": apply migrations (`supabase db push`),
    create the `femicid_web` role with a generated password, Auth settings
    (sign-ups off, TOTP MFA, redirect URL), coverage start date.
@@ -92,8 +93,8 @@ Claude prepares code and configuration and checks each step.
    - run "Database backup" once by hand (Actions tab) and check that the
      artifact appears.
 10. **Sources and backfill** — owner in `/admin`: import the catalogue, check
-   publishers' terms, enable sources, start a historical search (e.g. from
-   2015), enable "Sincronizare programată". Record sources in
+   publishers' terms, enable sources, start a historical search from 1 January
+   2025 (the coverage start date), enable "Sincronizare programată". Record sources in
    `DATA_SOURCES.md`.
 11. **First week** — check runs and the queue daily; GDELT and the regional and
    police sources were not yet tested from a real server; adjust sources.
