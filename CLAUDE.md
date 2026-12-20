@@ -12,10 +12,10 @@ and open issues are in **`TASKS.md`**.
 
 ## Current phase
 
-**Phase 1 (visual foundation + interactive map) is complete and was approved by
-the owner on 20 December 2026.** Phase 2 (archive, statistics, about/methodology,
-privacy, accessibility; SPEC.md §40) is implemented and awaiting owner review;
-remaining pre-release blockers are listed in TASKS.md. Do **not** start Phase 3+
+**Phase 1 (visual foundation + interactive map) and Phase 2 (archive, statistics,
+about/methodology, privacy, accessibility; SPEC.md §40) are complete and were
+approved by the owner on 20 December 2026.** Remaining pre-release blockers are
+listed in TASKS.md. Do **not** start Phase 3+
 (database, auth, admin, AI pipeline) without explicit approval.
 
 ## Stack

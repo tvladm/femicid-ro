@@ -54,7 +54,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 - [ ] Open Graph image not yet designed (metadata text is set).
 - [ ] No `favicon.ico` fallback (SVG + PNG icons only).
 
-## Phase 2 — Public website functionality (implemented; awaiting owner review)
+## Phase 2 — Public website functionality (complete — approved by the owner on 20 December 2026)
 
 ### Done
 - [x] **/cazuri archive**: diacritics- and case-insensitive search (headlines of every source,
