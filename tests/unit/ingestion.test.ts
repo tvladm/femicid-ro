@@ -130,8 +130,12 @@ describe("rule-based analyser", () => {
     expect(one.supporting_evidence.some((e) => e.field === "county" && e.quote.includes("Vâlcea"))).toBe(true);
     expect(heuristicExtraction({ title: "O femeie din Iași, ucisă de soț (fictiv)", summary: null, text }, null).county).toBe("IS");
     expect(heuristicExtraction({ title: "Femei ucise în Iași și în Galați (fictiv)", summary: null, text }, null).county).toBeNull();
-    // "județul X" in the text wins over the headline.
-    expect(heuristicExtraction({ title: "Crimă din Iași (fictiv)", summary: null, text: `${text} Fapta s-a petrecut în județul Vaslui.` }, null).county).toBe("VS");
+    // "județul X" in the text, with no county in the headline.
+    expect(heuristicExtraction({ title: "Crimă într-un sat fictiv", summary: null, text: `${text} Fapta s-a petrecut în județul Vaslui.` }, null).county).toBe("VS");
+    // Headline and text disagree (the text may name where someone comes from): unknown.
+    const conflict = heuristicExtraction({ title: "Crimă din Iași (fictiv)", summary: null, text: `${text} Bărbatul este originar din județul Vaslui.` }, null);
+    expect(conflict.county).toBeNull();
+    expect(conflict.contradictions).toContain("Titlul și textul indică județe diferite.");
     expect(heuristicExtraction({ title: "Femeie ucisă de soț (fictiv)", summary: null, text }, null).county).toBeNull();
   });
 
@@ -247,5 +251,46 @@ describe("secrets stay on the server", () => {
     }
     const forms = readFileSync("src/components/admin/ingestion/forms.tsx", "utf8");
     expect(forms).not.toMatch(/ANTHROPIC|@\/lib\/ingestion\/(anthropic|pipeline|fetcher)/);
+  });
+
+  it("needs a woman's violent death in one sentence, not a death and a woman anywhere", () => {
+    // Natural death of a man; his wife and daughter are mentioned elsewhere.
+    const obituary = {
+      title: "Un fost sportiv fictiv a murit la 43 de ani",
+      summary: "Fostul portar a murit după o boală lungă. Soția și fiica lui au transmis un mesaj.",
+      text: "Fostul portar a murit după o boală lungă. Soția și fiica lui au transmis un mesaj de mulțumire.",
+    };
+    expect(matchesTopic(`${obituary.title}\n${obituary.summary}`)).toBe(false);
+    expect(heuristicExtraction(obituary, null)).toMatchObject({ classification: "not_relevant", is_candidate: false });
+    // A grave, a death long ago, a mother mentioned.
+    const grave = { title: "Ce scrie pe mormântul unui clovn fictiv", summary: "Mama lui a murit când el era copil.", text: "Mama lui a murit când el era copil. Clovnul a jucat zeci de ani." };
+    expect(matchesTopic(`${grave.title}\n${grave.summary}`)).toBe(false);
+    expect(heuristicExtraction(grave, null).classification).toBe("not_relevant");
+    // "victima" is feminine for every victim: a man's killing is not a woman's.
+    expect(matchesTopic("Victima a fost ucisă cu un cuțit; bărbatul de 40 de ani a murit pe loc")).toBe(false);
+    // A violent death of a woman described in one sentence is kept.
+    expect(matchesTopic("O femeie a murit după ce a fost bătută de concubin (fictiv)")).toBe(true);
+    expect(heuristicExtraction({ title: "O femeie a murit după ce a fost bătută de concubin (fictiv)", summary: null, text: "O femeie a murit după ce a fost bătută de concubin." }, null).classification).toBe("requires_review");
+  });
+
+  it("treats anniversaries and retrospectives without a described femicide as not relevant", () => {
+    const anniversary = {
+      title: "La 37 de ani de la masacrul dintr-un oraș fictiv",
+      summary: null,
+      text: "La 37 de ani de la masacrul dintr-un oraș fictiv, procurorul vorbește despre cei uciși, între care și o femeie.",
+    };
+    expect(heuristicExtraction(anniversary, null)).toMatchObject({ classification: "not_relevant", report_type: "historical" });
+  });
+
+  it("sends a woman found dead to review, not to 'possible femicide'", () => {
+    const found = {
+      title: "Tragedie în Cluj-Napoca! O tânără găsită fără viață lângă o clădire (fictiv)",
+      summary: null,
+      text: "O tânără de 21 de ani a fost găsită fără viață lângă o clădire. Ea era originară din județul Bistrița-Năsăud. Polițiștii cercetează cazul.",
+    };
+    expect(matchesTopic(found.title)).toBe(true);
+    const e = heuristicExtraction(found, null);
+    expect(e.classification).toBe("requires_review");
+    expect(e.county).toBeNull();
   });
 });

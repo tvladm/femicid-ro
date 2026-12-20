@@ -4,6 +4,7 @@ import { gunzipSync } from "node:zlib";
 import type pg from "pg";
 import { getPool, type Queryable } from "@/lib/db/pool";
 import { todayInBucharest } from "@/lib/formatting/dates";
+import { formatQuantity } from "@/lib/formatting/plural";
 import { normalizeArticleUrl } from "@/lib/admin/urls";
 import { analyzeMaterial, type AnalysisContext } from "./analyze";
 import { findDuplicates, type DuplicateTarget } from "./dedup";
@@ -29,6 +30,8 @@ import { extractArticlePage, type ArticlePage } from "./html";
 import { isAllowedByRobots } from "./robots";
 import { readIngestionSettings, type IngestionSettings } from "./settings";
 import { truncate } from "./text";
+
+const NEW_ARTICLE_NOUN = { one: "articol nou", many: "articole noi" };
 
 /**
  * Synchronization: discovers new articles in the configured sources (feeds,
@@ -425,7 +428,7 @@ async function discoverSource(ctx: RunContext, source: SourceRow): Promise<void>
        where id = $1`,
       [source.id, result.notModified ? source.etag : result.etag, result.notModified ? source.last_modified : result.lastModified],
     );
-    ctx.log("info", `${source.name}: ${result.notModified ? "fără modificări" : `${created} articole noi în coadă`}.`);
+    ctx.log("info", `${source.name}: ${result.notModified ? "fără modificări" : `${formatQuantity(created, NEW_ARTICLE_NOUN)} în coadă`}.`);
   } catch (error) {
     if (error instanceof DeferredError) {
       await db.query("update femicid.news_sources set next_check_at = now() + make_interval(secs => $2) where id = $1", [source.id, error.seconds]);

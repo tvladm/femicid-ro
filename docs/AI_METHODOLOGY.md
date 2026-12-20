@@ -1,6 +1,6 @@
 # Article analysis methodology
 
-Current version: **`2026-12-v3`** (`METHODOLOGY_VERSION` in
+Current version: **`2026-12-v4`** (`METHODOLOGY_VERSION` in
 `src/lib/ingestion/extraction.ts`). Every stored extraction records the version
 and the analyser (`heuristic` or `anthropic`) that produced it.
 
@@ -243,6 +243,19 @@ deleted after 12 months, failed ones after 90 days.
   separate items (flagged as possible duplicates).
 
 ## Changelog
+
+- **2026-12-v4** (20 December 2026, after the first production sync, where 4
+  of 5 queued articles were unrelated: an obituary, an anniversary of a 1989
+  massacre, a story about a clown's grave and a woman found dead): the
+  discovery filter and the heuristic now need a woman's violent death in one
+  sentence (a woman and a killing, or a death and violence), not a death and a
+  woman mentioned anywhere in the text; "victima" no longer counts as a sign
+  that the victim is a woman (it is feminine for every victim); a woman
+  "found dead" goes to review instead of "possible femicide"; anniversaries
+  and retrospectives without a described killing of a woman are
+  `not_relevant`; when the headline and the text name different counties, the
+  county stays unknown (with a contradiction note). Prompt, schema and
+  validation unchanged.
 
 - **2026-12-v3** (20 December 2026, owner's decision): incidents outside
   Romania are `not_relevant` — in the heuristic when the headline names a

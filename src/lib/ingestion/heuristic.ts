@@ -14,8 +14,10 @@ import { foldRomanian, sentences } from "./text";
 
 type Relationship = (typeof RELATIONSHIPS)[number];
 
-const FEMALE = String.raw`(?:femeie|femeia|femei|tanara|tinara|batrana|o batrana|mama|mamei|sotia|sotiei|fosta sotie|concubina|partenera|iubita|fosta iubita|fiica|bunica|sora|soacra|eleva|studenta|pensionara|victima)`;
-const KILLED_F = String.raw`(?:ucisa|omorata|injunghiata|strangulata|sugrumata|impuscata|asasinata|incendiata|batuta (?:pana )?la moarte|gasita (?:fara viata|moarta|decedata|in balta de sange))`;
+const FEMALE = String.raw`(?:femeie|femeia|femei|tanara|tinara|batrana|o batrana|mama|mamei|sotia|sotiei|fosta sotie|concubina|partenera|iubita|fosta iubita|fiica|bunica|sora|soacra|eleva|studenta|pensionara)`;
+const KILLED_F = String.raw`(?:ucisa|omorata|injunghiata|strangulata|sugrumata|impuscata|asasinata|incendiata|batuta (?:pana )?la moarte)`;
+// A woman found dead: suspicious, but not yet a killing (accident, suicide and illness are possible).
+const FOUND_DEAD_F = String.raw`(?:gasita (?:fara viata|moarta|decedata|in balta de sange))`;
 const KILLED_VERB = String.raw`(?:ucis|omorat|injunghiat|strangulat|sugrumat|impuscat|asasinat|batut (?:pana )?la moarte|lovit mortal|ars de viu)`;
 const VICTIM_ROLE = String.raw`(?:sotia|fosta sotie|partenera|fosta partenera|iubita|fosta iubita|concubina|fosta concubina|mama|fiica|sora|bunica|soacra|vecina|fosta prietena|prietena)`;
 const PERP_ROLE = String.raw`(?:sot|sotul|fostul sot|partener|partenerul|fostul partener|iubit|iubitul|fostul iubit|concubin|concubinul|fostul concubin|fiul|fiu|nepotul|fratele|tatal|ginerele|vecinul|un barbat|un necunoscut)`;
@@ -30,15 +32,33 @@ const STRONG: RegExp[] = [
 const WEAK: RegExp[] = [/\bcrima in familie\b/, /\bviolenta domestica\b/, /\bomor calificat\b/, /\bordin de protectie\b/];
 const DEATH = /\b(?:ucis\w*|omor\w*|crim\w*|decedat\w*|moart\w*|fara viata|a murit|injunghiat\w*|strangulat\w*|sugrumat\w*)\b/;
 const FEMALE_RE = new RegExp(String.raw`\b${FEMALE}\b`);
+// Violence that, with a death in the same sentence, describes a violent death ("a murit după ce a fost bătută").
+const VIOLENCE = /\b(?:batut\w*|lovit\w*|agresat\w*|atacat\w*|injunghiat\w*|cutit\w*|incendiat\w*|strangulat\w*|sugrumat\w*|impuscat\w*|sufocat\w*|aruncat\w* de la)\b/;
+const FOUND_DEAD_RE = new RegExp(String.raw`\b${FEMALE}\b[^.!?]{0,80}?\b${FOUND_DEAD_F}\b`);
 const ATTEMPT = /\b(?:tentativa de (?:omor|crima|ucidere)|a supravietuit|in stare grava|in coma|transportata de urgenta|a fost salvata|incercat sa o (?:ucida|omoare))\b/;
 const FOLLOW_UP = /\b(?:a fost condamnat\w*|condamnat la|sentint\w*|trimis in judecata|ani de inchisoare|procesul|rechizitoriu\w*|instanta a decis)\b/;
 const EVENT = /\b(?:tragedia|incidentul|fapta|crima|s-a petrecut|s-a intamplat|a avut loc|s-a produs)\b/;
 // Words that state a death outright ("înjunghiată", "împușcată" alone may describe a survivor).
 const DEATH_STATED = /\b(?:femicid\w*|ucis\w*|omor(?:at|ata|ita)\w*|asasinat\w*|a murit|decedat\w*|fara viata|moarta|a decedat|batut\w* (?:pana )?la moarte|si-a pierdut viata)\b/;
-const HISTORICAL = /\b(?:in urma cu \d+ (?:de )?ani|acum \d+ (?:de )?ani|in anul (?:19|20)\d\d)\b/;
+const HISTORICAL = /\b(?:in urma cu \d+ (?:de )?ani|acum \d+ (?:de )?ani|in anul (?:19|20)\d\d|la \d+ (?:de )?ani de la|comemor\w*|aniversar\w*|revolutia din 1989|in 1989)\b/;
 
 // Any killing, whoever the victim ("broad" discovery: the analysis decides).
 const KILLING = /\b(?:ucis\w*|omor\w*|crima|crimei|injunghiat\w*|strangulat\w*|sugrumat\w*|impuscat\w*|asasinat\w*|batut\w* (?:pana )?la moarte|femicid\w*)\b/;
+
+/**
+ * A sentence about a woman's violent death: a woman or girl and a killing in
+ * the same sentence, or a death and violence. A death and a woman merely
+ * mentioned somewhere in the same text ("his wife survives him") are not
+ * enough.
+ */
+function womanKilledInSentence(sentence: string): boolean {
+  if (!FEMALE_RE.test(sentence)) return false;
+  return KILLING.test(sentence) || (DEATH.test(sentence) && VIOLENCE.test(sentence));
+}
+
+function splitSentences(folded: string): string[] {
+  return folded.split(/[.!?\n]+/).filter((s) => s.trim());
+}
 
 export type TopicFilter = "strict" | "broad";
 
@@ -50,9 +70,9 @@ export type TopicFilter = "strict" | "broad";
 export function matchesTopic(text: string, mode: TopicFilter = "strict"): boolean {
   const folded = foldRomanian(text);
   if (mode === "broad" && KILLING.test(folded)) return true;
-  if (STRONG.some((r) => r.test(folded))) return true;
-  if (DEATH.test(folded) && FEMALE_RE.test(folded)) return true;
-  return WEAK.some((r) => r.test(folded)) && DEATH.test(folded);
+  if (STRONG.some((r) => r.test(folded)) || FOUND_DEAD_RE.test(folded)) return true;
+  if (splitSentences(folded).some(womanKilledInSentence)) return true;
+  return WEAK.some((r) => r.test(folded)) && KILLING.test(folded);
 }
 
 const RELATIONSHIP_RULES: { rel: Relationship; patterns: RegExp[] }[] = [
@@ -141,7 +161,15 @@ export function heuristicExtraction(source: SourceMaterial, publishedOn: string 
   if (strong) record("incident_type", strongIdx[0]);
 
   const all = folded.join(" ");
-  const weak = WEAK.some((r) => r.test(all)) || (DEATH.test(all) && FEMALE_RE.test(all));
+  const foundDeadIdx = find(FOUND_DEAD_RE);
+  const womanKilledIdx = folded.findIndex(womanKilledInSentence);
+  const weak = womanKilledIdx >= 0 || foundDeadIdx >= 0 || (WEAK.some((r) => r.test(all)) && KILLING.test(all));
+  if (!strong && foundDeadIdx >= 0) {
+    record("classification", foundDeadIdx);
+    signals.push("o femeie găsită fără viață, fără o descriere clară a unei ucideri");
+  } else if (!strong && womanKilledIdx >= 0) {
+    record("classification", womanKilledIdx);
+  }
   const attemptIdx = find(ATTEMPT);
   const followIdx = find(FOLLOW_UP);
   const historicalIdx = find(HISTORICAL);
@@ -173,23 +201,27 @@ export function heuristicExtraction(source: SourceMaterial, publishedOn: string 
     record("perpetrator_relationship", rels[0].idx);
   }
 
-  // County: explicit "județul X" or Bucharest.
+  // County: explicit "județul X" or Bucharest, or a single county named in
+  // the headline ("din Iași", "în Teleorman"). When the headline and the text
+  // point to different counties (the text may name where someone comes
+  // from), the county stays unknown for the editor to decide.
   const countyHits = COUNTY_PATTERNS.map((c) => ({ code: c.code, idx: find(c.re) })).filter((c) => c.idx >= 0);
   const bIdx = find(BUCHAREST);
   if (bIdx >= 0) countyHits.push({ code: "B", idx: bIdx });
+  const titleFolded = foldRomanian(source.title);
+  const headline = HEADLINE_COUNTY_PATTERNS.filter((c) => c.re.test(titleFolded));
+  const titleIdx = headline.length === 1 ? folded.findIndex((s) => headline[0].re.test(s) && titleFolded.includes(s.slice(0, 40))) : -1;
+  const headlineCounty = titleIdx >= 0 ? headline[0].code : null;
   let county: string | null = null;
-  if (countyHits.length === 1) {
+  let countyConflict = false;
+  if (countyHits.length === 1 && headlineCounty && headlineCounty !== countyHits[0].code) {
+    countyConflict = true;
+  } else if (countyHits.length === 1) {
     county = countyHits[0].code;
     record("county", countyHits[0].idx);
-  } else if (countyHits.length === 0) {
-    // Otherwise a single county named in the headline ("din Iași", "în Teleorman").
-    const titleFolded = foldRomanian(source.title);
-    const headline = HEADLINE_COUNTY_PATTERNS.filter((c) => c.re.test(titleFolded));
-    const titleIdx = headline.length === 1 ? folded.findIndex((s) => headline[0].re.test(s) && titleFolded.includes(s.slice(0, 40))) : -1;
-    if (titleIdx >= 0) {
-      county = headline[0].code;
-      record("county", titleIdx);
-    }
+  } else if (countyHits.length === 0 && headlineCounty) {
+    county = headlineCounty;
+    record("county", titleIdx);
   }
   const foreign = county ? null : foldRomanian(source.title).match(FOREIGN_PLACE);
 
@@ -245,6 +277,7 @@ export function heuristicExtraction(source: SourceMaterial, publishedOn: string 
   if (strong && attemptIdx >= 0 && DEATH_STATED.test(all)) contradictions.push("Articolul conține atât formulări despre deces, cât și despre tentativă sau supraviețuire.");
   if (rels.length > 1 && !perpetrator_relationship) contradictions.push("Articolul menționează mai multe relații posibile între autor și victimă.");
   if (countyHits.length > 1) contradictions.push("Articolul menționează mai multe județe.");
+  if (countyConflict) contradictions.push("Titlul și textul indică județe diferite.");
 
   let classification: ModelExtraction["classification"];
   let is_candidate: boolean;
@@ -255,6 +288,10 @@ export function heuristicExtraction(source: SourceMaterial, publishedOn: string 
   } else if (strong && attemptIdx < 0 && report_type !== "historical") {
     classification = "possible_femicide";
     is_candidate = true;
+  } else if (report_type === "historical" && !strong) {
+    // An anniversary or retrospective article without a described killing of a woman.
+    classification = "not_relevant";
+    is_candidate = false;
   } else if (strong || weak || attemptIdx >= 0) {
     classification = "requires_review";
     is_candidate = strong;
