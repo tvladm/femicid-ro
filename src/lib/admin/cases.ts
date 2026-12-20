@@ -358,9 +358,21 @@ export async function transitionCase(
   action: WorkflowAction,
   reason: string | null,
 ): Promise<MutationResult> {
-  return withTransaction(async (db) => {
+  return withTransaction((db) => transitionCaseIn(db, admin, caseId, version, action, reason));
+}
+
+/** Same as transitionCase, inside the caller's transaction (version null: no check). */
+export async function transitionCaseIn(
+  db: pg.PoolClient,
+  admin: AdminUser,
+  caseId: string,
+  version: number | null,
+  action: WorkflowAction,
+  reason: string | null,
+): Promise<MutationResult> {
+  {
     const row = await lockCase(db, caseId);
-    if (row.version !== version) throw new AdminError(STALE);
+    if (version !== null && row.version !== version) throw new AdminError(STALE);
     const { rows: counts } = await db.query<{ articles: string; victims: string }>(
       `select (select count(*) from femicid.case_articles where case_id = $1) as articles,
               (select count(*) from femicid.victims where case_id = $1) as victims`,
@@ -401,7 +413,7 @@ export async function transitionCase(
       details: { from: row.workflow_status, to, ...(reason ? { reason } : {}) },
     });
     return { caseId, publicChanged };
-  });
+  }
 }
 
 /**

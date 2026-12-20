@@ -30,6 +30,8 @@ export interface DuplicateMatch {
   title: string;
   score: number;
   level: "likely" | "possible";
+  /** Strong enough to group automatically (see strongMatch). */
+  strong?: boolean;
   reasons: string[];
 }
 
@@ -139,6 +141,33 @@ export function scorePair(a: IncidentFacts, b: IncidentFacts): { score: number; 
   return { score: Math.max(0, Math.min(1, Math.round(score * 100) / 100)), reasons };
 }
 
+function datesCompatible(a: string, b: string): boolean {
+  if (a.length === 10 && b.length === 10) return Math.abs(dayNumber(a) - dayNumber(b)) <= 2;
+  const n = Math.min(a.length, b.length);
+  return a.slice(0, n) === b.slice(0, n);
+}
+
+/**
+ * Whether two reports almost certainly describe the same incident, so their
+ * articles may be grouped automatically (still reviewed by an editor, who can
+ * separate them). Requires a likely score, the same county, the same date or
+ * locality, and no contradiction on dates, localities, ages or relationship.
+ */
+export function strongMatch(a: IncidentFacts, b: IncidentFacts, score: number): boolean {
+  if (score < LIKELY_THRESHOLD) return false;
+  if (!a.countyCode || a.countyCode !== b.countyCode) return false;
+  const datesKnown = Boolean(a.incidentDate && b.incidentDate);
+  const localitiesKnown = Boolean(a.locality && b.locality);
+  if (datesKnown && !datesCompatible(a.incidentDate!, b.incidentDate!)) return false;
+  if (localitiesKnown && !sameLocality(a.locality!, b.locality!)) return false;
+  if (!datesKnown && !localitiesKnown) return false;
+  const agesA = a.ages.filter((x): x is number => x !== null);
+  const agesB = b.ages.filter((x): x is number => x !== null);
+  if (agesA.length && agesB.length && !agesA.some((x) => agesB.some((y) => Math.abs(x - y) <= 1))) return false;
+  if (a.relationship && b.relationship && a.relationship !== b.relationship) return false;
+  return true;
+}
+
 /** Matches above the "possible" threshold, best first (at most `limit`). */
 export function findDuplicates(candidate: IncidentFacts, targets: DuplicateTarget[], limit = 5): DuplicateMatch[] {
   const matches: DuplicateMatch[] = [];
@@ -151,6 +180,7 @@ export function findDuplicates(candidate: IncidentFacts, targets: DuplicateTarge
       title: target.title.slice(0, 300),
       score,
       level: score >= LIKELY_THRESHOLD ? "likely" : "possible",
+      strong: strongMatch(candidate, target, score),
       reasons,
     });
   }

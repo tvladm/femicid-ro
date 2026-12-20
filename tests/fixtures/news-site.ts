@@ -7,7 +7,7 @@ import { createServer, type Server } from "node:http";
  * Nothing here describes a real event.
  */
 
-export const NEWS_HOSTS = ["stiri.fictiv.test", "ziar.fictiv.test"] as const;
+export const NEWS_HOSTS = ["stiri.fictiv.test", "ziar.fictiv.test", "arhiva.fictiv.test", "gdelt.fictiv.test"] as const;
 
 const PAGE = (o: { title: string; site: string; published: string; body: string[]; paywalled?: boolean; description?: string }) => `<!doctype html>
 <html lang="ro"><head><meta charset="utf-8">
@@ -31,7 +31,26 @@ ${o.body.map((p) => `<p>${p}</p>`).join("\n")}
 <footer><p>© Gazeta Fictivă — toate drepturile rezervate pentru acest site inventat pentru teste.</p></footer>
 </body></html>`;
 
-export const ARTICLES: Record<string, Record<string, { status?: number; html?: string; type?: string }>> = {
+const SITEMAP = (urls: { loc: string; title?: string; date?: string }[]) => `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
+${urls
+  .map(
+    (u) => `<url><loc>${u.loc}</loc>${u.date ? `<lastmod>${u.date}</lastmod>` : ""}${
+      u.title ? `<news:news><news:publication_date>${u.date}</news:publication_date><news:title>${u.title}</news:title></news:news>` : ""
+    }</url>`,
+  )
+  .join("\n")}
+</urlset>`;
+
+const LISTING = (links: [string, string][]) => `<!doctype html><html lang="ro"><body>
+<nav><a href="/">Acasă</a> <a href="/tag/eveniment">Eveniment</a> <a href="/autor/redactia-fictiva">Redacția</a></nav>
+<ul>${links.map(([href, text]) => `<li><a href="${href}">${text}</a></li>`).join("")}</ul>
+<a href="/eveniment/page/2">Pagina următoare</a>
+</body></html>`;
+
+const A = "https://arhiva.fictiv.test";
+
+export const ARTICLES: Record<string, Record<string, { status?: number; html?: string; type?: string; dynamic?: () => string }>> = {
   "stiri.fictiv.test": {
     "/robots.txt": { type: "text/plain", html: "User-agent: *\nDisallow: /privat/\n" },
     "/stiri/femeie-ucisa-valea-fictiva": {
@@ -132,6 +151,115 @@ export const ARTICLES: Record<string, Record<string, { status?: number; html?: s
   },
 };
 
+// A fictional archive site: robots.txt declares a sitemap index with monthly
+// sitemaps, the homepage links an RSS feed, and listing pages are paginated.
+ARTICLES["arhiva.fictiv.test"] = {
+  "/robots.txt": { type: "text/plain", html: `User-agent: *\nDisallow: /cont/\nSitemap: ${A}/sitemap_index.xml\n` },
+  "/": {
+    html: `<!doctype html><html lang="ro"><head><title>Arhiva Fictivă – știri inventate</title>
+<link rel="alternate" type="application/rss+xml" title="Arhiva Fictivă" href="/feed/"></head><body><h1>Arhiva Fictivă</h1></body></html>`,
+  },
+  "/feed/": {
+    type: "application/rss+xml",
+    html: `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Arhiva Fictivă</title>
+<item><title>Știre fictivă: Concert în parcul din Oraș Fictiv</title><link>${A}/cultura/concert-in-parcul-fictiv-3001.html</link></item>
+</channel></rss>`,
+  },
+  "/sitemap_index.xml": {
+    type: "application/xml",
+    html: `<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<sitemap><loc>${A}/sitemap-2019-05.xml</loc></sitemap>
+<sitemap><loc>${A}/sitemap-2019-06.xml</loc></sitemap>
+<sitemap><loc>${A}/sitemap-2025-01.xml</loc></sitemap>
+</sitemapindex>`,
+  },
+  "/sitemap-2019-05.xml": {
+    type: "application/xml",
+    html: SITEMAP([
+      { loc: `${A}/eveniment/femeie-ucisa-de-concubin-in-satul-luna-fictiva-1001.html`, date: "2019-05-12", title: "Știre fictivă: Femeie de 52 de ani ucisă de concubin în satul Luna Fictivă" },
+      { loc: `${A}/eveniment/crima-din-satul-luna-fictiva-concubinul-arestat-1002.html`, date: "2019-05-14" },
+      { loc: `${A}/sport/echipa-fictiva-a-castigat-campionatul-1003.html`, date: "2019-05-20", title: "Știre fictivă: Echipa Fictivă a câștigat campionatul" },
+    ]),
+  },
+  "/sitemap-2019-06.xml": {
+    type: "application/xml",
+    html: SITEMAP([{ loc: `${A}/eveniment/femeie-ucisa-de-fiul-ei-in-orasul-fictiv-1101.html`, date: "2019-06-03", title: "Știre fictivă: Femeie ucisă de fiul ei în Oraș Fictiv" }]),
+  },
+  "/sitemap-2025-01.xml": { type: "application/xml", html: SITEMAP([{ loc: `${A}/eveniment/nu-trebuie-citit-2025-1201.html`, date: "2025-01-03", title: "Știre fictivă: femeie ucisă (în afara perioadei)" }]) },
+  "/eveniment/femeie-ucisa-de-concubin-in-satul-luna-fictiva-1001.html": {
+    html: PAGE({
+      title: "Știre fictivă: Femeie de 52 de ani ucisă de concubin în satul Luna Fictivă",
+      site: "Arhiva Fictivă",
+      published: "2019-05-12T10:00:00+03:00",
+      body: [
+        "Aceasta este o știre fictivă pentru teste: o femeie de 52 de ani a fost ucisă de concubinul ei în satul Luna Fictivă, județul Vaslui.",
+        "Crima s-a petrecut pe 11 mai 2019, în locuința victimei, potrivit polițiștilor din povestea inventată.",
+      ],
+    }),
+  },
+  "/eveniment/crima-din-satul-luna-fictiva-concubinul-arestat-1002.html": {
+    html: PAGE({
+      title: "Știre fictivă: Crima din satul Luna Fictivă – concubinul femeii ucise, arestat preventiv",
+      site: "Arhiva Fictivă",
+      published: "2019-05-14T09:00:00+03:00",
+      body: [
+        "Relatare fictivă pentru teste: bărbatul care și-a ucis concubina, o femeie de 52 de ani, în satul Luna Fictivă, județul Vaslui, a fost arestat preventiv.",
+        "Femeia a fost ucisă pe 11 mai 2019. Vecinii spun că bărbatul o agresase și înainte.",
+      ],
+    }),
+  },
+  "/eveniment/femeie-ucisa-de-fiul-ei-in-orasul-fictiv-1101.html": {
+    html: PAGE({
+      title: "Știre fictivă: Femeie ucisă de fiul ei în Oraș Fictiv",
+      site: "Arhiva Fictivă",
+      published: "2019-06-03T08:00:00+03:00",
+      body: ["Știre fictivă pentru teste: o femeie de 70 de ani a fost ucisă de fiul ei în Oraș Fictiv, județul Galați, pe 2 iunie 2019."],
+    }),
+  },
+  "/eveniment/page/1": {
+    html: LISTING([
+      ["/eveniment/tanara-ucisa-de-fostul-iubit-in-comuna-fictiva-1301.html", "Știre fictivă: Tânără ucisă de fostul iubit în Comuna Fictivă"],
+      ["/eveniment/femeie-ucisa-de-concubin-in-satul-luna-fictiva-1001.html", "Știre fictivă: Femeie de 52 de ani ucisă de concubin în satul Luna Fictivă"],
+    ]),
+  },
+  "/eveniment/page/2": { html: LISTING([["/eveniment/accident-pe-drumul-fictiv-1302.html", "Știre fictivă: Accident pe Drumul Fictiv, fără victime"]]) },
+  "/eveniment/page/3": { html: LISTING([["/eveniment/accident-pe-drumul-fictiv-1302.html", "Știre fictivă: Accident pe Drumul Fictiv, fără victime"]]) },
+  "/eveniment/tanara-ucisa-de-fostul-iubit-in-comuna-fictiva-1301.html": {
+    html: PAGE({
+      title: "Știre fictivă: Tânără ucisă de fostul iubit în Comuna Fictivă",
+      site: "Arhiva Fictivă",
+      published: "2026-11-20T08:00:00+02:00",
+      body: ["Știre fictivă pentru teste: o tânără de 24 de ani a fost ucisă de fostul iubit în Comuna Fictivă, județul Bihor, pe 19 noiembrie 2026."],
+    }),
+  },
+  "/stiri/femeie-ucisa-gasita-de-gdelt-2001.html": {
+    html: PAGE({
+      title: "Știre fictivă: Femeie ucisă de soț în Câmpia Fictivă",
+      site: "Arhiva Fictivă",
+      published: "2026-12-18T08:00:00+02:00",
+      body: ["Știre fictivă pentru teste: o femeie de 45 de ani a fost ucisă de soțul ei în Câmpia Fictivă, județul Olt, pe 17 decembrie 2026."],
+    }),
+  },
+};
+
+// A fake GDELT DOC API (the real one is never called in tests).
+ARTICLES["gdelt.fictiv.test"] = {
+  "/api/v2/doc/doc": {
+    type: "application/json",
+    dynamic: () =>
+      JSON.stringify({
+        articles: [
+          {
+            url: `${A}/stiri/femeie-ucisa-gasita-de-gdelt-2001.html`,
+            title: "Știre fictivă: Femeie ucisă de soț în Câmpia Fictivă",
+            seendate: new Date(Date.now() - 3600_000).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""),
+          },
+          { url: "https://alt.fictiv.test/stiri/meci-fictiv-2002.html", title: "Știre fictivă: meci", seendate: "20261201T000000Z" },
+        ],
+      }),
+  },
+};
+
 export interface NewsServer {
   port: number;
   /** Requests received, as "host path". */
@@ -152,6 +280,10 @@ export async function startNewsServer(port = 0): Promise<NewsServer> {
     const page = ARTICLES[host]?.[path];
     if (!page) {
       res.writeHead(404, { "content-type": "text/plain" }).end("Nu există");
+      return;
+    }
+    if (page.dynamic) {
+      res.writeHead(200, { "content-type": page.type ?? "application/json" }).end(page.dynamic());
       return;
     }
     const etag = `"${Buffer.from(page.html ?? "").length}"`;

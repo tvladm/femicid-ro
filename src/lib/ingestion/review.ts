@@ -16,14 +16,9 @@ import { placeholderTitle, runSync, type RunSummary } from "./pipeline";
  * creates a draft case that goes through the normal publication workflow.
  */
 
-export const REVIEWABLE = ["pending_review", "likely_irrelevant", "needs_verification", "saved"] as const;
-export type CandidateStatus =
-  | "queued"
-  | (typeof REVIEWABLE)[number]
-  | "approved"
-  | "associated"
-  | "rejected"
-  | "failed";
+import { REVIEWABLE, type CandidateStatus } from "./statuses";
+
+export { REVIEWABLE, type CandidateStatus };
 
 function actorOf(admin: AdminUser): AuditActor {
   return { userId: admin.userId, label: actorLabel(admin) };

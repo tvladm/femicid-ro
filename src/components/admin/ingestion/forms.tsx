@@ -5,10 +5,16 @@ import { useActionState, useState } from "react";
 import type { ActionState } from "@/app/admin/actions";
 import {
   associateCandidateAction,
+  cancelBackfillAction,
   candidateDecisionAction,
+  createBackfillAction,
   deleteSourceAction,
+  detectSourceAction,
+  enableSourcesAction,
   importBatchAction,
+  importCatalogueAction,
   importUrlAction,
+  incidentDecisionAction,
   runSyncAction,
   saveIngestionSettingsAction,
   saveSourceAction,
@@ -268,35 +274,102 @@ export function ImportBatchForm({ max }: { max: number }) {
 export interface SourceFormValues {
   id?: string;
   name: string;
+  kind: "rss" | "sitemap" | "listing" | "gdelt";
   feedUrl: string;
   homepageUrl: string;
+  searchQuery: string;
+  linkPattern: string;
+  scope: string;
+  countyCode: string;
   enabled: boolean;
+  monitor: boolean;
+  termsCheckedAt: string | null;
   pollIntervalHours: number;
   maxItemsPerRun: number;
   notes: string;
 }
 
-export function SourceForm({ initial }: { initial: SourceFormValues }) {
+const KIND_HELP: Record<SourceFormValues["kind"], { label: string; hint: string }> = {
+  rss: { label: "Adresa fluxului RSS sau Atom", hint: "Fluxul public al publicației (de obicei conține ultimele 20–100 de articole)." },
+  sitemap: {
+    label: "Adresa fișierului sitemap",
+    hint: "Sitemap sau index de sitemap-uri (de obicei declarat în robots.txt). Permite și căutarea în arhivă.",
+  },
+  listing: {
+    label: "Adresa paginii de listă",
+    hint: "O secțiune (de exemplu „Eveniment”) sau o pagină de rezultate. Folosiți {page} pentru numărul paginii, de exemplu https://site.ro/eveniment/page/{page}.",
+  },
+  gdelt: { label: "", hint: "" },
+};
+
+export function SourceForm({ initial, counties }: { initial: SourceFormValues; counties: { code: string; name: string }[] }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(saveSourceAction, {});
+  const [kind, setKind] = useState<SourceFormValues["kind"]>(initial.kind);
   const err = (k: string) => state.fieldErrors?.[k];
+  const checked = (key: string, fallback: boolean) => (state.values ? state.values[key] === "on" : fallback);
   return (
     <form action={action} className="grid gap-5" noValidate>
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
+      <input type="hidden" name="termsAlreadyChecked" value={initial.termsCheckedAt ? "true" : "false"} />
       <Feedback state={state} />
       <div className="grid gap-5 sm:grid-cols-2">
-        <TextField id="name" name="name" label="Publicația" defaultValue={str(state, "name", initial.name)} error={err("name")} required />
-        <TextField id="homepageUrl" name="homepageUrl" label="Site (opțional)" type="url" defaultValue={str(state, "homepageUrl", initial.homepageUrl)} error={err("homepageUrl")} />
+        <TextField id="name" name="name" label="Numele sursei" defaultValue={str(state, "name", initial.name)} error={err("name")} required />
+        <SelectField id="kind" name="kind" label="Metoda de descoperire" value={kind} onChange={(e) => setKind(e.target.value as SourceFormValues["kind"])}>
+          <option value="rss">Flux RSS / Atom</option>
+          <option value="sitemap">Sitemap XML</option>
+          <option value="listing">Pagină de listă (HTML)</option>
+          <option value="gdelt">Căutare GDELT</option>
+        </SelectField>
       </div>
-      <TextField
-        id="feedUrl"
-        name="feedUrl"
-        label="Adresa fluxului RSS sau Atom"
-        type="url"
-        hint="Verificați că publicația oferă fluxul public și că termenii site-ului permit utilizarea lui. Fluxurile nu se ghicesc."
-        defaultValue={str(state, "feedUrl", initial.feedUrl)}
-        error={err("feedUrl")}
-        required
-      />
+      {kind === "gdelt" ? (
+        <TextField
+          id="searchQuery"
+          name="searchQuery"
+          label="Interogare GDELT"
+          hint="Sintaxa GDELT DOC 2.0, de exemplu sourcecountry:romania theme:KILL. Titlurile găsite trec apoi prin filtrul de subiect."
+          defaultValue={str(state, "searchQuery", initial.searchQuery)}
+          error={err("searchQuery")}
+        />
+      ) : (
+        <TextField
+          id="feedUrl"
+          name="feedUrl"
+          label={KIND_HELP[kind].label}
+          type="url"
+          hint={KIND_HELP[kind].hint}
+          defaultValue={str(state, "feedUrl", initial.feedUrl)}
+          error={err("feedUrl")}
+          required
+        />
+      )}
+      {(kind === "listing" || kind === "sitemap") && (
+        <TextField
+          id="linkPattern"
+          name="linkPattern"
+          label="Doar adresele care conțin (expresie regulată, opțional)"
+          hint={"De exemplu /stiri/ sau -\\d+\\.html$. Fără ea se iau adresele cu titlu descriptiv."}
+          defaultValue={str(state, "linkPattern", initial.linkPattern)}
+          error={err("linkPattern")}
+        />
+      )}
+      <div className="grid gap-5 sm:grid-cols-3">
+        <TextField id="homepageUrl" name="homepageUrl" label="Site (opțional)" type="url" defaultValue={str(state, "homepageUrl", initial.homepageUrl)} error={err("homepageUrl")} />
+        <SelectField id="scope" name="scope" label="Tipul sursei" defaultValue={str(state, "scope", initial.scope)}>
+          <option value="">Nespecificat</option>
+          <option value="national">Presă națională</option>
+          <option value="regional">Presă regională</option>
+          <option value="official">Sursă oficială</option>
+          <option value="search">Căutare în presa online</option>
+        </SelectField>
+        <SelectField id="countyCode" name="countyCode" label="Județ (presa regională)" defaultValue={str(state, "countyCode", initial.countyCode)}>
+          <option value="">—</option>
+          {counties.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.name}
+            </option>
+          ))}
+        </SelectField>
+      </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField
           id="pollIntervalHours"
@@ -316,15 +389,162 @@ export function SourceForm({ initial }: { initial: SourceFormValues }) {
         />
       </div>
       <TextArea id="notes" name="notes" label="Note (opțional)" rows={3} maxLength={2000} defaultValue={str(state, "notes", initial.notes)} error={err("notes")} />
-      <label className="flex items-center gap-2 text-[0.9375rem] text-ink">
-        <input type="checkbox" name="enabled" defaultChecked={state.values ? state.values.enabled === "on" : initial.enabled} className="h-4 w-4 accent-burgundy" />
-        Activă (verificată la sincronizare)
-      </label>
+      <fieldset className="grid gap-3">
+        <legend className="sr-only">Stare</legend>
+        <label className="flex items-center gap-2 text-[0.9375rem] text-ink">
+          <input type="checkbox" name="enabled" defaultChecked={checked("enabled", initial.enabled)} className="h-4 w-4 accent-burgundy" />
+          Activă
+        </label>
+        <label className="flex items-start gap-2 text-[0.9375rem] text-ink">
+          <input type="checkbox" name="monitor" defaultChecked={checked("monitor", initial.monitor)} className="mt-1 h-4 w-4 accent-burgundy" />
+          <span>
+            Verificată la fiecare sincronizare
+            <span className="block text-[0.8125rem] text-muted">Debifați pentru o sursă folosită doar la căutarea în arhivă.</span>
+          </span>
+        </label>
+        {initial.termsCheckedAt ? (
+          <p className="text-[0.8125rem] text-muted">Condițiile de utilizare au fost confirmate pe {initial.termsCheckedAt}.</p>
+        ) : (
+          <label className="flex items-start gap-2 text-[0.9375rem] text-ink">
+            <input type="checkbox" name="termsChecked" defaultChecked={checked("termsChecked", false)} className="mt-1 h-4 w-4 accent-burgundy" aria-describedby="termsChecked-desc" />
+            <span>
+              Am verificat condițiile de utilizare ale publicației
+              <span id="termsChecked-desc" className={`block text-[0.8125rem] ${err("termsChecked") ? "text-burgundy" : "text-muted"}`}>
+                {err("termsChecked") ??
+                  "Necesar pentru activare. Platforma respectă automat robots.txt, dar nu poate citi termenii juridici ai fiecărui site."}
+              </span>
+            </span>
+          </label>
+        )}
+      </fieldset>
       <div>
         <Button type="submit" disabled={pending}>
           {pending ? "Se salvează…" : initial.id ? "Salvează sursa" : "Adaugă sursa"}
         </Button>
       </div>
+    </form>
+  );
+}
+
+export function DetectSourceForm({ counties }: { counties: { code: string; name: string }[] }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(detectSourceAction, {});
+  const err = (k: string) => state.fieldErrors?.[k];
+  return (
+    <form action={action} className="grid gap-5" noValidate>
+      <Feedback state={state} />
+      <TextField
+        id="siteUrl"
+        name="siteUrl"
+        label="Adresa site-ului"
+        type="url"
+        placeholder="https://www.exemplu.ro/"
+        hint="Se caută automat fluxurile RSS și fișierele sitemap, respectând robots.txt. Sursele sunt create inactive."
+        defaultValue={str(state, "siteUrl")}
+        error={err("siteUrl")}
+        required
+      />
+      <div className="grid gap-5 sm:grid-cols-3">
+        <TextField id="detectName" name="name" label="Nume (opțional)" defaultValue={str(state, "name")} />
+        <SelectField id="detectScope" name="scope" label="Tipul sursei" defaultValue={str(state, "scope", "national")}>
+          <option value="national">Presă națională</option>
+          <option value="regional">Presă regională</option>
+          <option value="official">Sursă oficială</option>
+        </SelectField>
+        <SelectField id="detectCounty" name="countyCode" label="Județ (presa regională)" defaultValue={str(state, "countyCode")}>
+          <option value="">—</option>
+          {counties.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.name}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      <div>
+        <Button type="submit" disabled={pending}>
+          {pending ? "Se detectează…" : "Detectează și adaugă"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function CatalogueImportForm({ remaining }: { remaining: number }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(importCatalogueAction, {});
+  return (
+    <form action={action} className="grid gap-3">
+      <Feedback state={state} />
+      <div>
+        <Button type="submit" disabled={pending || remaining === 0}>
+          {pending ? "Se detectează (până la un minut)…" : remaining === 0 ? "Toate sursele din catalog au fost importate" : `Detectează și importă (${remaining} rămase)`}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function EnableSourcesForm({ disabled }: { disabled: number }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(enableSourcesAction, {});
+  if (disabled === 0 && !state.message) return null;
+  return (
+    <form action={action} className="grid gap-3">
+      <Feedback state={state} />
+      {disabled > 0 && (
+        <>
+          <label className="flex items-start gap-2 text-[0.9375rem] text-ink">
+            <input type="checkbox" name="termsChecked" className="mt-1 h-4 w-4 accent-burgundy" />
+            <span>
+              Am verificat condițiile de utilizare ale acestor publicații și permit citirea automată a titlurilor și a articolelor publice.
+              <span className="block text-[0.8125rem] text-muted">robots.txt este respectat automat la fiecare cerere.</span>
+            </span>
+          </label>
+          <div>
+            <Button type="submit" disabled={pending}>
+              {pending ? "Se activează…" : `Activează sursele inactive (${disabled})`}
+            </Button>
+          </div>
+        </>
+      )}
+    </form>
+  );
+}
+
+export function BackfillForm({ today, eligible }: { today: string; eligible: number }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(createBackfillAction, {});
+  const err = (k: string) => state.fieldErrors?.[k];
+  return (
+    <form action={action} className="grid gap-5" noValidate>
+      <Feedback state={state} />
+      <div className="grid gap-5 sm:grid-cols-3">
+        <TextField id="fromDate" name="fromDate" type="date" label="De la" min="2000-01-01" max={today} defaultValue={str(state, "fromDate", "2015-01-01")} error={err("fromDate")} />
+        <TextField id="toDate" name="toDate" type="date" label="Până la" min="2000-01-01" max={today} defaultValue={str(state, "toDate", today)} error={err("toDate")} />
+        <TextField
+          id="maxSteps"
+          name="maxSteps"
+          label="Pași maximi pe sursă"
+          inputMode="numeric"
+          hint="Un pas = un fișier sitemap, o pagină de listă sau o zi de căutare."
+          defaultValue={str(state, "maxSteps", "2000")}
+          error={err("maxSteps")}
+        />
+      </div>
+      <div>
+        <Button type="submit" disabled={pending || eligible === 0}>
+          {pending ? "Se pornește…" : `Pornește căutarea în arhivă (surse: ${eligible})`}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function CancelBackfillButton({ id }: { id: string }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(cancelBackfillAction, {});
+  return (
+    <form action={action}>
+      <input type="hidden" name="id" value={id} />
+      {state.error && <span className="mr-2 text-[0.8125rem] text-burgundy">{state.error}</span>}
+      <button type="submit" disabled={pending} className="text-[0.8125rem] font-medium text-burgundy underline-offset-4 hover:underline disabled:opacity-60">
+        Oprește
+      </button>
     </form>
   );
 }
@@ -378,6 +598,8 @@ export interface SettingsFormValues {
   aiMaxCallsPerRun: number;
   maxFetchesPerRun: number;
   minHostIntervalSeconds: number;
+  discoveryFilter: "strict" | "broad";
+  maxBackfillStepsPerRun: number;
 }
 
 export function IngestionSettingsForm({ initial, aiConfigured }: { initial: SettingsFormValues; aiConfigured: boolean }) {
@@ -439,12 +661,135 @@ export function IngestionSettingsForm({ initial, aiConfigured }: { initial: Sett
           defaultValue={str(state, "minHostIntervalSeconds", String(initial.minHostIntervalSeconds))}
           error={err("minHostIntervalSeconds")}
         />
+        <TextField
+          id="maxBackfillStepsPerRun"
+          name="maxBackfillStepsPerRun"
+          label="Pași de arhivă istorică pe rulare (maxim)"
+          inputMode="numeric"
+          hint="Fiecare pas citește o pagină de listă, un fișier sitemap sau un interval de căutare. 0 oprește completarea istorică."
+          defaultValue={str(state, "maxBackfillStepsPerRun", String(initial.maxBackfillStepsPerRun))}
+          error={err("maxBackfillStepsPerRun")}
+        />
+        <SelectField
+          id="discoveryFilter"
+          name="discoveryFilter"
+          label="Filtrul articolelor descoperite"
+          hint="Strict: titlul menționează uciderea unei femei. Larg: orice omor (mai multe articole ajung la analiză, care decide)."
+          defaultValue={str(state, "discoveryFilter", initial.discoveryFilter)}
+        >
+          <option value="strict">Strict</option>
+          <option value="broad">Larg</option>
+        </SelectField>
       </div>
       <div>
         <Button type="submit" disabled={pending}>
           {pending ? "Se salvează…" : "Salvează setările"}
         </Button>
       </div>
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Incident decisions (an article with the articles grouped with it)
+// ---------------------------------------------------------------------------
+
+export interface IncidentDecisionProps {
+  candidateId: string;
+  token: string;
+  articleCount: number;
+  canApprove: boolean;
+  requiresSecondEditor: boolean;
+  suggestedCase: { id: string; title: string } | null;
+}
+
+export function IncidentDecision({ candidateId, token, articleCount, canApprove, requiresSecondEditor, suggestedCase }: IncidentDecisionProps) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(incidentDecisionAction, {});
+  const [rejecting, setRejecting] = useState(false);
+  const hidden = (
+    <>
+      <input type="hidden" name="candidateId" value={candidateId} />
+      <input type="hidden" name="incidentToken" value={token} />
+    </>
+  );
+  const plural = articleCount > 1;
+  return (
+    <div className="grid gap-5">
+      <Feedback state={state} />
+      <form action={action} className="grid gap-4">
+        {hidden}
+        <div className="flex flex-wrap gap-3">
+          {suggestedCase ? (
+            <>
+              <input type="hidden" name="caseId" value={suggestedCase.id} />
+              <Button type="submit" name="decision" value="associate" disabled={pending}>
+                {pending ? "Se salvează…" : plural ? "Adaugă articolele la cazul existent" : "Adaugă la cazul existent"}
+              </Button>
+              <Button type="submit" name="decision" value="publish" variant="secondary" disabled={pending || !canApprove}>
+                {requiresSecondEditor ? "Este alt incident: trimite la verificare" : "Este alt incident: aprobă și publică"}
+              </Button>
+            </>
+          ) : (
+            <Button type="submit" name="decision" value="publish" disabled={pending || !canApprove}>
+              {pending ? "Se salvează…" : requiresSecondEditor ? "Aprobă și trimite la verificare" : "Aprobă și publică"}
+            </Button>
+          )}
+          <Button type="submit" name="decision" value="draft" variant="secondary" disabled={pending || !canApprove}>
+            Creează ciornă pentru editare
+          </Button>
+        </div>
+        <p className="text-[0.8125rem] leading-relaxed text-muted">
+          {requiresSecondEditor
+            ? "Aprobarea confirmă că incidentul îndeplinește criteriile publicate; cazul va fi publicat după confirmarea unui al doilea administrator."
+            : "Aprobarea confirmă că incidentul îndeplinește criteriile publicate: cazul apare imediat pe site, cu titlul original al articolului principal."}{" "}
+          Câmpurile pentru care articolele nu spun nimic sau se contrazic rămân necompletate.
+        </p>
+      </form>
+      <div className="border-t border-line pt-5">
+        {!rejecting ? (
+          <Button type="button" variant="danger" onClick={() => setRejecting(true)}>
+            {plural ? `Respinge toate cele ${articleCount} articole` : "Respinge"}
+          </Button>
+        ) : (
+          <form action={action} className="grid gap-4">
+            {hidden}
+            <input type="hidden" name="decision" value="reject" />
+            <SelectField id="incidentReasonPreset" name="reasonPreset" label="Motiv" defaultValue={REJECTION_REASONS[0]}>
+              {REJECTION_REASONS.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+              <option value="">Alt motiv (scrieți mai jos)</option>
+            </SelectField>
+            <TextField id="incidentReason" name="reason" label="Detalii (opțional dacă ați ales un motiv)" maxLength={300} error={state.fieldErrors?.reason} />
+            <div className="flex gap-3">
+              <Button type="submit" variant="danger" disabled={pending}>
+                Confirmă respingerea
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setRejecting(false)}>
+                Renunță
+              </Button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function DetachButton({ candidateId, memberId, token }: { candidateId: string; memberId: string; token: string }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(incidentDecisionAction, {});
+  return (
+    <form action={action} className="inline">
+      <input type="hidden" name="candidateId" value={candidateId} />
+      <input type="hidden" name="memberId" value={memberId} />
+      <input type="hidden" name="incidentToken" value={token} />
+      <input type="hidden" name="decision" value="detach" />
+      {state.error && <span className="mr-2 text-[0.8125rem] text-burgundy">{state.error}</span>}
+      <button type="submit" disabled={pending} className="text-[0.8125rem] font-medium text-burgundy underline-offset-4 hover:underline disabled:opacity-60">
+        Alt incident: scoate din grup
+      </button>
     </form>
   );
 }

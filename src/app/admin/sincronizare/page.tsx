@@ -83,6 +83,8 @@ export default async function SyncPage() {
               aiMaxCallsPerRun: settings.aiMaxCallsPerRun,
               maxFetchesPerRun: settings.maxFetchesPerRun,
               minHostIntervalSeconds: settings.minHostIntervalSeconds,
+              discoveryFilter: settings.discoveryFilter,
+              maxBackfillStepsPerRun: settings.maxBackfillStepsPerRun,
             }}
           />
         </Section>

@@ -7,6 +7,9 @@ export interface IngestionSettings {
   aiMaxCallsPerRun: number;
   maxFetchesPerRun: number;
   minHostIntervalSeconds: number;
+  /** Which discovered links are analysed: "strict" (killing + woman) or "broad" (any killing). */
+  discoveryFilter: "strict" | "broad";
+  maxBackfillStepsPerRun: number;
   updatedAt: Date;
 }
 
@@ -17,6 +20,8 @@ export async function readIngestionSettings(db: Queryable): Promise<IngestionSet
     ai_max_calls_per_run: number;
     max_fetches_per_run: number;
     min_host_interval_seconds: number;
+    discovery_filter: "strict" | "broad";
+    max_backfill_steps_per_run: number;
     updated_at: Date;
   }>("select * from femicid.ingestion_settings");
   const r = rows[0];
@@ -26,6 +31,8 @@ export async function readIngestionSettings(db: Queryable): Promise<IngestionSet
     aiMaxCallsPerRun: r.ai_max_calls_per_run,
     maxFetchesPerRun: r.max_fetches_per_run,
     minHostIntervalSeconds: r.min_host_interval_seconds,
+    discoveryFilter: r.discovery_filter,
+    maxBackfillStepsPerRun: r.max_backfill_steps_per_run,
     updatedAt: r.updated_at,
   };
 }

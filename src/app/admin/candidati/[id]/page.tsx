@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { CaseForm } from "@/components/admin/CaseForm";
 import { FlashMessage } from "@/components/admin/FlashMessage";
 import { CandidateStatusBadge, DuplicateBadge } from "@/components/admin/ingestion/CandidateTable";
-import { AssociateForm, CandidateDecisions } from "@/components/admin/ingestion/forms";
+import { AssociateForm, CandidateDecisions, DetachButton, IncidentDecision } from "@/components/admin/ingestion/forms";
 import { AdminPage, Alert, Section, TextLink } from "@/components/admin/ui";
+import { requireIndependentApproval } from "@/lib/admin/cases";
 import { requireAdmin } from "@/lib/auth/session";
 import { getRelationship } from "@/lib/classification/categories";
 import { isDemoMode } from "@/lib/config/site";
@@ -22,6 +23,8 @@ import {
   ORIGIN_LABELS,
   REPORT_TYPE_LABELS,
 } from "@/lib/ingestion/labels";
+import { INCIDENT_WARNING_LABELS, MERGE_FIELD_LABELS, type MergedIncident } from "@/lib/ingestion/incident";
+import { getIncident } from "@/lib/ingestion/incident-review";
 import { getCandidate } from "@/lib/ingestion/queries";
 import { REVIEWABLE } from "@/lib/ingestion/review";
 
@@ -35,6 +38,40 @@ const MESSAGES: Record<string, string> = {
   "in-coada": "Articolul a fost adăugat în coadă și va fi analizat la următoarea sincronizare (o altă sincronizare era în desfășurare).",
   existent: "Acest articol era deja în listă.",
 };
+
+/** Messages after a decision on the previous incident (the editor lands on the next article). */
+const DECISION_MESSAGES: Record<string, string> = {
+  publicat: "Cazul a fost publicat.",
+  "in-verificare": "Cazul a fost creat și așteaptă confirmarea unui al doilea administrator.",
+  adaugat: "Articolele au fost adăugate la cazul existent.",
+  respins: "Articolele au fost respinse.",
+};
+
+function ProposedCase({ merged }: { merged: MergedIncident }) {
+  const f = merged.fields;
+  const rel = f.perpetratorRelationship ? getRelationship(f.perpetratorRelationship).label : null;
+  const rows: [string, string | null][] = [
+    ["Data incidentului", f.incidentDate && f.incidentDatePrecision ? formatPartialDate({ value: f.incidentDate, precision: f.incidentDatePrecision }) : null],
+    ["Județul", f.countyCode ? (COUNTY_NAME.get(f.countyCode) ?? f.countyCode) : null],
+    ["Localitatea", f.locality],
+    ["Mediul", f.areaType],
+    ["Victime", f.victimCount === null ? null : `${f.victimCount}${f.victimAges.some((a) => a !== null) ? ` (vârsta: ${f.victimAges.map((a) => (a === null ? "?" : a)).join(", ")})` : ""}`],
+    ["Relația cu autorul", rel],
+    ["Violență anterioară", f.previousViolenceReported === null ? null : tri(f.previousViolenceReported)],
+    ["Ordin de protecție", f.protectionOrderIssued === null ? null : tri(f.protectionOrderIssued)],
+    ["Amenințări anterioare", f.previousThreatsDocumented === null ? null : tri(f.previousThreatsDocumented)],
+  ];
+  return (
+    <dl className="divide-y divide-line border-y border-line">
+      {rows.map(([label, value]) => (
+        <div key={label} className="grid gap-1 py-2 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+          <dt className="text-[0.875rem] text-muted">{label}</dt>
+          <dd className={`text-[0.9375rem] ${value ? "text-ink" : "text-muted"}`}>{value ?? "necunoscut"}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 const COUNTY_NAME = new Map(COUNTIES.map((c) => [c.code as string, c.name]));
 const tri = (v: boolean | null) => (v === null ? "necunoscut" : v ? "da" : "nu, conform articolului");
@@ -75,8 +112,10 @@ function fieldValue(e: Extraction, field: EvidenceField): string {
 export default async function CandidatePage({ params, searchParams }: PageProps<"/admin/candidati/[id]">) {
   await requireAdmin();
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const c = await getCandidate(id);
+  const [c, incident] = await Promise.all([getCandidate(id), getIncident(id)]);
   if (!c) notFound();
+  const decisionMessage = typeof sp.mesaj === "string" ? DECISION_MESSAGES[sp.mesaj] : undefined;
+  const decidedCase = typeof sp.caz === "string" && /^[0-9a-f-]{36}$/i.test(sp.caz) ? sp.caz : null;
   const e = c.extraction;
   const reviewable = (REVIEWABLE as readonly string[]).includes(c.status);
   const message = typeof sp.mesaj === "string" ? MESSAGES[sp.mesaj] : undefined;
@@ -109,6 +148,17 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
 
       <div className="mt-5 grid gap-4">
         {message && <FlashMessage message={message} />}
+        {decisionMessage && (
+          <Alert tone="success">
+            {decisionMessage}{" "}
+            {decidedCase && (
+              <Link href={`/admin/cazuri/${decidedCase}`} className="font-medium underline">
+                Deschide cazul
+              </Link>
+            )}{" "}
+            Urmează articolul de mai jos.
+          </Alert>
+        )}
         {c.status === "queued" && (
           <Alert>
             Articolul așteaptă să fie descărcat și analizat
@@ -119,7 +169,7 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
         {c.status === "failed" && <Alert tone="error">Procesarea a eșuat după {c.attempts} încercări. {c.lastError}</Alert>}
         {c.status === "approved" && c.caseId && (
           <Alert tone="success">
-            Din acest articol a fost creat un caz (ciornă).{" "}
+            Din acest articol a fost creat un caz.{" "}
             <Link href={`/admin/cazuri/${c.caseId}`} className="font-medium underline">
               Deschide cazul
             </Link>
@@ -140,6 +190,90 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
           </p>
         )}
       </div>
+
+      {incident && (
+        <Section
+          title={incident.members.length > 1 ? `Incident · ${incident.members.length} articole` : "Incident"}
+          id="incident"
+          description={
+            incident.members.length > 1
+              ? "Articole grupate automat pentru că par să descrie același incident (același județ, date compatibile, fără informații contradictorii). Verificați că este așa."
+              : "Cazul propus din analiza automată. Verificați informațiile în articolul original înainte de a decide."
+          }
+        >
+          {incident.members.length > 1 && (
+            <ul className="mb-5 divide-y divide-line border-y border-line">
+              {incident.members.map((m) => (
+                <li key={m.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5">
+                  <span className="min-w-0">
+                    {m.id === c.id ? (
+                      <span className="text-[0.9375rem] text-ink">{m.title}</span>
+                    ) : (
+                      <Link href={`/admin/candidati/${m.id}`} className="text-[0.9375rem] text-ink underline-offset-4 hover:underline">
+                        {m.title}
+                      </Link>
+                    )}
+                    <span className="block text-[0.8125rem] text-muted">
+                      {m.publicationName ?? "Publicație necunoscută"}
+                      {m.publishedOn ? ` · ${formatRomanianDate(m.publishedOn)}` : " · fără dată de publicare (rămâne în listă)"}
+                      {m.id === incident.merged.primaryId && " · sursa principală"}
+                    </span>
+                  </span>
+                  <DetachButton candidateId={c.id} memberId={m.id} token={incident.token} />
+                </li>
+              ))}
+            </ul>
+          )}
+          <ProposedCase merged={incident.merged} />
+          {incident.merged.conflicts.length > 0 && (
+            <div className="mt-4">
+              <Alert>
+                <span className="font-medium">Informații contradictorii (lăsate necompletate):</span>
+                <ul className="mt-1 list-disc pl-5">
+                  {incident.merged.conflicts.map((x, i) => (
+                    <li key={i}>
+                      {MERGE_FIELD_LABELS[x.field]}: {x.values.join(" / ")}
+                    </li>
+                  ))}
+                </ul>
+              </Alert>
+            </div>
+          )}
+          {incident.merged.warnings.length > 0 && (
+            <ul className="mt-4 list-disc space-y-1 pl-5 text-[0.9375rem] text-burgundy">
+              {incident.merged.warnings.map((w) => (
+                <li key={w}>{INCIDENT_WARNING_LABELS[w]}</li>
+              ))}
+            </ul>
+          )}
+          {incident.suggestedCase && (
+            <div className="mt-4">
+              <Alert>
+                Pare să fie un incident deja înregistrat:{" "}
+                <Link href={`/admin/cazuri/${incident.suggestedCase.id}`} className="font-medium underline">
+                  {incident.suggestedCase.title}
+                </Link>
+                .
+              </Alert>
+            </div>
+          )}
+          {!incident.merged.primaryId && (
+            <div className="mt-4">
+              <Alert>Niciun articol nu are data publicării: folosiți formularul detaliat de mai jos și completați-o.</Alert>
+            </div>
+          )}
+          <div className="mt-6">
+            <IncidentDecision
+              candidateId={c.id}
+              token={incident.token}
+              articleCount={incident.members.length}
+              canApprove={Boolean(incident.merged.primaryId)}
+              requiresSecondEditor={requireIndependentApproval()}
+              suggestedCase={incident.suggestedCase}
+            />
+          </div>
+        </Section>
+      )}
 
       {c.summary && (
         <Section title="Rezumatul publicației">
@@ -237,7 +371,7 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
 
       {reviewable && (
         <>
-          <Section title="Decizie" id="decizie">
+          <Section title="Alte acțiuni pentru acest articol" id="decizie">
             <CandidateDecisions candidate={ref} status={c.status} reviewNote={c.reviewNote} />
           </Section>
           <Section
@@ -252,9 +386,9 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
             />
           </Section>
           <Section
-            title="Creează un caz nou (ciornă)"
+            title="Creează un caz din acest articol (formular detaliat)"
             id="aproba"
-            description="Câmpurile sunt precompletate din analiza automată. Corectați-le după articolul original; ce nu este afirmat explicit rămâne necunoscut."
+            description="Doar pentru acest articol, ca ciornă. Câmpurile sunt precompletate din analiza automată. Corectați-le după articolul original; ce nu este afirmat explicit rămâne necunoscut."
           >
             <CaseForm mode="create" allowDemoUrls={isDemoMode()} candidate={ref} initial={caseFieldsFromExtraction(e)} initialArticle={article} />
           </Section>

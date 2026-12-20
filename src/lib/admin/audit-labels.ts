@@ -38,6 +38,14 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "source.created": "a adăugat o sursă monitorizată",
   "source.updated": "a modificat o sursă monitorizată",
   "source.deleted": "a șters o sursă monitorizată",
+  "source.enabled": "a activat o sursă monitorizată",
+  "backfill.created": "a pornit o căutare istorică",
+  "backfill.cancelled": "a oprit o căutare istorică",
+  "incident.approved": "a creat un caz dintr-un grup de articole",
+  "incident.published": "a aprobat și publicat un caz dintr-un grup de articole",
+  "incident.associated": "a adăugat un grup de articole la un caz",
+  "incident.rejected": "a respins un grup de articole",
+  "candidate.detached": "a scos un articol dintr-un grup",
   "ingestion.settings_updated": "a modificat limitele de procesare",
 };
 

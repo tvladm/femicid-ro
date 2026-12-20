@@ -17,6 +17,7 @@ export async function AdminNav() {
     ...(admin.role === "admin"
       ? [
           { href: "/admin/surse", label: "Surse" },
+          { href: "/admin/cautare-istorica", label: "Căutare istorică" },
           { href: "/admin/administratori", label: "Administratori" },
           { href: "/admin/setari", label: "Setări" },
         ]

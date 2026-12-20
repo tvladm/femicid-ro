@@ -16,12 +16,14 @@ export interface CandidateListItem {
   publicationName: string | null;
   publishedOn: string | null;
   status: CandidateStatus;
-  origin: "feed" | "manual" | "batch";
+  origin: "feed" | "manual" | "batch" | "backfill";
   classification: Extraction["classification"] | null;
   countyCode: string | null;
   duplicateLevel: "likely" | "possible" | null;
   discoveredAt: Date;
   lastError: string | null;
+  /** Articles in the same incident group shown in this row (1 when not grouped). */
+  groupSize: number;
 }
 
 export type CandidateFilter = CandidateStatus | "open" | "duplicates" | "all";
@@ -44,20 +46,27 @@ export async function listCandidates(filter: CandidateFilter, page: number, q: s
     duplicate_matches: unknown;
     discovered_at: Date;
     last_error: string | null;
+    group_size: string;
     total: string;
   }>(
-    `select id, title, url, publication_name, published_on, status, origin, extraction, duplicate_matches, discovered_at, last_error,
-            count(*) over () as total
-       from femicid.candidate_articles
-      where case $1
+    // One row per incident group: the group's first matching article stands for the others.
+    `with matching as (
+       select id, title, url, publication_name, published_on, status, origin, extraction, duplicate_matches, discovered_at, last_error, priority,
+              count(*) over (partition by coalesce(incident_group, id)) as group_size,
+              row_number() over (partition by coalesce(incident_group, id)
+                                 order by case when status = 'pending_review' then 0 else 1 end, published_on nulls last, discovered_at, id) as rank
+         from femicid.candidate_articles
+        where case $1
               when 'all' then true
               when 'open' then status in ('pending_review', 'needs_verification')
               when 'duplicates' then status in ('pending_review', 'needs_verification', 'saved', 'likely_irrelevant')
                                      and jsonb_array_length(duplicate_matches) > 0
               else status = $1
             end
-        and ($2::text is null or title ilike $2 or url ilike $2 or publication_name ilike $2)
-      order by case when status = 'pending_review' then 0 else 1 end, discovered_at desc
+          and ($2::text is null or title ilike $2 or url ilike $2 or publication_name ilike $2)
+     )
+     select *, count(*) over () as total from matching where rank = 1
+      order by case when status = 'pending_review' then 0 else 1 end, priority, discovered_at desc, id
       limit $3 offset $4`,
     [filter, q ? `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null, CANDIDATE_PAGE_SIZE, (page - 1) * CANDIDATE_PAGE_SIZE],
   );
@@ -78,12 +87,13 @@ export async function listCandidates(filter: CandidateFilter, page: number, q: s
         duplicateLevel: duplicateLevel(r.duplicate_matches),
         discoveredAt: r.discovered_at,
         lastError: r.last_error,
+        groupSize: Number(r.group_size),
       };
     }),
   };
 }
 
-export interface CandidateDetail extends CandidateListItem {
+export interface CandidateDetail extends Omit<CandidateListItem, "groupSize"> {
   summary: string | null;
   sourceName: string | null;
   fetchStatus: string | null;
@@ -208,8 +218,16 @@ export async function candidateCounts(): Promise<Record<CandidateStatus, number>
 export interface SourceListItem {
   id: string;
   name: string;
+  kind: "rss" | "sitemap" | "listing" | "gdelt";
   feedUrl: string;
   homepageUrl: string | null;
+  searchQuery: string | null;
+  linkPattern: string | null;
+  scope: "national" | "regional" | "official" | "search";
+  countyCode: string | null;
+  catalogueKey: string | null;
+  monitor: boolean;
+  termsCheckedAt: Date | null;
   enabled: boolean;
   pollIntervalHours: number;
   maxItemsPerRun: number;
@@ -226,8 +244,16 @@ export async function listSources(): Promise<SourceListItem[]> {
   const { rows } = await getPool().query<{
     id: string;
     name: string;
+    kind: SourceListItem["kind"];
     feed_url: string;
     homepage_url: string | null;
+    search_query: string | null;
+    link_pattern: string | null;
+    scope: SourceListItem["scope"];
+    county_code: string | null;
+    catalogue_key: string | null;
+    monitor: boolean;
+    terms_checked_at: Date | null;
     enabled: boolean;
     poll_interval_hours: number;
     max_items_per_run: number;
@@ -240,13 +266,21 @@ export async function listSources(): Promise<SourceListItem[]> {
     candidates: string;
   }>(
     `select s.*, (select count(*) from femicid.candidate_articles c where c.source_id = s.id) as candidates
-       from femicid.news_sources s order by s.name`,
+       from femicid.news_sources s order by s.name, s.kind`,
   );
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
+    kind: r.kind,
     feedUrl: r.feed_url,
     homepageUrl: r.homepage_url,
+    searchQuery: r.search_query,
+    linkPattern: r.link_pattern,
+    scope: r.scope,
+    countyCode: r.county_code,
+    catalogueKey: r.catalogue_key,
+    monitor: r.monitor,
+    termsCheckedAt: r.terms_checked_at,
     enabled: r.enabled,
     pollIntervalHours: r.poll_interval_hours,
     maxItemsPerRun: r.max_items_per_run,
@@ -340,4 +374,18 @@ export async function ingestionOverview(): Promise<IngestionOverview> {
     ),
   ]);
   return { settings, spend, lastRun: runs[0] ?? null, lastSuccessfulRunAt: success.rows[0]?.finished_at ?? null };
+}
+
+/**
+ * The next article to review: probably relevant ones, the most recently
+ * published first (new reports before historical backfill results).
+ */
+export async function nextOpenCandidate(): Promise<string | null> {
+  const { rows } = await getPool().query<{ id: string }>(
+    `select id from femicid.candidate_articles
+      where status = 'pending_review'
+      order by priority, coalesce(published_on, discovered_at::date) desc, discovered_at, id
+      limit 1`,
+  );
+  return rows[0]?.id ?? null;
 }

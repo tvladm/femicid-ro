@@ -68,7 +68,7 @@ export const FETCH_STATUS_LABELS: Record<string, string> = {
   metadata_only: "Conținut cu acces restricționat: s-au folosit doar titlul și descrierea publică",
 };
 
-export const ORIGIN_LABELS = { feed: "Flux RSS", manual: "Import manual", batch: "Import în lot" } as const;
+export const ORIGIN_LABELS = { feed: "Monitorizare automată", backfill: "Căutare istorică", manual: "Import manual", batch: "Import în lot" } as const;
 
 export const EVIDENCE_FIELD_LABELS: Record<EvidenceField, string> = {
   classification: "Clasificare",

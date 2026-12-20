@@ -20,7 +20,23 @@ import {
   requeueCandidate,
   setCandidateStatus,
 } from "@/lib/ingestion/review";
-import { createSource, deleteSource, parseIngestionSettings, parseSourceFields, updateIngestionSettings, updateSource } from "@/lib/ingestion/sources";
+import { cancelBackfillJob, createBackfillJobs } from "@/lib/ingestion/backfill";
+import { approveIncident, associateIncident, detachCandidate, rejectIncident } from "@/lib/ingestion/incident-review";
+import { nextOpenCandidate } from "@/lib/ingestion/queries";
+import { importCatalogue, setupFromSite } from "@/lib/ingestion/source-setup";
+import {
+  createSource,
+  deleteSource,
+  enableSources,
+  parseIngestionSettings,
+  parseSourceFields,
+  SOURCE_SCOPES,
+  updateIngestionSettings,
+  updateSource,
+  type SourceScope,
+} from "@/lib/ingestion/sources";
+import { formatQuantity, SOURCE_NOUN } from "@/lib/formatting/plural";
+import { isCountyCode } from "@/lib/geography/counties";
 
 /**
  * Server Actions for discovery and review. Each re-authorizes the caller:
@@ -130,6 +146,55 @@ export async function candidateDecisionAction(_prev: ActionState, formData: Form
   };
 }
 
+const incidentDecision = z.enum(["publish", "draft", "associate", "reject", "detach"]);
+
+/**
+ * Decisions on a whole incident (an article and the articles grouped with it).
+ * After approving or rejecting, the editor goes straight to the next article to review.
+ */
+export async function incidentDecisionAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const id = uuid.safeParse(formData.get("candidateId"));
+  const token = z.string().min(1).max(20000).safeParse(formData.get("incidentToken"));
+  const d = incidentDecision.safeParse(formData.get("decision"));
+  if (!id.success || !token.success || !d.success) return { error: "Cerere invalidă." };
+  let target: string;
+  try {
+    if (d.data === "publish" || d.data === "draft") {
+      const r = await approveIncident(admin, id.data, token.data, d.data);
+      if (r.published) updateTag(PUBLIC_DATA_TAG);
+      if (d.data === "draft") {
+        target = `/admin/cazuri/${r.caseId}?mesaj=creat`;
+      } else {
+        const next = await nextOpenCandidate();
+        const flag = r.published ? "publicat" : "in-verificare";
+        target = next ? `/admin/candidati/${next}?mesaj=${flag}&caz=${r.caseId}` : `/admin/candidati?mesaj=${flag}&caz=${r.caseId}`;
+      }
+    } else if (d.data === "associate") {
+      const caseId = String(formData.get("caseId") ?? "").trim().toLowerCase();
+      const r = await associateIncident(admin, id.data, token.data, caseId);
+      if (r.publicChanged) updateTag(PUBLIC_DATA_TAG);
+      const next = await nextOpenCandidate();
+      target = next ? `/admin/candidati/${next}?mesaj=adaugat&caz=${r.caseId}` : `/admin/candidati?mesaj=adaugat&caz=${r.caseId}`;
+    } else if (d.data === "reject") {
+      const preset = String(formData.get("reasonPreset") ?? "");
+      const text = String(formData.get("reason") ?? "").trim();
+      await rejectIncident(admin, id.data, token.data, [preset, text].filter(Boolean).join(" ").trim());
+      const next = await nextOpenCandidate();
+      target = next ? `/admin/candidati/${next}?mesaj=respins` : `/admin/candidati?mesaj=respins`;
+    } else {
+      const member = uuid.safeParse(formData.get("memberId"));
+      if (!member.success) return { error: "Cerere invalidă." };
+      await detachCandidate(admin, member.data, token.data);
+      refresh();
+      return { message: "Articolul a fost scos din grup și va fi analizat separat." };
+    }
+  } catch (error) {
+    return { ...fail(error), values: values(formData) };
+  }
+  redirect(target);
+}
+
 export async function importUrlAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const admin = await requireAdmin();
   let target: string;
@@ -218,4 +283,91 @@ export async function saveIngestionSettingsAction(_prev: ActionState, formData: 
   }
   refresh();
   return { message: "Setările au fost salvate." };
+}
+
+// ---------------------------------------------------------------------------
+// Automatic source setup and historical backfill (administrators)
+// ---------------------------------------------------------------------------
+
+export async function detectSourceAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin("admin");
+  const scopeRaw = String(formData.get("scope") ?? "");
+  const scope = (SOURCE_SCOPES as readonly string[]).includes(scopeRaw) ? (scopeRaw as SourceScope) : null;
+  const countyRaw = String(formData.get("countyCode") ?? "");
+  const name = String(formData.get("name") ?? "").trim().slice(0, 200) || null;
+  try {
+    const result = await setupFromSite(admin, String(formData.get("siteUrl") ?? ""), { name, scope, countyCode: isCountyCode(countyRaw) ? countyRaw : null });
+    refresh();
+    if (result.error) return { error: `Nu a fost creată nicio sursă. ${result.error}`, values: values(formData) };
+    if (!result.created) return { message: "Sursele detectate erau deja configurate." };
+    const problems = result.report?.problems.length ? ` Observații: ${result.report.problems.join(" ")}` : "";
+    return {
+      message: `${result.created === 1 ? "A fost creată o sursă" : `Au fost create ${formatQuantity(result.created, SOURCE_NOUN)}`} pentru ${result.name} (inactive până la confirmarea condițiilor de utilizare).${problems}`,
+    };
+  } catch (error) {
+    return { ...fail(error), values: values(formData) };
+  }
+}
+
+export async function importCatalogueAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin("admin");
+  void formData;
+  try {
+    const { results, remaining } = await importCatalogue(admin, "all", 45_000);
+    refresh();
+    const created = results.reduce((n, r) => n + r.created, 0);
+    const failed = results.filter((r) => r.error);
+    const parts = [`Site-uri verificate: ${results.length}. Surse create: ${created}.`];
+    if (failed.length) parts.push(`Fără surse utilizabile: ${failed.map((f) => f.name).join(", ")}.`);
+    if (remaining) parts.push(`Site-uri rămase: ${remaining}. Apăsați din nou pentru a continua.`);
+    return { message: parts.join(" ") };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+export async function enableSourcesAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin("admin");
+  if (formData.get("termsChecked") !== "on") {
+    return { error: "Confirmați că ați verificat condițiile de utilizare ale publicațiilor." };
+  }
+  try {
+    const n = await enableSources(admin, "all");
+    refresh();
+    return { message: `${n === 1 ? "A fost activată o sursă" : `Au fost activate ${formatQuantity(n, SOURCE_NOUN)}`}. Vor fi verificate la următoarea sincronizare.` };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+export async function createBackfillAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin("admin");
+  const maxSteps = Number(String(formData.get("maxSteps") ?? "").trim());
+  try {
+    const result = await createBackfillJobs(
+      admin,
+      { sourceIds: "all", fromDate: String(formData.get("fromDate") ?? ""), toDate: String(formData.get("toDate") ?? ""), maxSteps },
+      todayInBucharest(),
+    );
+    refresh();
+    const skipped = result.skipped ? ` Surse cu o căutare deja în desfășurare: ${result.skipped}.` : "";
+    return {
+      message: `${result.created === 1 ? "A fost pornită o căutare" : `Au fost pornite ${formatQuantity(result.created, { one: "căutare", many: "căutări" })}`} în arhivă. Ele avansează la fiecare sincronizare.${skipped}`,
+    };
+  } catch (error) {
+    return { ...fail(error), values: values(formData) };
+  }
+}
+
+export async function cancelBackfillAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin("admin");
+  const id = uuid.safeParse(formData.get("id"));
+  if (!id.success) return { error: "Cerere invalidă." };
+  try {
+    await cancelBackfillJob(admin, id.data);
+  } catch (error) {
+    return fail(error);
+  }
+  refresh();
+  return { message: "Căutarea a fost oprită." };
 }

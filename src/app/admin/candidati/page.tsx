@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CandidateTable } from "@/components/admin/ingestion/CandidateTable";
-import { AdminPage, BUTTON, CONTROL, PageHeading } from "@/components/admin/ui";
+import { AdminPage, Alert, BUTTON, CONTROL, PageHeading } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/auth/session";
 import { CANDIDATE_FILTERS, type CandidateFilterKey } from "@/lib/ingestion/labels";
 import { CANDIDATE_PAGE_SIZE, candidateCounts, listCandidates } from "@/lib/ingestion/queries";
@@ -15,6 +15,13 @@ function single(value: string | string[] | undefined): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+const DECISION_MESSAGES: Record<string, string> = {
+  publicat: "Cazul a fost publicat. Nu mai sunt articole de analizat.",
+  "in-verificare": "Cazul a fost creat și așteaptă confirmarea unui al doilea administrator. Nu mai sunt articole de analizat.",
+  adaugat: "Articolele au fost adăugate la cazul existent. Nu mai sunt articole de analizat.",
+  respins: "Articolele au fost respinse. Nu mai sunt articole de analizat.",
+};
+
 export default async function CandidatesPage({ searchParams }: PageProps<"/admin/candidati">) {
   await requireAdmin();
   const params = await searchParams;
@@ -24,6 +31,9 @@ export default async function CandidatesPage({ searchParams }: PageProps<"/admin
   const page = Math.max(1, Math.min(10_000, Number(single(params.pagina)) || 1));
   const [{ items, total }, counts] = await Promise.all([listCandidates(filter, page, q), candidateCounts()]);
   const pages = Math.max(1, Math.ceil(total / CANDIDATE_PAGE_SIZE));
+  const decision = single(params.mesaj);
+  const decisionMessage = decision ? DECISION_MESSAGES[decision] : undefined;
+  const decidedCase = single(params.caz);
   const countOf: Partial<Record<CandidateFilterKey, number>> = {
     open: counts.pending_review + counts.needs_verification,
     needs_verification: counts.needs_verification,
@@ -53,6 +63,19 @@ export default async function CandidatesPage({ searchParams }: PageProps<"/admin
           </Link>
         }
       />
+
+      {decisionMessage && (
+        <div className="mt-5">
+          <Alert tone="success">
+            {decisionMessage}{" "}
+            {decidedCase && /^[0-9a-f-]{36}$/i.test(decidedCase) && (
+              <Link href={`/admin/cazuri/${decidedCase}`} className="font-medium underline">
+                Deschide cazul
+              </Link>
+            )}
+          </Alert>
+        </div>
+      )}
 
       <nav aria-label="Statut" className="mt-6">
         <ul className="flex flex-wrap gap-x-5 gap-y-2 border-b border-line">

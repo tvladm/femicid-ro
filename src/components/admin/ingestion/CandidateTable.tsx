@@ -53,6 +53,7 @@ export function CandidateTable({ items, caption }: { items: CandidateListItem[];
                 <Link href={`/admin/candidati/${c.id}`} className="text-ink underline-offset-4 hover:underline">
                   {c.title}
                 </Link>
+                {c.groupSize > 1 && <span className="mt-0.5 block text-[0.8125rem] text-ink-2">+ încă {c.groupSize - 1} {c.groupSize === 2 ? "articol" : "articole"} despre același incident</span>}
                 {c.duplicateLevel && (
                   <span className="mt-1 block">
                     <DuplicateBadge level={c.duplicateLevel} />

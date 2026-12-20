@@ -4,6 +4,7 @@ import { DeleteSourceForm, RunSyncButton, SourceForm } from "@/components/admin/
 import { AdminPage, Alert, PageHeading, Section, TextLink } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatRomanianDateTime } from "@/lib/formatting/dates";
+import { COUNTIES_BY_NAME } from "@/lib/geography/counties";
 import { getSource } from "@/lib/ingestion/queries";
 
 // Session-dependent page: always rendered per request.
@@ -35,17 +36,25 @@ export default async function SourcePage({ params }: PageProps<"/admin/surse/[id
           <Alert tone="error">Ultima eroare: {s.lastError}</Alert>
         </div>
       )}
-      <Section title="Verificare manuală" description="Verifică acum doar acest flux, chiar dacă intervalul obișnuit nu a trecut, apoi analizează articolele noi.">
+      <Section title="Verificare manuală" description="Verifică acum doar această sursă, chiar dacă intervalul obișnuit nu a trecut, apoi analizează articolele noi.">
         <RunSyncButton sourceId={s.id} label="Verifică acum" />
       </Section>
       <Section title="Configurare">
         <SourceForm
+          counties={COUNTIES_BY_NAME.map((c) => ({ code: c.code, name: c.name }))}
           initial={{
             id: s.id,
             name: s.name,
+            kind: s.kind,
             feedUrl: s.feedUrl,
             homepageUrl: s.homepageUrl ?? "",
+            searchQuery: s.searchQuery ?? "",
+            linkPattern: s.linkPattern ?? "",
+            scope: s.scope,
+            countyCode: s.countyCode ?? "",
             enabled: s.enabled,
+            monitor: s.monitor,
+            termsCheckedAt: s.termsCheckedAt ? s.termsCheckedAt.toISOString() : null,
             pollIntervalHours: s.pollIntervalHours,
             maxItemsPerRun: s.maxItemsPerRun,
             notes: s.notes ?? "",

@@ -37,9 +37,19 @@ const EVENT = /\b(?:tragedia|incidentul|fapta|crima|s-a petrecut|s-a intamplat|a
 const DEATH_STATED = /\b(?:femicid\w*|ucis\w*|omor(?:at|ata|ita)\w*|asasinat\w*|a murit|decedat\w*|fara viata|moarta|a decedat|batut\w* (?:pana )?la moarte|si-a pierdut viata)\b/;
 const HISTORICAL = /\b(?:in urma cu \d+ (?:de )?ani|acum \d+ (?:de )?ani|in anul (?:19|20)\d\d)\b/;
 
-/** Fast topical filter for feed entries (title + summary): high recall. */
-export function matchesTopic(text: string): boolean {
+// Any killing, whoever the victim ("broad" discovery: the analysis decides).
+const KILLING = /\b(?:ucis\w*|omor\w*|crima|crimei|injunghiat\w*|strangulat\w*|sugrumat\w*|impuscat\w*|asasinat\w*|batut\w* (?:pana )?la moarte|femicid\w*)\b/;
+
+export type TopicFilter = "strict" | "broad";
+
+/**
+ * Fast topical filter for discovered links (title + summary, or a title
+ * derived from the URL). "strict" needs a killing and a woman or girl;
+ * "broad" accepts any killing.
+ */
+export function matchesTopic(text: string, mode: TopicFilter = "strict"): boolean {
   const folded = foldRomanian(text);
+  if (mode === "broad" && KILLING.test(folded)) return true;
   if (STRONG.some((r) => r.test(folded))) return true;
   if (DEATH.test(folded) && FEMALE_RE.test(folded)) return true;
   return WEAK.some((r) => r.test(folded)) && DEATH.test(folded);

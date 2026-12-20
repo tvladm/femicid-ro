@@ -108,14 +108,22 @@ afterAll(async () => {
   await new Promise((r) => fakeAi?.close(r));
 });
 
-const source = (name: string, feedUrl: string) => ({
+const source = (name: string, feedUrl: string, extra: Partial<import("@/lib/ingestion/sources").SourceFields> = {}) => ({
   name,
+  kind: "rss" as const,
   feedUrl,
   homepageUrl: null,
+  searchQuery: null,
+  linkPattern: null,
+  scope: null,
+  countyCode: null,
   enabled: true,
+  monitor: true,
+  termsChecked: true,
   pollIntervalHours: 6,
   maxItemsPerRun: 50,
   notes: null,
+  ...extra,
 });
 
 describe("synchronization", () => {
