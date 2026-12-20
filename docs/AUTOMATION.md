@@ -47,7 +47,11 @@ by mistake, "Alt incident: scoate din grup" separates it.
 
 1. **Sources.** `/admin/surse/catalog` → "Importă" (repeat until all sites are
    processed). Each site's feed and sitemaps are detected from its homepage and
-   robots.txt; sources are created disabled. Add other sites from
+   robots.txt; sources are created disabled. Only feeds and sitemaps on the
+   publication's own host (or a subdomain) are used: a feed announced on the
+   page but hosted elsewhere (a proxy or feed generator that scrapes the site)
+   is ignored and noted, because it would sidestep the publisher's robots.txt
+   and terms. Add other sites from
    `/admin/surse/noua` (only the address is needed).
 2. **Terms of use.** Check each publisher's terms (and the result of detection,
    recorded in each source's notes), then enable the sources: individually, or

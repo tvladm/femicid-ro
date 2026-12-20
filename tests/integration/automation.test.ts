@@ -64,6 +64,9 @@ describe("source setup", () => {
     expect(result.error).toBeNull();
     expect(result.created).toBe(2);
     expect(result.report).toMatchObject({ robots: "ok", homepageAllowed: true });
+    // A feed announced on the page but published on another host is never fetched or used.
+    expect(result.report?.problems).toContain("Fluxuri ignorate, publicate pe alt site decât al publicației: stiri.fictiv.test.");
+    expect(news.requests).not.toContain("stiri.fictiv.test /feed.xml");
     const { rows } = await db.admin.query("select name, kind, feed_url, enabled, monitor, scope, county_code from femicid.news_sources order by kind");
     expect(rows).toEqual([
       expect.objectContaining({ kind: "rss", feed_url: "https://arhiva.fictiv.test/feed/", enabled: false, monitor: true, scope: "regional", county_code: "VS" }),

@@ -344,6 +344,11 @@ encrypted backups, private stage first).
 - [x] GitHub secrets `FEMICID_SYNC_URL` and `FEMICID_SYNC_SECRET` added by the owner
 - [x] "Activează doar presa națională" on `/admin/surse` (owner's choice: national press only at
       the start; regional and police sources stay imported but inactive); integration test
+- [x] National sources enabled by the owner (39 sources from 22 publications; EVZ and TVR Info
+      yielded no usable source)
+- [x] Detection ignores feeds and sitemaps hosted outside the publication's own domain (found in
+      production: an Agerpres page announced a feed served through a third-party proxy and feed
+      generator); unit + integration tests. Owner: disable the existing Agerpres RSS source
 - [ ] Limit Vercel variables to Production or disable preview deployments
 - [ ] Schedule secrets, backups, sources and backfill (plan steps 7–11)
 

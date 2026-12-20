@@ -152,11 +152,13 @@ export const ARTICLES: Record<string, Record<string, { status?: number; html?: s
 };
 
 // A fictional archive site: robots.txt declares a sitemap index with monthly
-// sitemaps, the homepage links an RSS feed, and listing pages are paginated.
+// sitemaps, the homepage links its own RSS feed (and, first, a feed on
+// another host, which detection must ignore), and listing pages are paginated.
 ARTICLES["arhiva.fictiv.test"] = {
   "/robots.txt": { type: "text/plain", html: `User-agent: *\nDisallow: /cont/\nSitemap: ${A}/sitemap_index.xml\n` },
   "/": {
     html: `<!doctype html><html lang="ro"><head><title>Arhiva Fictivă – știri inventate</title>
+<link rel="alternate" type="application/rss+xml" title="Flux preluat" href="https://stiri.fictiv.test/feed.xml">
 <link rel="alternate" type="application/rss+xml" title="Arhiva Fictivă" href="/feed/"></head><body><h1>Arhiva Fictivă</h1></body></html>`,
   },
   "/feed/": {

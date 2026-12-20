@@ -51,6 +51,23 @@ export interface DetectionReport {
 
 class Deferred extends Error {}
 
+/**
+ * Feeds and sitemaps must be published by the site itself (its host or a
+ * subdomain of it). A feed on another host, such as a third-party proxy or
+ * feed generator that scrapes the site, would sidestep the publisher's
+ * robots.txt and terms, so it is never used.
+ */
+export function isOnSite(url: string, site: URL): boolean {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  const domain = site.hostname.toLowerCase().replace(/^www\./, "");
+  return host === domain || host.endsWith(`.${domain}`);
+}
+
 const COMMON_FEED_PATHS = ["/feed", "/rss", "/rss.xml", "/feed.xml"];
 const COMMON_SITEMAP_PATHS = ["/sitemap.xml", "/sitemap_index.xml"];
 // A one-off check of a few addresses; robots.txt Crawl-delay still applies when longer.
@@ -109,11 +126,14 @@ export async function detectSource(db: Queryable, rawUrl: string): Promise<Detec
     } else {
       report.problems.push("robots.txt nu permite citirea paginii principale.");
     }
-    const tryFeeds = feedUrls.size ? [...feedUrls].slice(0, 3) : COMMON_FEED_PATHS.map((p) => new URL(p, home).toString());
+    const offSite = [...feedUrls].filter((u) => !isOnSite(u, home));
+    if (offSite.length) report.problems.push(`Fluxuri ignorate, publicate pe alt site decât al publicației: ${offSite.map((u) => new URL(u).host).join(", ")}.`);
+    const ownFeeds = [...feedUrls].filter((u) => isOnSite(u, home));
+    const tryFeeds = ownFeeds.length ? ownFeeds.slice(0, 3) : COMMON_FEED_PATHS.map((p) => new URL(p, home).toString());
     for (const url of tryFeeds) {
       if (report.feeds.length >= 2) break;
       const res = await get(url, "application/rss+xml, application/atom+xml, application/xml;q=0.9");
-      if (!res || res.status !== 200) continue;
+      if (!res || res.status !== 200 || !isOnSite(res.url, home)) continue;
       try {
         const feed = parseFeed(decodeText(res));
         if (!feed.items.length) continue;
@@ -131,10 +151,11 @@ export async function detectSource(db: Queryable, rawUrl: string): Promise<Detec
 
     // Sitemaps declared in robots.txt (or the usual locations).
     const declared = rows[0]?.robots_txt ? robotsSitemaps(rows[0].robots_txt) : [];
-    const trySitemaps = (declared.length ? declared : COMMON_SITEMAP_PATHS.map((p) => new URL(p, home).toString())).slice(0, 3);
+    const ownSitemaps = declared.filter((u) => isOnSite(u, home));
+    const trySitemaps = (ownSitemaps.length ? ownSitemaps : COMMON_SITEMAP_PATHS.map((p) => new URL(p, home).toString())).slice(0, 3);
     for (const url of trySitemaps) {
       const res = await get(url, "application/xml, text/xml;q=0.9");
-      if (!res || res.status !== 200) continue;
+      if (!res || res.status !== 200 || !isOnSite(res.url, home)) continue;
       try {
         const map = parseSitemap(decodeText(res));
         report.sitemaps.push({
