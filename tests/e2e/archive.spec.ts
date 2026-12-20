@@ -1,0 +1,82 @@
+import { expect, test } from "@playwright/test";
+import { clickCounty, trackConsole } from "./helpers";
+
+const heading = "#rezultate-titlu";
+
+test.describe("cases archive", () => {
+  test("lists every case without console errors", async ({ page }) => {
+    const consoleTracker = trackConsole(page);
+    await page.goto("/cazuri");
+    await expect(page.getByRole("heading", { level: 1, name: "Cazuri" })).toBeVisible();
+    await expect(page.locator(heading)).toHaveText("135 de cazuri");
+    await expect(page.getByRole("status")).toContainText("afișate 1–20");
+    await expect(page.locator("ol > li h4")).toHaveCount(20);
+    await page.waitForLoadState("networkidle");
+    consoleTracker.expectClean();
+  });
+
+  test("search ignores diacritics and syncs the URL", async ({ page }) => {
+    await page.goto("/cazuri");
+    await page.getByLabel("Caută în arhivă").fill("iasi");
+    await expect(page.locator(heading)).toHaveText("5 cazuri");
+    await expect(page).toHaveURL(/\/cazuri\?q=iasi$/);
+    await page.getByLabel("Caută în arhivă").fill("Iași");
+    await expect(page.locator(heading)).toHaveText("5 cazuri");
+  });
+
+  test("filters update the URL and the back button restores them", async ({ page }) => {
+    await page.goto("/cazuri");
+    await page.getByLabel("An", { exact: true }).selectOption("2025");
+    await expect(page).toHaveURL(/\?an=2025$/);
+    await expect(page.locator(heading)).toHaveText("48 de cazuri");
+    await page.getByLabel("Luna").selectOption("10");
+    await expect(page).toHaveURL(/\?an=2025&luna=10$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\?an=2025$/);
+    await expect(page.locator(heading)).toHaveText("48 de cazuri");
+    await expect(page.getByLabel("Luna")).toHaveValue("");
+  });
+
+  test("removing a filter tag and resetting filters", async ({ page }) => {
+    await page.goto("/cazuri?judet=iasi&an=2025");
+    await expect(page.getByLabel("Județ")).toHaveValue("IS");
+    await page.getByRole("button", { name: /An: 2025/ }).click();
+    await expect(page).toHaveURL(/\?judet=iasi$/);
+    await page.getByRole("button", { name: "Resetează filtrele" }).first().click();
+    await expect(page).toHaveURL(/\/cazuri$/);
+    await expect(page.locator(heading)).toHaveText("135 de cazuri");
+  });
+
+  test("pagination moves focus to the results", async ({ page }) => {
+    await page.goto("/cazuri");
+    await page.getByRole("link", { name: "Pagina 2" }).click();
+    await expect(page).toHaveURL(/\?pagina=2$/);
+    await expect(page.getByRole("status")).toContainText("afișate 21–40");
+    await expect(page.locator(heading)).toBeFocused();
+  });
+
+  test("empty results explain themselves", async ({ page }) => {
+    await page.goto("/cazuri?q=inexistent");
+    await expect(page.locator(heading)).toHaveText("0 cazuri");
+    await expect(page.getByText("Niciun caz nu corespunde criteriilor selectate.")).toBeVisible();
+  });
+
+  test("date range notes cases with unknown incident dates", async ({ page }) => {
+    await page.goto("/cazuri?an=2026&de_la=2026-01-01&pana_la=2026-12-31");
+    await expect(page.getByText(/cu data incidentului necunoscută nu (este inclus|sunt incluse)/)).toBeVisible();
+  });
+
+  test("minors appear only as an age group", async ({ page }) => {
+    await page.goto("/cazuri?varsta=sub-18");
+    await expect(page.locator(heading)).toHaveText("1 caz");
+    await expect(page.locator("ol > li").first()).toContainText("Sub 18 ani");
+  });
+
+  test("county link from the map opens the filtered archive", async ({ page }) => {
+    await page.goto("/");
+    await clickCounty(page, "CJ");
+    await page.getByRole("dialog").getByRole("link", { name: /Vezi toate cazurile din Cluj/ }).click();
+    await expect(page).toHaveURL(/\/cazuri\?judet=cluj&an=2026$/);
+    await expect(page.locator(heading)).toHaveText("6 cazuri");
+  });
+});

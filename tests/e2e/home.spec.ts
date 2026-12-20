@@ -168,9 +168,12 @@ test.describe("other pages", () => {
     });
   }
 
-  test("archive acknowledges filters from the map", async ({ page }) => {
+  test("archive opens with the filters from the map applied", async ({ page }) => {
     await page.goto("/cazuri?judet=cluj&an=2026");
-    await expect(page.getByText("pentru județul Cluj, anul 2026")).toBeVisible();
+    await expect(page.locator("#rezultate-titlu")).toHaveText("6 cazuri");
+    await expect(page.getByLabel("Județ")).toHaveValue("CJ");
+    await expect(page.getByLabel("An", { exact: true })).toHaveValue("2026");
+    await expect(page.getByRole("button", { name: /Județ: Cluj/ })).toBeVisible();
   });
 
   test("help page offers emergency numbers and a quick exit", async ({ page }) => {

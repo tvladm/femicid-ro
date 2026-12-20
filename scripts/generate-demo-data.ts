@@ -215,12 +215,34 @@ for (const cfg of YEARS) {
       victimCount,
       victims,
       perpetratorRelationship: pick(RELATIONSHIPS),
+      // Filled in by the second pass below (separate random stream).
+      previousViolenceReported: null,
+      protectionOrderIssued: null,
+      previousThreatsDocumented: null,
       displayTitle: null,
       articles,
       primaryArticleId: articles[0].id,
     });
   });
 }
+
+/*
+ * Second pass with an independent random stream, so that adding fields here
+ * never shifts the values generated above (counts, dates, counties).
+ * Many values stay `null`: unknown information is the common case.
+ */
+const rand2 = mulberry32(SEED + 1);
+const triState = (pUnknown: number, pTrue: number): boolean | null =>
+  rand2() < pUnknown ? null : rand2() < pTrue;
+for (const c of cases) {
+  c.previousViolenceReported = triState(0.45, 0.62);
+  c.protectionOrderIssued = triState(0.6, 0.3);
+  c.previousThreatsDocumented = triState(0.55, 0.55);
+}
+// One fictional case with a minor victim, to exercise the "Sub 18 ani"
+// grouping. The exact age is never shown publicly.
+const minorCase = cases.find((c) => c.id === "demo-2025-12");
+if (minorCase && minorCase.victims.length > 0) minorCase.victims[0].age = 16;
 
 const dataset: Dataset = {
   meta: {

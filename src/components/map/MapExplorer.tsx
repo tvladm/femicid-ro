@@ -2,6 +2,7 @@
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { COMPACT_LAYOUT_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
+import { archiveHref } from "@/lib/archive/filters";
 import type { PublicCase } from "@/lib/data/public-case";
 import { formatRomanianDate } from "@/lib/formatting/dates";
 import { CASE_NOUN, formatQuantity } from "@/lib/formatting/plural";
@@ -130,7 +131,7 @@ export function MapExplorer({
         coverageNote: noCoverage.has(selectedCounty.code)
           ? "Județul nu a fost monitorizat sistematic în această perioadă."
           : null,
-        archiveHref: `/cazuri?judet=${selectedCounty.slug}${period.kind === "year" ? `&an=${period.year}` : ""}`,
+        archiveHref: archiveHref({ county: selectedCounty.code, year: period.kind === "year" ? period.year : null }),
       }
     : null;
 

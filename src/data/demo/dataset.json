@@ -30,6 +30,9 @@
         }
       ],
       "perpetratorRelationship": "stranger",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -58,6 +61,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -107,6 +113,9 @@
         }
       ],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -132,6 +141,9 @@
         }
       ],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -167,6 +179,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -195,6 +210,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -223,6 +241,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -247,6 +268,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -279,6 +303,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -304,6 +331,9 @@
         }
       ],
       "perpetratorRelationship": "former_husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -332,6 +362,9 @@
         }
       ],
       "perpetratorRelationship": "former_husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -381,6 +414,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -409,6 +445,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -444,6 +483,9 @@
         }
       ],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -479,6 +521,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -500,6 +545,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "family_member",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -535,6 +583,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": true,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -577,6 +628,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -619,6 +673,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -647,6 +704,9 @@
         }
       ],
       "perpetratorRelationship": "former_husband",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -671,6 +731,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -720,6 +783,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -748,6 +814,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -776,6 +845,9 @@
         }
       ],
       "perpetratorRelationship": "family_member",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -807,6 +879,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "former_husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -842,6 +917,9 @@
         }
       ],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -891,6 +969,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -919,6 +1000,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": null,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -947,6 +1031,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": false,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -996,6 +1083,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -1038,6 +1128,9 @@
         }
       ],
       "perpetratorRelationship": "family_member",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -1073,6 +1166,9 @@
         }
       ],
       "perpetratorRelationship": "family_member",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -1101,6 +1197,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -1136,6 +1235,9 @@
         }
       ],
       "perpetratorRelationship": "acquaintance",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -1178,6 +1280,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": false,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -1206,6 +1311,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -1231,6 +1339,9 @@
         }
       ],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -1280,6 +1391,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -1308,6 +1422,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -1336,6 +1453,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -1364,6 +1484,9 @@
         }
       ],
       "perpetratorRelationship": "family_member",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -1392,6 +1515,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -1413,6 +1539,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "former_husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -1462,6 +1591,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -1504,6 +1636,9 @@
         }
       ],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -1532,6 +1667,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -1560,6 +1698,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -1595,6 +1736,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -1626,6 +1770,9 @@
         }
       ],
       "perpetratorRelationship": "former_husband",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -1661,6 +1808,9 @@
         }
       ],
       "perpetratorRelationship": "stranger",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -1689,6 +1839,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -1721,6 +1874,9 @@
         }
       ],
       "perpetratorRelationship": "acquaintance",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -1742,10 +1898,13 @@
       "victimCount": 1,
       "victims": [
         {
-          "age": null
+          "age": 16
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -1771,6 +1930,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -1813,6 +1975,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": true,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -1841,6 +2006,9 @@
         }
       ],
       "perpetratorRelationship": "acquaintance",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -1876,6 +2044,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -1911,6 +2082,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": true,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -1953,6 +2127,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -1977,6 +2154,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "family_member",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -2005,6 +2185,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -2040,6 +2223,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -2068,6 +2254,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -2117,6 +2306,9 @@
         }
       ],
       "perpetratorRelationship": "family_member",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -2166,6 +2358,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -2201,6 +2396,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": true,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -2236,6 +2434,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": false,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -2264,6 +2465,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": false,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -2292,6 +2496,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -2320,6 +2527,9 @@
         }
       ],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -2348,6 +2558,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -2383,6 +2596,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -2432,6 +2648,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -2467,6 +2686,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -2516,6 +2738,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -2541,6 +2766,9 @@
         }
       ],
       "perpetratorRelationship": "stranger",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -2590,6 +2818,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -2618,6 +2849,9 @@
         }
       ],
       "perpetratorRelationship": "former_husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -2646,6 +2880,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -2674,6 +2911,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -2702,6 +2942,9 @@
         }
       ],
       "perpetratorRelationship": "family_member",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -2730,6 +2973,9 @@
         }
       ],
       "perpetratorRelationship": "acquaintance",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -2758,6 +3004,9 @@
         }
       ],
       "perpetratorRelationship": "acquaintance",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -2786,6 +3035,9 @@
         }
       ],
       "perpetratorRelationship": "former_husband",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -2814,6 +3066,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": false,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -2863,6 +3118,9 @@
         }
       ],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -2891,6 +3149,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -2919,6 +3180,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -2947,6 +3211,9 @@
         }
       ],
       "perpetratorRelationship": "stranger",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -2975,6 +3242,9 @@
         }
       ],
       "perpetratorRelationship": "former_husband",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3024,6 +3294,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3052,6 +3325,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3080,6 +3356,9 @@
         }
       ],
       "perpetratorRelationship": "acquaintance",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3115,6 +3394,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3139,6 +3421,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -3167,6 +3452,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3209,6 +3497,9 @@
         }
       ],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -3234,6 +3525,9 @@
         }
       ],
       "perpetratorRelationship": "acquaintance",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3269,6 +3563,9 @@
         }
       ],
       "perpetratorRelationship": "stranger",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -3297,6 +3594,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -3325,6 +3625,9 @@
         }
       ],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3349,6 +3652,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -3377,6 +3683,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3405,6 +3714,9 @@
         }
       ],
       "perpetratorRelationship": "family_member",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -3440,6 +3752,9 @@
         }
       ],
       "perpetratorRelationship": "acquaintance",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3468,6 +3783,9 @@
         }
       ],
       "perpetratorRelationship": "acquaintance",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -3503,6 +3821,9 @@
         }
       ],
       "perpetratorRelationship": "stranger",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -3531,6 +3852,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -3555,6 +3879,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -3586,6 +3913,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3621,6 +3951,9 @@
         }
       ],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -3649,6 +3982,9 @@
         }
       ],
       "perpetratorRelationship": "family_member",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3677,6 +4013,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3708,6 +4047,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -3732,6 +4074,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "family_member",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3777,6 +4122,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -3812,6 +4160,9 @@
         }
       ],
       "perpetratorRelationship": "family_member",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -3840,6 +4191,9 @@
         }
       ],
       "perpetratorRelationship": "acquaintance",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3868,6 +4222,9 @@
         }
       ],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -3892,6 +4249,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -3920,6 +4280,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -3948,6 +4311,9 @@
         }
       ],
       "perpetratorRelationship": "husband",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": true,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -3976,6 +4342,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -4004,6 +4373,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -4032,6 +4404,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -4060,6 +4435,9 @@
         }
       ],
       "perpetratorRelationship": "stranger",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -4084,6 +4462,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "family_member",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -4115,6 +4496,9 @@
       "victimCount": null,
       "victims": [],
       "perpetratorRelationship": "former_partner",
+      "previousViolenceReported": false,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -4143,6 +4527,9 @@
         }
       ],
       "perpetratorRelationship": "family_member",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -4171,6 +4558,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -4199,6 +4589,9 @@
         }
       ],
       "perpetratorRelationship": "stranger",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {
@@ -4234,6 +4627,9 @@
         }
       ],
       "perpetratorRelationship": null,
+      "previousViolenceReported": null,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -4276,6 +4672,9 @@
         }
       ],
       "perpetratorRelationship": "acquaintance",
+      "previousViolenceReported": null,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": true,
       "displayTitle": null,
       "articles": [
         {
@@ -4311,6 +4710,9 @@
         }
       ],
       "perpetratorRelationship": "partner",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": false,
+      "previousThreatsDocumented": null,
       "displayTitle": null,
       "articles": [
         {
@@ -4339,6 +4741,9 @@
         }
       ],
       "perpetratorRelationship": "family_member",
+      "previousViolenceReported": true,
+      "protectionOrderIssued": null,
+      "previousThreatsDocumented": false,
       "displayTitle": null,
       "articles": [
         {

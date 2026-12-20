@@ -63,6 +63,15 @@ export interface Case {
   victims: Victim[];
   perpetratorRelationship: PerpetratorRelationship | null;
   /**
+   * Whether sources report domestic violence against the victim before the
+   * incident. `null` = not reported either way (never read as "no").
+   */
+  previousViolenceReported: boolean | null;
+  /** Whether a protection order had been issued before the incident. `null` = unknown. */
+  protectionOrderIssued: boolean | null;
+  /** Whether sources document prior threats against the victim. `null` = unknown. */
+  previousThreatsDocumented: boolean | null;
+  /**
    * Editorial override of the public title, used when the original headline
    * contains sensitive identifying details or sensational language.
    */

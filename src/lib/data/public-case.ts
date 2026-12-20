@@ -1,5 +1,6 @@
+import { ageGroupOf, type AgeGroupKey } from "@/lib/classification/categories";
 import type { CountyCode } from "@/lib/geography/counties";
-import type { Case, PartialDate, SourceArticle } from "@/types/case";
+import type { AreaType, Case, PartialDate, PerpetratorRelationship, SourceArticle } from "@/types/case";
 
 /**
  * Client-safe projection of a case.
@@ -7,6 +8,9 @@ import type { Case, PartialDate, SourceArticle } from "@/types/case";
  * Only fields that are explicitly public are copied. When the production
  * database adds private moderation fields (reviewer notes, candidate status,
  * etc.), they stay out of this type and never reach the browser.
+ *
+ * Victim ages are reduced to age groups here: exact ages never reach the
+ * browser, and minors only ever appear as "Sub 18 ani".
  */
 
 export interface PublicSource {
@@ -30,7 +34,15 @@ export interface PublicCase {
   referenceIsIncidentDate: boolean;
   year: number;
   countyCode: CountyCode | null;
+  locality: string | null;
+  areaType: AreaType | null;
   victimCount: number | null;
+  /** One entry per documented victim ("unknown" when the age is not reported). */
+  victimAgeGroups: AgeGroupKey[];
+  relationship: PerpetratorRelationship | null;
+  previousViolenceReported: boolean | null;
+  protectionOrderIssued: boolean | null;
+  previousThreatsDocumented: boolean | null;
   primarySource: PublicSource;
   otherSources: PublicSource[];
 }
@@ -65,7 +77,14 @@ export function toPublicCase(c: Case): PublicCase {
     referenceIsIncidentDate,
     year: Number(referenceDate.slice(0, 4)),
     countyCode: c.countyCode,
+    locality: c.locality,
+    areaType: c.areaType,
     victimCount: c.victimCount,
+    victimAgeGroups: c.victims.map((v) => ageGroupOf(v.age)),
+    relationship: c.perpetratorRelationship,
+    previousViolenceReported: c.previousViolenceReported,
+    protectionOrderIssued: c.protectionOrderIssued,
+    previousThreatsDocumented: c.previousThreatsDocumented,
     primarySource: toPublicSource(primary),
     otherSources: others,
   };

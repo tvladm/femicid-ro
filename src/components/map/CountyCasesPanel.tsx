@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { forwardRef, useId, useState } from "react";
-import { ArrowRight, ArrowUpRight, ChevronDown, X } from "lucide-react";
+import { forwardRef } from "react";
+import { ArrowRight, ArrowUpRight, X } from "lucide-react";
 import { CaseDate, PublishedOn } from "@/components/cases/CaseDate";
+import { OtherSources } from "@/components/cases/CaseSources";
 import { ExternalLink } from "@/components/cases/ExternalLink";
-import type { PublicCase, PublicSource } from "@/lib/data/public-case";
+import type { PublicCase } from "@/lib/data/public-case";
 import type { County } from "@/lib/geography/counties";
-import { formatRomanianDate } from "@/lib/formatting/dates";
-import { SOURCE_NOUN, quantityNoun } from "@/lib/formatting/plural";
 
 export interface CountyCasesPanelProps {
   county: County;
@@ -88,10 +87,6 @@ export const CountyCasesPanel = forwardRef<HTMLHeadingElement, CountyCasesPanelP
 });
 
 function CaseListItem({ item }: { item: PublicCase }) {
-  const [expanded, setExpanded] = useState(false);
-  const sourcesId = useId();
-  const extra = item.otherSources.length;
-
   return (
     <li className="py-3.5">
       <p className="text-[0.8125rem] leading-snug text-muted">
@@ -117,48 +112,7 @@ function CaseListItem({ item }: { item: PublicCase }) {
           className="ml-1 inline-block -translate-y-px text-muted transition-colors group-hover:text-burgundy"
         />
       </ExternalLink>
-
-      {extra > 0 && (
-        <div className="mt-2">
-          <button
-            type="button"
-            aria-expanded={expanded}
-            aria-controls={sourcesId}
-            onClick={() => setExpanded((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-xs text-[0.8125rem] text-ink-2 hover:text-ink"
-          >
-            {extra === 1 ? "Încă o sursă" : `Alte ${extra} ${quantityNoun(extra, SOURCE_NOUN)}`}
-            <ChevronDown
-              size={14}
-              strokeWidth={1.75}
-              aria-hidden
-              className={`transition-transform duration-150 ${expanded ? "rotate-180" : ""}`}
-            />
-          </button>
-          <ul id={sourcesId} hidden={!expanded} className="mt-2 space-y-2 border-l border-line pl-3">
-            {item.otherSources.map((s) => (
-              <SecondarySource key={s.url} source={s} />
-            ))}
-          </ul>
-        </div>
-      )}
-    </li>
-  );
-}
-
-function SecondarySource({ source }: { source: PublicSource }) {
-  return (
-    <li>
-      <ExternalLink
-        href={source.url}
-        className="group block text-[0.8125rem] leading-snug text-ink transition-colors hover:text-burgundy"
-      >
-        {source.title}
-        <ArrowUpRight size={12} strokeWidth={2} aria-hidden className="ml-1 inline-block text-muted group-hover:text-burgundy" />
-      </ExternalLink>
-      <p className="mt-0.5 text-[0.75rem] text-muted">
-        {source.publicationName} · <time dateTime={source.publishedOn}>{formatRomanianDate(source.publishedOn)}</time>
-      </p>
+      <OtherSources sources={item.otherSources} className="mt-2" />
     </li>
   );
 }

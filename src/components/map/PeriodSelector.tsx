@@ -8,6 +8,8 @@ interface PeriodSelectorProps {
   options: readonly PeriodOption[];
   value: PeriodKey;
   onChange: (key: PeriodKey) => void;
+  /** Accessible name of the control. */
+  label?: string;
 }
 
 /** Up to this many options render as a segmented control; more use a dropdown. */
@@ -18,7 +20,7 @@ const MAX_SEGMENTS = 6;
  * arrow-key navigation) while the number of years is small, otherwise a
  * native, fully accessible <select>.
  */
-export function PeriodSelector({ options, value, onChange }: PeriodSelectorProps) {
+export function PeriodSelector({ options, value, onChange, label = "Perioada afișată pe hartă" }: PeriodSelectorProps) {
   const labelId = useId();
   const buttonsRef = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -61,7 +63,7 @@ export function PeriodSelector({ options, value, onChange }: PeriodSelectorProps
   return (
     <div className="flex items-center gap-3">
       <span id={labelId} className="sr-only">
-        Perioada afișată pe hartă
+        {label}
       </span>
       <div role="radiogroup" aria-labelledby={labelId} className="flex items-center gap-1 border-b border-line">
         {options.map((o, i) => {
