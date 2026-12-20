@@ -12,9 +12,10 @@ and open issues are in **`TASKS.md`**.
 
 ## Current phase
 
-**Phase 1 (visual foundation + interactive map) is implemented** and awaiting the
-owner's design approval. Do **not** start Phase 2+ (archive, statistics, database,
-auth, AI pipeline) without explicit approval.
+**Phase 1 (visual foundation + interactive map) is complete and was approved by
+the owner on 20 December 2026.** Phase 2 (public website functionality, see
+SPEC.md §40) is unlocked but not started. Do **not** start Phase 3+ (database,
+auth, admin, AI pipeline) without explicit approval.
 
 ## Stack
 

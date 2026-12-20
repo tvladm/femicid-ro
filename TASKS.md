@@ -2,7 +2,7 @@
 
 Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-up
 
-## Phase 1 — Visual foundation and interactive map (implemented, awaiting approval)
+## Phase 1 — Visual foundation and interactive map (complete — approved by the owner on 20 December 2026)
 
 ### Done
 - [x] Next.js 16 + TypeScript strict + Tailwind v4 project; ESLint; Vitest; Playwright
@@ -40,7 +40,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
       Official sites were unreachable from the build environment; numbers shown (112,
       0800 500 333, 119) are consistent across secondary sources only. Then set
       `CONTACTS_OFFICIALLY_VERIFIED = true` in `src/app/ajutor/page.tsx`.
-- [ ] Owner approval of the visual design and Phase 1 implementation.
+- [x] Owner approval of the visual design and Phase 1 implementation (20 December 2026).
 
 ### Known issues / limitations
 - [~] Bucharest outline is coarse at Natural Earth 1:10m (19 vertices). Correct location/size;
@@ -54,7 +54,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 - [ ] Open Graph image not yet designed (metadata text is set).
 - [ ] No `favicon.ico` fallback (SVG + PNG icons only).
 
-## Phase 2 — Public website functionality (not started; requires approval)
+## Phase 2 — Public website functionality (unlocked by Phase 1 approval; not started)
 - [ ] Cases archive with search (diacritics-insensitive), filters, sorting, URL sync, pagination
 - [ ] Statistics page (time series, county ranking, population-adjusted rates with INS data, age,
       relationship, coverage of missing data, CSV export of aggregated data)
