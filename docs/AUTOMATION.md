@@ -167,6 +167,14 @@ model that answered is recorded with the result.
     queue (down from 33); no incident in Romania was filtered out. About a
     third of the remaining queue is still noise (obituaries, male victims,
     attempts).
+  - Run 4 (20 December 2026, methodology `2026-12-v4`, Digi24, Știrile ProTV,
+    Adevărul and Mediafax, 7-day backfill): 10,563 entries seen, 32 kept and
+    analysed, no errors. 13 went to "likely irrelevant" (incidents abroad or
+    male victims), 19 to the review queue: 8 `possible_femicide` (all reports
+    of women killed in Romania) and 11 `requires_review` (7 about women
+    killed, including follow-ups; 4 noise: male victims and one attempt). The
+    stricter county rule left 4 of 19 without a county where the headline and
+    the text disagreed.
   - Quality, by reading the results of runs 1–2: most true reports of women killed in
     Romania were classified `possible_femicide` or `requires_review`, but
     roughly 40% of the queue was noise the rules cannot exclude (deaths abroad
