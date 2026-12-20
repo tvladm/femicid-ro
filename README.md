@@ -116,7 +116,9 @@ likewise `database-demo`, the fictional dataset imported into the database):
 
 ## Deploying a preview (Vercel)
 
-Not deployed yet; deployment requires the owner's approval. When approved:
+Not deployed yet; deployment requires the owner's approval. The production plan
+(services, free-plan limits, stages, who does what) is in
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). For a demo-only preview:
 
 1. Import the GitHub repository in Vercel (framework preset: Next.js).
 2. Add the environment variable `FEMICID_DATA_SOURCE=demo` (optionally
