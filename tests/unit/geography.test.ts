@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { COUNTIES, COUNTY_CODES, getCountyBySlug, stripDiacritics } from "@/lib/geography/counties";
+import { ROMANIA_MAP } from "@/lib/geography/map-data";
+
+describe("county registry", () => {
+  it("contains exactly 42 first-level units (41 counties + Bucharest)", () => {
+    expect(COUNTY_CODES).toHaveLength(42);
+    expect(new Set(COUNTY_CODES).size).toBe(42);
+    expect(COUNTIES.filter((c) => c.kind === "county")).toHaveLength(41);
+    expect(COUNTIES.filter((c) => c.kind === "municipality").map((c) => c.code)).toEqual(["B"]);
+  });
+
+  it("uses ISO 3166-2:RO codes and correct comma-below diacritics", () => {
+    const byCode = Object.fromEntries(COUNTIES.map((c) => [c.code, c.name]));
+    expect(byCode).toMatchObject({
+      AG: "Argeș", BC: "Bacău", BN: "Bistrița-Năsăud", BT: "Botoșani", BV: "Brașov", BR: "Brăila",
+      B: "București", BZ: "Buzău", CS: "Caraș-Severin", CL: "Călărași", CT: "Constanța",
+      DB: "Dâmbovița", GL: "Galați", IL: "Ialomița", IS: "Iași", MM: "Maramureș",
+      MH: "Mehedinți", MS: "Mureș", NT: "Neamț", SJ: "Sălaj", TM: "Timiș", VL: "Vâlcea",
+    });
+    for (const c of COUNTIES) {
+      expect(c.iso).toBe(`RO-${c.code}`);
+      // No legacy cedilla characters (ş ţ Ş Ţ).
+      expect(c.name).not.toMatch(/[şţŞŢ]/);
+    }
+  });
+
+  it("resolves ASCII slugs", () => {
+    expect(getCountyBySlug("bistrita-nasaud")?.code).toBe("BN");
+    expect(getCountyBySlug("iasi")?.code).toBe("IS");
+    expect(getCountyBySlug("bucuresti")?.code).toBe("B");
+    expect(stripDiacritics("Ștefănești Țânțăreni")).toBe("Stefanesti Tantareni");
+  });
+});
+
+describe("generated map geometry", () => {
+  it("has one path per unit, matching the registry exactly", () => {
+    const codes = ROMANIA_MAP.counties.map((c) => c.code).sort();
+    expect(codes).toEqual([...COUNTY_CODES].sort());
+    for (const c of ROMANIA_MAP.counties) expect(c.d.startsWith("M")).toBe(true);
+  });
+
+  it("uses a tight viewBox that contains every county", () => {
+    const { width, height, counties } = ROMANIA_MAP;
+    const minX = Math.min(...counties.map((c) => c.bounds[0]));
+    const minY = Math.min(...counties.map((c) => c.bounds[1]));
+    const maxX = Math.max(...counties.map((c) => c.bounds[2]));
+    const maxY = Math.max(...counties.map((c) => c.bounds[3]));
+    expect(minX).toBeGreaterThanOrEqual(0);
+    expect(minY).toBeGreaterThanOrEqual(0);
+    expect(maxX).toBeLessThanOrEqual(width);
+    expect(maxY).toBeLessThanOrEqual(height);
+    // Less than 1% dead space on each side.
+    expect(minX).toBeLessThan(width * 0.01);
+    expect(width - maxX).toBeLessThan(width * 0.01);
+    expect(minY).toBeLessThan(height * 0.01);
+    expect(height - maxY).toBeLessThan(height * 0.01);
+    // Romania is wider than tall (~1.4:1) — guards against a distorted projection.
+    expect(width / height).toBeGreaterThan(1.3);
+    expect(width / height).toBeLessThan(1.55);
+  });
+
+  it("places every label inside its county's bounding box", () => {
+    for (const c of ROMANIA_MAP.counties) {
+      const [x, y] = c.label;
+      expect(x).toBeGreaterThan(c.bounds[0]);
+      expect(x).toBeLessThan(c.bounds[2]);
+      expect(y).toBeGreaterThan(c.bounds[1]);
+      expect(y).toBeLessThan(c.bounds[3]);
+    }
+  });
+
+  it("keeps Bucharest inside Ilfov and geographically small", () => {
+    const b = ROMANIA_MAP.counties.find((c) => c.code === "B")!;
+    const ilfov = ROMANIA_MAP.counties.find((c) => c.code === "IF")!;
+    expect(b.bounds[0]).toBeGreaterThan(ilfov.bounds[0]);
+    expect(b.bounds[1]).toBeGreaterThan(ilfov.bounds[1]);
+    expect(b.bounds[2]).toBeLessThan(ilfov.bounds[2]);
+    expect(b.bounds[3]).toBeLessThan(ilfov.bounds[3]);
+    expect(b.area).toBeLessThan(ilfov.area);
+  });
+
+  it("source dataset has 42 features with ISO codes", () => {
+    const source = JSON.parse(readFileSync("data/geography/source/ne_10m_admin_1_romania.geojson", "utf8"));
+    const isos = source.features.map((f: { properties: { iso_3166_2: string } }) => f.properties.iso_3166_2).sort();
+    expect(isos).toEqual(COUNTY_CODES.map((c) => `RO-${c}`).sort());
+  });
+});

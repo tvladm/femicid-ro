@@ -1,0 +1,4355 @@
+{
+  "meta": {
+    "kind": "demo",
+    "lastUpdated": "2026-12-15",
+    "coverageStart": "2024-01-01",
+    "coverageGaps": [
+      {
+        "year": 2024,
+        "countyCodes": [
+          "MH",
+          "SJ"
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "demo-2024-01",
+      "incidentDate": {
+        "value": "2024-03-02",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 67
+        }
+      ],
+      "perpetratorRelationship": "stranger",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0001",
+          "title": "Caz fictiv: anchetă deschisă după decesul unei femei în municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0001",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2024-03-03"
+        }
+      ],
+      "primaryArticleId": "demo-art-0001"
+    },
+    {
+      "id": "demo-2024-02",
+      "incidentDate": {
+        "value": "2024-09-19",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 26
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0002",
+          "title": "Știre de test despre un caz fictiv din municipiul București, publicată pentru verificarea interfeței",
+          "url": "/demonstrativ/articol/demo-art-0002",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2024-09-20"
+        },
+        {
+          "id": "demo-art-0003",
+          "title": "Titlu de probă: ancheta în cazul fictiv din municipiul București continuă",
+          "url": "/demonstrativ/articol/demo-art-0003",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2024-10-06"
+        },
+        {
+          "id": "demo-art-0004",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0004",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2024-09-30"
+        },
+        {
+          "id": "demo-art-0005",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0005",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2024-10-08"
+        }
+      ],
+      "primaryArticleId": "demo-art-0002"
+    },
+    {
+      "id": "demo-2024-03",
+      "incidentDate": {
+        "value": "2024-05-26",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 35
+        }
+      ],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0006",
+          "title": "Caz fictiv: anchetă deschisă după decesul unei femei în municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0006",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2024-05-27"
+        }
+      ],
+      "primaryArticleId": "demo-art-0006"
+    },
+    {
+      "id": "demo-2024-04",
+      "incidentDate": null,
+      "countyCode": "B",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0007",
+          "title": "Caz fictiv de femicid documentat în municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0007",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2024-03-16"
+        },
+        {
+          "id": "demo-art-0008",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0008",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2024-03-18"
+        }
+      ],
+      "primaryArticleId": "demo-art-0007"
+    },
+    {
+      "id": "demo-2024-05",
+      "incidentDate": {
+        "value": "2024-05-01",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 66
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0009",
+          "title": "Relatare demonstrativă despre un caz documentat în municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0009",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2024-05-01"
+        }
+      ],
+      "primaryArticleId": "demo-art-0009"
+    },
+    {
+      "id": "demo-2024-06",
+      "incidentDate": {
+        "value": "2024-03",
+        "precision": "month"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 38
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0010",
+          "title": "Titlu de probă: un caz fictiv din municipiul București readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0010",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2024-03-24"
+        }
+      ],
+      "primaryArticleId": "demo-art-0010"
+    },
+    {
+      "id": "demo-2024-07",
+      "incidentDate": {
+        "value": "2024-10-14",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 33
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0011",
+          "title": "Știre de test despre un caz fictiv din municipiul București, publicată pentru verificarea interfeței",
+          "url": "/demonstrativ/articol/demo-art-0011",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2024-10-16"
+        }
+      ],
+      "primaryArticleId": "demo-art-0011"
+    },
+    {
+      "id": "demo-2024-08",
+      "incidentDate": {
+        "value": "2024-04-19",
+        "precision": "day"
+      },
+      "countyCode": "CJ",
+      "locality": null,
+      "areaType": null,
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0012",
+          "title": "Exemplu de titlu: caz fictiv de violență domestică cu deznodământ tragic în județul Cluj",
+          "url": "/demonstrativ/articol/demo-art-0012",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2024-04-21"
+        },
+        {
+          "id": "demo-art-0013",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din județul Cluj",
+          "url": "/demonstrativ/articol/demo-art-0013",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2024-04-25"
+        }
+      ],
+      "primaryArticleId": "demo-art-0012"
+    },
+    {
+      "id": "demo-2024-09",
+      "incidentDate": null,
+      "countyCode": "SV",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 57
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0014",
+          "title": "Caz demonstrativ în județul Suceava: autoritățile anunță reținerea unui suspect fictiv",
+          "url": "/demonstrativ/articol/demo-art-0014",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2024-12-21"
+        }
+      ],
+      "primaryArticleId": "demo-art-0014"
+    },
+    {
+      "id": "demo-2024-10",
+      "incidentDate": null,
+      "countyCode": "BH",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 57
+        }
+      ],
+      "perpetratorRelationship": "former_husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0015",
+          "title": "Știre de test despre un caz fictiv din județul Bihor, publicată pentru verificarea interfeței",
+          "url": "/demonstrativ/articol/demo-art-0015",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2024-05-14"
+        }
+      ],
+      "primaryArticleId": "demo-art-0015"
+    },
+    {
+      "id": "demo-2024-11",
+      "incidentDate": {
+        "value": "2024-09-23",
+        "precision": "day"
+      },
+      "countyCode": "BT",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 53
+        }
+      ],
+      "perpetratorRelationship": "former_husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0016",
+          "title": "Titlu de probă: un caz fictiv din județul Botoșani readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0016",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2024-09-24"
+        },
+        {
+          "id": "demo-art-0017",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din județul Botoșani",
+          "url": "/demonstrativ/articol/demo-art-0017",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2024-10-11"
+        },
+        {
+          "id": "demo-art-0018",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Botoșani",
+          "url": "/demonstrativ/articol/demo-art-0018",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2024-10-03"
+        },
+        {
+          "id": "demo-art-0019",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Botoșani continuă",
+          "url": "/demonstrativ/articol/demo-art-0019",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2024-10-02"
+        }
+      ],
+      "primaryArticleId": "demo-art-0016"
+    },
+    {
+      "id": "demo-2024-12",
+      "incidentDate": {
+        "value": "2024-03-10",
+        "precision": "day"
+      },
+      "countyCode": "NT",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0020",
+          "title": "Articol demonstrativ: femeie decedată în urma unui caz fictiv de violență domestică în județul Neamț",
+          "url": "/demonstrativ/articol/demo-art-0020",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2024-03-10"
+        }
+      ],
+      "primaryArticleId": "demo-art-0020"
+    },
+    {
+      "id": "demo-2024-13",
+      "incidentDate": {
+        "value": "2024-08-17",
+        "precision": "day"
+      },
+      "countyCode": "SV",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 67
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0021",
+          "title": "Știre fictivă: procurorii investighează moartea unei femei în județul Suceava",
+          "url": "/demonstrativ/articol/demo-art-0021",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2024-08-17"
+        },
+        {
+          "id": "demo-art-0022",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Suceava",
+          "url": "/demonstrativ/articol/demo-art-0022",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2024-08-22"
+        }
+      ],
+      "primaryArticleId": "demo-art-0021"
+    },
+    {
+      "id": "demo-2024-14",
+      "incidentDate": {
+        "value": "2024-01-01",
+        "precision": "day"
+      },
+      "countyCode": "DB",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 73
+        }
+      ],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0023",
+          "title": "Exemplu de titlu: caz fictiv de violență domestică cu deznodământ tragic în județul Dâmbovița",
+          "url": "/demonstrativ/articol/demo-art-0023",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2024-01-03"
+        },
+        {
+          "id": "demo-art-0024",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Dâmbovița",
+          "url": "/demonstrativ/articol/demo-art-0024",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2024-01-12"
+        }
+      ],
+      "primaryArticleId": "demo-art-0023"
+    },
+    {
+      "id": "demo-2024-15",
+      "incidentDate": {
+        "value": "2024-10-26",
+        "precision": "day"
+      },
+      "countyCode": "HD",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 77
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0025",
+          "title": "Exemplu scurt: caz fictiv în județul Hunedoara",
+          "url": "/demonstrativ/articol/demo-art-0025",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2024-10-28"
+        }
+      ],
+      "primaryArticleId": "demo-art-0025"
+    },
+    {
+      "id": "demo-2024-16",
+      "incidentDate": null,
+      "countyCode": "MM",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "family_member",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0026",
+          "title": "Știre de test despre un caz fictiv din județul Maramureș, publicată pentru verificarea interfeței",
+          "url": "/demonstrativ/articol/demo-art-0026",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2024-01-22"
+        },
+        {
+          "id": "demo-art-0027",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Maramureș",
+          "url": "/demonstrativ/articol/demo-art-0027",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2024-01-30"
+        }
+      ],
+      "primaryArticleId": "demo-art-0026"
+    },
+    {
+      "id": "demo-2024-17",
+      "incidentDate": {
+        "value": "2024-12-04",
+        "precision": "day"
+      },
+      "countyCode": "VN",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0028",
+          "title": "Caz fictiv de femicid documentat în județul Vrancea",
+          "url": "/demonstrativ/articol/demo-art-0028",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2024-12-05"
+        },
+        {
+          "id": "demo-art-0029",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Vrancea",
+          "url": "/demonstrativ/articol/demo-art-0029",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2024-12-15"
+        },
+        {
+          "id": "demo-art-0030",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Vrancea",
+          "url": "/demonstrativ/articol/demo-art-0030",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2024-12-15"
+        }
+      ],
+      "primaryArticleId": "demo-art-0028"
+    },
+    {
+      "id": "demo-2024-18",
+      "incidentDate": {
+        "value": "2024-08-21",
+        "precision": "day"
+      },
+      "countyCode": "SV",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0031",
+          "title": "Știre fictivă: procurorii investighează moartea unei femei în județul Suceava",
+          "url": "/demonstrativ/articol/demo-art-0031",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2024-08-23"
+        },
+        {
+          "id": "demo-art-0032",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Suceava continuă",
+          "url": "/demonstrativ/articol/demo-art-0032",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2024-08-26"
+        },
+        {
+          "id": "demo-art-0033",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Suceava continuă",
+          "url": "/demonstrativ/articol/demo-art-0033",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2024-09-03"
+        }
+      ],
+      "primaryArticleId": "demo-art-0031"
+    },
+    {
+      "id": "demo-2024-19",
+      "incidentDate": {
+        "value": "2024-01-11",
+        "precision": "day"
+      },
+      "countyCode": "SV",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0034",
+          "title": "Titlu demonstrativ despre un caz de femicid dintr-o comună fictivă din județul Suceava",
+          "url": "/demonstrativ/articol/demo-art-0034",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2024-01-12"
+        }
+      ],
+      "primaryArticleId": "demo-art-0034"
+    },
+    {
+      "id": "demo-2024-20",
+      "incidentDate": {
+        "value": "2024-05-30",
+        "precision": "day"
+      },
+      "countyCode": "DJ",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 33
+        }
+      ],
+      "perpetratorRelationship": "former_husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0035",
+          "title": "Text de test pentru un titlu lung: o anchetă fictivă privind un caz de femicid din județul Dolj continuă după ce mai multe instituții au transmis informații contradictorii despre circumstanțe",
+          "url": "/demonstrativ/articol/demo-art-0035",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2024-05-30"
+        }
+      ],
+      "primaryArticleId": "demo-art-0035"
+    },
+    {
+      "id": "demo-2024-21",
+      "incidentDate": {
+        "value": "2024-03-11",
+        "precision": "day"
+      },
+      "countyCode": "GL",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0036",
+          "title": "Știre de test despre un caz fictiv din județul Galați, publicată pentru verificarea interfeței",
+          "url": "/demonstrativ/articol/demo-art-0036",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2024-03-11"
+        },
+        {
+          "id": "demo-art-0037",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Galați continuă",
+          "url": "/demonstrativ/articol/demo-art-0037",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2024-03-20"
+        },
+        {
+          "id": "demo-art-0038",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Galați continuă",
+          "url": "/demonstrativ/articol/demo-art-0038",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2024-03-25"
+        },
+        {
+          "id": "demo-art-0039",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Galați",
+          "url": "/demonstrativ/articol/demo-art-0039",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2024-03-20"
+        }
+      ],
+      "primaryArticleId": "demo-art-0036"
+    },
+    {
+      "id": "demo-2024-22",
+      "incidentDate": {
+        "value": "2024-04-08",
+        "precision": "day"
+      },
+      "countyCode": "AR",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 78
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0040",
+          "title": "Titlu de probă: un caz fictiv din județul Arad readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0040",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2024-04-08"
+        }
+      ],
+      "primaryArticleId": "demo-art-0040"
+    },
+    {
+      "id": "demo-2024-23",
+      "incidentDate": {
+        "value": "2024-12-07",
+        "precision": "day"
+      },
+      "countyCode": "GJ",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 47
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0041",
+          "title": "Exemplu scurt: caz fictiv în județul Gorj",
+          "url": "/demonstrativ/articol/demo-art-0041",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2024-12-08"
+        }
+      ],
+      "primaryArticleId": "demo-art-0041"
+    },
+    {
+      "id": "demo-2024-24",
+      "incidentDate": {
+        "value": "2024-02-13",
+        "precision": "day"
+      },
+      "countyCode": "CJ",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 73
+        }
+      ],
+      "perpetratorRelationship": "family_member",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0042",
+          "title": "Articol demonstrativ: femeie decedată în urma unui caz fictiv de violență domestică în județul Cluj",
+          "url": "/demonstrativ/articol/demo-art-0042",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2024-02-14"
+        },
+        {
+          "id": "demo-art-0043",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din județul Cluj",
+          "url": "/demonstrativ/articol/demo-art-0043",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2024-02-20"
+        }
+      ],
+      "primaryArticleId": "demo-art-0042"
+    },
+    {
+      "id": "demo-2024-25",
+      "incidentDate": {
+        "value": "2024-05-02",
+        "precision": "day"
+      },
+      "countyCode": "IF",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "former_husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0044",
+          "title": "Știre de test despre un caz fictiv din județul Ilfov, publicată pentru verificarea interfeței",
+          "url": "/demonstrativ/articol/demo-art-0044",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2024-05-03"
+        },
+        {
+          "id": "demo-art-0045",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Ilfov continuă",
+          "url": "/demonstrativ/articol/demo-art-0045",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2024-05-10"
+        }
+      ],
+      "primaryArticleId": "demo-art-0044"
+    },
+    {
+      "id": "demo-2024-26",
+      "incidentDate": {
+        "value": "2024-03-26",
+        "precision": "day"
+      },
+      "countyCode": "CJ",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 70
+        }
+      ],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0046",
+          "title": "Relatare demonstrativă despre un caz documentat în județul Cluj",
+          "url": "/demonstrativ/articol/demo-art-0046",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2024-03-28"
+        },
+        {
+          "id": "demo-art-0047",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Cluj continuă",
+          "url": "/demonstrativ/articol/demo-art-0047",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2024-04-10"
+        },
+        {
+          "id": "demo-art-0048",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Cluj",
+          "url": "/demonstrativ/articol/demo-art-0048",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2024-04-09"
+        },
+        {
+          "id": "demo-art-0049",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Cluj",
+          "url": "/demonstrativ/articol/demo-art-0049",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2024-04-09"
+        }
+      ],
+      "primaryArticleId": "demo-art-0046"
+    },
+    {
+      "id": "demo-2024-27",
+      "incidentDate": {
+        "value": "2024-10-03",
+        "precision": "day"
+      },
+      "countyCode": "CJ",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0050",
+          "title": "Știre de test despre un caz fictiv din județul Cluj, publicată pentru verificarea interfeței",
+          "url": "/demonstrativ/articol/demo-art-0050",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2024-10-05"
+        }
+      ],
+      "primaryArticleId": "demo-art-0050"
+    },
+    {
+      "id": "demo-2024-28",
+      "incidentDate": {
+        "value": "2024-11-09",
+        "precision": "day"
+      },
+      "countyCode": "TM",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 75
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0051",
+          "title": "Știre de test despre un caz fictiv din județul Timiș, publicată pentru verificarea interfeței",
+          "url": "/demonstrativ/articol/demo-art-0051",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2024-11-10"
+        }
+      ],
+      "primaryArticleId": "demo-art-0051"
+    },
+    {
+      "id": "demo-2024-29",
+      "incidentDate": {
+        "value": "2024-04-22",
+        "precision": "day"
+      },
+      "countyCode": "DB",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 26
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0052",
+          "title": "Exemplu scurt: caz fictiv în județul Dâmbovița",
+          "url": "/demonstrativ/articol/demo-art-0052",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2024-04-22"
+        },
+        {
+          "id": "demo-art-0053",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Dâmbovița continuă",
+          "url": "/demonstrativ/articol/demo-art-0053",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2024-04-25"
+        },
+        {
+          "id": "demo-art-0054",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din județul Dâmbovița",
+          "url": "/demonstrativ/articol/demo-art-0054",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2024-05-10"
+        },
+        {
+          "id": "demo-art-0055",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Dâmbovița",
+          "url": "/demonstrativ/articol/demo-art-0055",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2024-04-30"
+        }
+      ],
+      "primaryArticleId": "demo-art-0052"
+    },
+    {
+      "id": "demo-2024-30",
+      "incidentDate": {
+        "value": "2024-07-14",
+        "precision": "day"
+      },
+      "countyCode": "BC",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 32
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0056",
+          "title": "Știre de test despre un caz fictiv din județul Bacău, publicată pentru verificarea interfeței",
+          "url": "/demonstrativ/articol/demo-art-0056",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2024-07-15"
+        },
+        {
+          "id": "demo-art-0057",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Bacău",
+          "url": "/demonstrativ/articol/demo-art-0057",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2024-07-22"
+        },
+        {
+          "id": "demo-art-0058",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Bacău continuă",
+          "url": "/demonstrativ/articol/demo-art-0058",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2024-08-03"
+        }
+      ],
+      "primaryArticleId": "demo-art-0056"
+    },
+    {
+      "id": "demo-2024-31",
+      "incidentDate": {
+        "value": "2024-02-23",
+        "precision": "day"
+      },
+      "countyCode": "DJ",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "family_member",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0059",
+          "title": "Exemplu scurt: caz fictiv în județul Dolj",
+          "url": "/demonstrativ/articol/demo-art-0059",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2024-02-23"
+        },
+        {
+          "id": "demo-art-0060",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din județul Dolj",
+          "url": "/demonstrativ/articol/demo-art-0060",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2024-02-26"
+        }
+      ],
+      "primaryArticleId": "demo-art-0059"
+    },
+    {
+      "id": "demo-2024-32",
+      "incidentDate": {
+        "value": "2024-10-05",
+        "precision": "day"
+      },
+      "countyCode": "BC",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 70
+        }
+      ],
+      "perpetratorRelationship": "family_member",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0061",
+          "title": "Articol demonstrativ: femeie decedată în urma unui caz fictiv de violență domestică în județul Bacău",
+          "url": "/demonstrativ/articol/demo-art-0061",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2024-10-06"
+        }
+      ],
+      "primaryArticleId": "demo-art-0061"
+    },
+    {
+      "id": "demo-2024-33",
+      "incidentDate": {
+        "value": "2024-05-15",
+        "precision": "day"
+      },
+      "countyCode": "MM",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 83
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0062",
+          "title": "Exemplu de titlu: caz fictiv de violență domestică cu deznodământ tragic în județul Maramureș",
+          "url": "/demonstrativ/articol/demo-art-0062",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2024-05-15"
+        },
+        {
+          "id": "demo-art-0063",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din județul Maramureș",
+          "url": "/demonstrativ/articol/demo-art-0063",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2024-05-20"
+        }
+      ],
+      "primaryArticleId": "demo-art-0062"
+    },
+    {
+      "id": "demo-2024-34",
+      "incidentDate": {
+        "value": "2024-12-13",
+        "precision": "day"
+      },
+      "countyCode": "SM",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 37
+        }
+      ],
+      "perpetratorRelationship": "acquaintance",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0064",
+          "title": "Relatare demonstrativă despre un caz documentat în județul Satu Mare",
+          "url": "/demonstrativ/articol/demo-art-0064",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2024-12-15"
+        },
+        {
+          "id": "demo-art-0065",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Satu Mare",
+          "url": "/demonstrativ/articol/demo-art-0065",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2024-12-25"
+        },
+        {
+          "id": "demo-art-0066",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Satu Mare",
+          "url": "/demonstrativ/articol/demo-art-0066",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2024-12-29"
+        }
+      ],
+      "primaryArticleId": "demo-art-0064"
+    },
+    {
+      "id": "demo-2024-35",
+      "incidentDate": {
+        "value": "2024-12-28",
+        "precision": "day"
+      },
+      "countyCode": "AG",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 67
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0067",
+          "title": "Titlu de probă: un caz fictiv din județul Argeș readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0067",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2024-12-29"
+        }
+      ],
+      "primaryArticleId": "demo-art-0067"
+    },
+    {
+      "id": "demo-2024-36",
+      "incidentDate": {
+        "value": "2024-11-14",
+        "precision": "day"
+      },
+      "countyCode": "BC",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 30
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0068",
+          "title": "Caz demonstrativ în județul Bacău: autoritățile anunță reținerea unui suspect fictiv",
+          "url": "/demonstrativ/articol/demo-art-0068",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2024-11-15"
+        }
+      ],
+      "primaryArticleId": "demo-art-0068"
+    },
+    {
+      "id": "demo-2024-37",
+      "incidentDate": null,
+      "countyCode": "SV",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 73
+        }
+      ],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0069",
+          "title": "Titlu demonstrativ despre un caz de femicid dintr-o comună fictivă din județul Suceava",
+          "url": "/demonstrativ/articol/demo-art-0069",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2024-10-08"
+        },
+        {
+          "id": "demo-art-0070",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Suceava",
+          "url": "/demonstrativ/articol/demo-art-0070",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2024-10-12"
+        },
+        {
+          "id": "demo-art-0071",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Suceava",
+          "url": "/demonstrativ/articol/demo-art-0071",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2024-10-24"
+        },
+        {
+          "id": "demo-art-0072",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Suceava",
+          "url": "/demonstrativ/articol/demo-art-0072",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2024-10-18"
+        }
+      ],
+      "primaryArticleId": "demo-art-0069"
+    },
+    {
+      "id": "demo-2024-38",
+      "incidentDate": {
+        "value": "2024-05-12",
+        "precision": "day"
+      },
+      "countyCode": "DJ",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 68
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0073",
+          "title": "Text de test pentru un titlu lung: o anchetă fictivă privind un caz de femicid din județul Dolj continuă după ce mai multe instituții au transmis informații contradictorii despre circumstanțe",
+          "url": "/demonstrativ/articol/demo-art-0073",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2024-05-13"
+        }
+      ],
+      "primaryArticleId": "demo-art-0073"
+    },
+    {
+      "id": "demo-2024-39",
+      "incidentDate": {
+        "value": "2024-10",
+        "precision": "month"
+      },
+      "countyCode": "HR",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 38
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0074",
+          "title": "Exemplu scurt: caz fictiv în județul Harghita",
+          "url": "/demonstrativ/articol/demo-art-0074",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2024-10-27"
+        }
+      ],
+      "primaryArticleId": "demo-art-0074"
+    },
+    {
+      "id": "demo-2024-40",
+      "incidentDate": {
+        "value": "2024-06-09",
+        "precision": "day"
+      },
+      "countyCode": "DB",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0075",
+          "title": "Caz fictiv: anchetă deschisă după decesul unei femei în județul Dâmbovița",
+          "url": "/demonstrativ/articol/demo-art-0075",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2024-06-09"
+        }
+      ],
+      "primaryArticleId": "demo-art-0075"
+    },
+    {
+      "id": "demo-2024-41",
+      "incidentDate": {
+        "value": "2024-08-29",
+        "precision": "day"
+      },
+      "countyCode": "SV",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 22
+        }
+      ],
+      "perpetratorRelationship": "family_member",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0076",
+          "title": "Știre fictivă: procurorii investighează moartea unei femei în județul Suceava",
+          "url": "/demonstrativ/articol/demo-art-0076",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2024-08-30"
+        }
+      ],
+      "primaryArticleId": "demo-art-0076"
+    },
+    {
+      "id": "demo-2025-01",
+      "incidentDate": {
+        "value": "2025-06-22",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0077",
+          "title": "Exemplu scurt: caz fictiv în municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0077",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2025-06-23"
+        }
+      ],
+      "primaryArticleId": "demo-art-0077"
+    },
+    {
+      "id": "demo-2025-02",
+      "incidentDate": null,
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "former_husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0078",
+          "title": "Caz fictiv: anchetă deschisă după decesul unei femei în municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0078",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2025-07-29"
+        },
+        {
+          "id": "demo-art-0079",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0079",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2025-08-08"
+        },
+        {
+          "id": "demo-art-0080",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0080",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-08-04"
+        },
+        {
+          "id": "demo-art-0081",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0081",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-08-18"
+        }
+      ],
+      "primaryArticleId": "demo-art-0078"
+    },
+    {
+      "id": "demo-2025-03",
+      "incidentDate": {
+        "value": "2025-02-20",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 22
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0082",
+          "title": "Text de test pentru un titlu lung: o anchetă fictivă privind un caz de femicid din municipiul București continuă după ce mai multe instituții au transmis informații contradictorii despre circumstanțe",
+          "url": "/demonstrativ/articol/demo-art-0082",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2025-02-20"
+        },
+        {
+          "id": "demo-art-0083",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0083",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2025-03-04"
+        },
+        {
+          "id": "demo-art-0084",
+          "title": "Exemplu de articol secundar despre același caz fictiv din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0084",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2025-03-01"
+        }
+      ],
+      "primaryArticleId": "demo-art-0082"
+    },
+    {
+      "id": "demo-2025-04",
+      "incidentDate": {
+        "value": "2025-02",
+        "precision": "month"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0085",
+          "title": "Titlu demonstrativ despre un caz de femicid dintr-o comună fictivă din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0085",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2025-02-13"
+        }
+      ],
+      "primaryArticleId": "demo-art-0085"
+    },
+    {
+      "id": "demo-2025-05",
+      "incidentDate": {
+        "value": "2025-11-22",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 58
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0086",
+          "title": "Exemplu de titlu: caz fictiv de violență domestică cu deznodământ tragic în municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0086",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-11-22"
+        }
+      ],
+      "primaryArticleId": "demo-art-0086"
+    },
+    {
+      "id": "demo-2025-06",
+      "incidentDate": {
+        "value": "2025-04-03",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 36
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0087",
+          "title": "Titlu de probă: un caz fictiv din municipiul București readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0087",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2025-04-03"
+        },
+        {
+          "id": "demo-art-0088",
+          "title": "Titlu de probă: ancheta în cazul fictiv din municipiul București continuă",
+          "url": "/demonstrativ/articol/demo-art-0088",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2025-04-07"
+        }
+      ],
+      "primaryArticleId": "demo-art-0087"
+    },
+    {
+      "id": "demo-2025-07",
+      "incidentDate": {
+        "value": "2025-05-27",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 33
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0089",
+          "title": "Titlu demonstrativ despre un caz de femicid dintr-o comună fictivă din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0089",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2025-05-28"
+        }
+      ],
+      "primaryArticleId": "demo-art-0089"
+    },
+    {
+      "id": "demo-2025-08",
+      "incidentDate": {
+        "value": "2025-01-30",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 2,
+      "victims": [
+        {
+          "age": 77
+        },
+        {
+          "age": 76
+        }
+      ],
+      "perpetratorRelationship": "former_husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0090",
+          "title": "Text de test pentru un titlu lung: o anchetă fictivă privind un caz de femicid din municipiul București continuă după ce mai multe instituții au transmis informații contradictorii despre circumstanțe",
+          "url": "/demonstrativ/articol/demo-art-0090",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2025-01-30"
+        },
+        {
+          "id": "demo-art-0091",
+          "title": "Exemplu de articol secundar despre același caz fictiv din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0091",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2025-02-19"
+        }
+      ],
+      "primaryArticleId": "demo-art-0090"
+    },
+    {
+      "id": "demo-2025-09",
+      "incidentDate": {
+        "value": "2025-09-12",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 81
+        }
+      ],
+      "perpetratorRelationship": "stranger",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0092",
+          "title": "Titlu de probă: un caz fictiv din municipiul București readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0092",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-09-14"
+        }
+      ],
+      "primaryArticleId": "demo-art-0092"
+    },
+    {
+      "id": "demo-2025-10",
+      "incidentDate": {
+        "value": "2025-04-02",
+        "precision": "day"
+      },
+      "countyCode": "IS",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 46
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0093",
+          "title": "Titlu de probă: un caz fictiv din județul Iași readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0093",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2025-04-04"
+        },
+        {
+          "id": "demo-art-0094",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din județul Iași",
+          "url": "/demonstrativ/articol/demo-art-0094",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-04-11"
+        }
+      ],
+      "primaryArticleId": "demo-art-0093"
+    },
+    {
+      "id": "demo-2025-11",
+      "incidentDate": null,
+      "countyCode": "IS",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 77
+        }
+      ],
+      "perpetratorRelationship": "acquaintance",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0095",
+          "title": "Articol demonstrativ: femeie decedată în urma unui caz fictiv de violență domestică în județul Iași",
+          "url": "/demonstrativ/articol/demo-art-0095",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2025-08-19"
+        }
+      ],
+      "primaryArticleId": "demo-art-0095"
+    },
+    {
+      "id": "demo-2025-12",
+      "incidentDate": null,
+      "countyCode": "IS",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0096",
+          "title": "Titlu de probă: un caz fictiv din județul Iași readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0096",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-02-11"
+        }
+      ],
+      "primaryArticleId": "demo-art-0096"
+    },
+    {
+      "id": "demo-2025-13",
+      "incidentDate": null,
+      "countyCode": "IS",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0097",
+          "title": "Articol demonstrativ: femeie decedată în urma unui caz fictiv de violență domestică în județul Iași",
+          "url": "/demonstrativ/articol/demo-art-0097",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2025-09-21"
+        },
+        {
+          "id": "demo-art-0098",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Iași",
+          "url": "/demonstrativ/articol/demo-art-0098",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-10-06"
+        },
+        {
+          "id": "demo-art-0099",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Iași",
+          "url": "/demonstrativ/articol/demo-art-0099",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-10-03"
+        }
+      ],
+      "primaryArticleId": "demo-art-0097"
+    },
+    {
+      "id": "demo-2025-14",
+      "incidentDate": {
+        "value": "2025-02",
+        "precision": "month"
+      },
+      "countyCode": "IS",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 47
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0100",
+          "title": "Caz demonstrativ în județul Iași: autoritățile anunță reținerea unui suspect fictiv",
+          "url": "/demonstrativ/articol/demo-art-0100",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2025-02-07"
+        }
+      ],
+      "primaryArticleId": "demo-art-0100"
+    },
+    {
+      "id": "demo-2025-15",
+      "incidentDate": {
+        "value": "2025-07-20",
+        "precision": "day"
+      },
+      "countyCode": null,
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 23
+        }
+      ],
+      "perpetratorRelationship": "acquaintance",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0101",
+          "title": "Relatare demonstrativă despre un caz documentat în o localitate neprecizată",
+          "url": "/demonstrativ/articol/demo-art-0101",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2025-07-22"
+        },
+        {
+          "id": "demo-art-0102",
+          "title": "Exemplu de articol secundar despre același caz fictiv din o localitate neprecizată",
+          "url": "/demonstrativ/articol/demo-art-0102",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2025-08-07"
+        }
+      ],
+      "primaryArticleId": "demo-art-0101"
+    },
+    {
+      "id": "demo-2025-16",
+      "incidentDate": {
+        "value": "2025-06",
+        "precision": "month"
+      },
+      "countyCode": "BT",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 43
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0103",
+          "title": "Caz demonstrativ în județul Botoșani: autoritățile anunță reținerea unui suspect fictiv",
+          "url": "/demonstrativ/articol/demo-art-0103",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2025-06-24"
+        },
+        {
+          "id": "demo-art-0104",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din județul Botoșani",
+          "url": "/demonstrativ/articol/demo-art-0104",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2025-06-29"
+        }
+      ],
+      "primaryArticleId": "demo-art-0103"
+    },
+    {
+      "id": "demo-2025-17",
+      "incidentDate": {
+        "value": "2025-09-06",
+        "precision": "day"
+      },
+      "countyCode": "DB",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 20
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0105",
+          "title": "Titlu de probă: un caz fictiv din județul Dâmbovița readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0105",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-09-07"
+        },
+        {
+          "id": "demo-art-0106",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Dâmbovița",
+          "url": "/demonstrativ/articol/demo-art-0106",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2025-09-19"
+        },
+        {
+          "id": "demo-art-0107",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Dâmbovița continuă",
+          "url": "/demonstrativ/articol/demo-art-0107",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2025-09-25"
+        }
+      ],
+      "primaryArticleId": "demo-art-0105"
+    },
+    {
+      "id": "demo-2025-18",
+      "incidentDate": {
+        "value": "2025-04-28",
+        "precision": "day"
+      },
+      "countyCode": "OT",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 42
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0108",
+          "title": "Titlu de probă: un caz fictiv din județul Olt readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0108",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2025-04-29"
+        }
+      ],
+      "primaryArticleId": "demo-art-0108"
+    },
+    {
+      "id": "demo-2025-19",
+      "incidentDate": {
+        "value": "2025-09-06",
+        "precision": "day"
+      },
+      "countyCode": "AB",
+      "locality": null,
+      "areaType": null,
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "family_member",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0109",
+          "title": "Relatare demonstrativă despre un caz documentat în județul Alba",
+          "url": "/demonstrativ/articol/demo-art-0109",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2025-09-08"
+        }
+      ],
+      "primaryArticleId": "demo-art-0109"
+    },
+    {
+      "id": "demo-2025-20",
+      "incidentDate": {
+        "value": "2025-12-18",
+        "precision": "day"
+      },
+      "countyCode": "SV",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 63
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0110",
+          "title": "Caz fictiv: anchetă deschisă după decesul unei femei în județul Suceava",
+          "url": "/demonstrativ/articol/demo-art-0110",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-12-18"
+        },
+        {
+          "id": "demo-art-0111",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Suceava continuă",
+          "url": "/demonstrativ/articol/demo-art-0111",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2025-12-31"
+        }
+      ],
+      "primaryArticleId": "demo-art-0110"
+    },
+    {
+      "id": "demo-2025-21",
+      "incidentDate": {
+        "value": "2025-07-31",
+        "precision": "day"
+      },
+      "countyCode": "BT",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 39
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0112",
+          "title": "Caz fictiv: anchetă deschisă după decesul unei femei în județul Botoșani",
+          "url": "/demonstrativ/articol/demo-art-0112",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2025-07-31"
+        }
+      ],
+      "primaryArticleId": "demo-art-0112"
+    },
+    {
+      "id": "demo-2025-22",
+      "incidentDate": {
+        "value": "2025-02-04",
+        "precision": "day"
+      },
+      "countyCode": "BC",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0113",
+          "title": "Relatare demonstrativă despre un caz documentat în județul Bacău",
+          "url": "/demonstrativ/articol/demo-art-0113",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2025-02-04"
+        },
+        {
+          "id": "demo-art-0114",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Bacău",
+          "url": "/demonstrativ/articol/demo-art-0114",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2025-02-20"
+        },
+        {
+          "id": "demo-art-0115",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Bacău continuă",
+          "url": "/demonstrativ/articol/demo-art-0115",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2025-02-17"
+        },
+        {
+          "id": "demo-art-0116",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Bacău",
+          "url": "/demonstrativ/articol/demo-art-0116",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2025-02-20"
+        }
+      ],
+      "primaryArticleId": "demo-art-0113"
+    },
+    {
+      "id": "demo-2025-23",
+      "incidentDate": {
+        "value": "2025-04-11",
+        "precision": "day"
+      },
+      "countyCode": "MM",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 23
+        }
+      ],
+      "perpetratorRelationship": "family_member",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0117",
+          "title": "Exemplu scurt: caz fictiv în județul Maramureș",
+          "url": "/demonstrativ/articol/demo-art-0117",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2025-04-11"
+        },
+        {
+          "id": "demo-art-0118",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Maramureș",
+          "url": "/demonstrativ/articol/demo-art-0118",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2025-04-23"
+        },
+        {
+          "id": "demo-art-0119",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Maramureș",
+          "url": "/demonstrativ/articol/demo-art-0119",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2025-04-20"
+        },
+        {
+          "id": "demo-art-0120",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Maramureș",
+          "url": "/demonstrativ/articol/demo-art-0120",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2025-04-30"
+        }
+      ],
+      "primaryArticleId": "demo-art-0117"
+    },
+    {
+      "id": "demo-2025-24",
+      "incidentDate": {
+        "value": "2025-05-22",
+        "precision": "day"
+      },
+      "countyCode": "AG",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0121",
+          "title": "Titlu de probă: un caz fictiv din județul Argeș readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0121",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2025-05-22"
+        },
+        {
+          "id": "demo-art-0122",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Argeș",
+          "url": "/demonstrativ/articol/demo-art-0122",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2025-06-09"
+        }
+      ],
+      "primaryArticleId": "demo-art-0121"
+    },
+    {
+      "id": "demo-2025-25",
+      "incidentDate": {
+        "value": "2025-11-27",
+        "precision": "day"
+      },
+      "countyCode": "BV",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0123",
+          "title": "Caz fictiv de femicid documentat în județul Brașov",
+          "url": "/demonstrativ/articol/demo-art-0123",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2025-11-27"
+        },
+        {
+          "id": "demo-art-0124",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Brașov",
+          "url": "/demonstrativ/articol/demo-art-0124",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2025-12-09"
+        }
+      ],
+      "primaryArticleId": "demo-art-0123"
+    },
+    {
+      "id": "demo-2025-26",
+      "incidentDate": {
+        "value": "2025-11-10",
+        "precision": "day"
+      },
+      "countyCode": "MH",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 49
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0125",
+          "title": "Știre fictivă: procurorii investighează moartea unei femei în județul Mehedinți",
+          "url": "/demonstrativ/articol/demo-art-0125",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2025-11-12"
+        }
+      ],
+      "primaryArticleId": "demo-art-0125"
+    },
+    {
+      "id": "demo-2025-27",
+      "incidentDate": {
+        "value": "2025-11-03",
+        "precision": "day"
+      },
+      "countyCode": "BN",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0126",
+          "title": "Titlu demonstrativ despre un caz de femicid dintr-o comună fictivă din județul Bistrița-Năsăud",
+          "url": "/demonstrativ/articol/demo-art-0126",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2025-11-05"
+        }
+      ],
+      "primaryArticleId": "demo-art-0126"
+    },
+    {
+      "id": "demo-2025-28",
+      "incidentDate": {
+        "value": "2025-10-15",
+        "precision": "day"
+      },
+      "countyCode": "PH",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 31
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0127",
+          "title": "Relatare demonstrativă despre un caz documentat în județul Prahova",
+          "url": "/demonstrativ/articol/demo-art-0127",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2025-10-17"
+        }
+      ],
+      "primaryArticleId": "demo-art-0127"
+    },
+    {
+      "id": "demo-2025-29",
+      "incidentDate": {
+        "value": "2025-09-08",
+        "precision": "day"
+      },
+      "countyCode": "BR",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0128",
+          "title": "Știre de test despre un caz fictiv din județul Brăila, publicată pentru verificarea interfeței",
+          "url": "/demonstrativ/articol/demo-art-0128",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-09-08"
+        }
+      ],
+      "primaryArticleId": "demo-art-0128"
+    },
+    {
+      "id": "demo-2025-30",
+      "incidentDate": {
+        "value": "2025-08-05",
+        "precision": "day"
+      },
+      "countyCode": "CT",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 52
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0129",
+          "title": "Caz demonstrativ în județul Constanța: autoritățile anunță reținerea unui suspect fictiv",
+          "url": "/demonstrativ/articol/demo-art-0129",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2025-08-05"
+        },
+        {
+          "id": "demo-art-0130",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Constanța continuă",
+          "url": "/demonstrativ/articol/demo-art-0130",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2025-08-17"
+        }
+      ],
+      "primaryArticleId": "demo-art-0129"
+    },
+    {
+      "id": "demo-2025-31",
+      "incidentDate": {
+        "value": "2025-09",
+        "precision": "month"
+      },
+      "countyCode": "PH",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0131",
+          "title": "Știre de test despre un caz fictiv din județul Prahova, publicată pentru verificarea interfeței",
+          "url": "/demonstrativ/articol/demo-art-0131",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2025-09-01"
+        },
+        {
+          "id": "demo-art-0132",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din județul Prahova",
+          "url": "/demonstrativ/articol/demo-art-0132",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2025-09-06"
+        },
+        {
+          "id": "demo-art-0133",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din județul Prahova",
+          "url": "/demonstrativ/articol/demo-art-0133",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2025-09-15"
+        },
+        {
+          "id": "demo-art-0134",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Prahova",
+          "url": "/demonstrativ/articol/demo-art-0134",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2025-09-20"
+        }
+      ],
+      "primaryArticleId": "demo-art-0131"
+    },
+    {
+      "id": "demo-2025-32",
+      "incidentDate": {
+        "value": "2025-07-26",
+        "precision": "day"
+      },
+      "countyCode": "HD",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 63
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0135",
+          "title": "Text de test pentru un titlu lung: o anchetă fictivă privind un caz de femicid din județul Hunedoara continuă după ce mai multe instituții au transmis informații contradictorii despre circumstanțe",
+          "url": "/demonstrativ/articol/demo-art-0135",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2025-07-26"
+        },
+        {
+          "id": "demo-art-0136",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Hunedoara",
+          "url": "/demonstrativ/articol/demo-art-0136",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2025-08-15"
+        }
+      ],
+      "primaryArticleId": "demo-art-0135"
+    },
+    {
+      "id": "demo-2025-33",
+      "incidentDate": {
+        "value": "2025-10-29",
+        "precision": "day"
+      },
+      "countyCode": "DJ",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 82
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0137",
+          "title": "Caz fictiv: anchetă deschisă după decesul unei femei în județul Dolj",
+          "url": "/demonstrativ/articol/demo-art-0137",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2025-10-31"
+        },
+        {
+          "id": "demo-art-0138",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Dolj continuă",
+          "url": "/demonstrativ/articol/demo-art-0138",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2025-11-01"
+        },
+        {
+          "id": "demo-art-0139",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Dolj",
+          "url": "/demonstrativ/articol/demo-art-0139",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2025-11-14"
+        },
+        {
+          "id": "demo-art-0140",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Dolj continuă",
+          "url": "/demonstrativ/articol/demo-art-0140",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2025-11-09"
+        }
+      ],
+      "primaryArticleId": "demo-art-0137"
+    },
+    {
+      "id": "demo-2025-34",
+      "incidentDate": {
+        "value": "2025-11-15",
+        "precision": "day"
+      },
+      "countyCode": "GL",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 40
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0141",
+          "title": "Exemplu scurt: caz fictiv în județul Galați",
+          "url": "/demonstrativ/articol/demo-art-0141",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2025-11-17"
+        }
+      ],
+      "primaryArticleId": "demo-art-0141"
+    },
+    {
+      "id": "demo-2025-35",
+      "incidentDate": null,
+      "countyCode": "OT",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 36
+        }
+      ],
+      "perpetratorRelationship": "stranger",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0142",
+          "title": "Exemplu de titlu: caz fictiv de violență domestică cu deznodământ tragic în județul Olt",
+          "url": "/demonstrativ/articol/demo-art-0142",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2025-03-15"
+        },
+        {
+          "id": "demo-art-0143",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din județul Olt",
+          "url": "/demonstrativ/articol/demo-art-0143",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-03-30"
+        },
+        {
+          "id": "demo-art-0144",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Olt",
+          "url": "/demonstrativ/articol/demo-art-0144",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2025-03-27"
+        },
+        {
+          "id": "demo-art-0145",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din județul Olt",
+          "url": "/demonstrativ/articol/demo-art-0145",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2025-03-29"
+        }
+      ],
+      "primaryArticleId": "demo-art-0142"
+    },
+    {
+      "id": "demo-2025-36",
+      "incidentDate": {
+        "value": "2025-06-06",
+        "precision": "day"
+      },
+      "countyCode": "DJ",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0146",
+          "title": "Caz fictiv: anchetă deschisă după decesul unei femei în județul Dolj",
+          "url": "/demonstrativ/articol/demo-art-0146",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2025-06-06"
+        }
+      ],
+      "primaryArticleId": "demo-art-0146"
+    },
+    {
+      "id": "demo-2025-37",
+      "incidentDate": {
+        "value": "2025-09-22",
+        "precision": "day"
+      },
+      "countyCode": "IL",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "former_husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0147",
+          "title": "Titlu de probă: un caz fictiv din județul Ialomița readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0147",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-09-23"
+        }
+      ],
+      "primaryArticleId": "demo-art-0147"
+    },
+    {
+      "id": "demo-2025-38",
+      "incidentDate": {
+        "value": "2025-08",
+        "precision": "month"
+      },
+      "countyCode": "BT",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0148",
+          "title": "Știre fictivă: procurorii investighează moartea unei femei în județul Botoșani",
+          "url": "/demonstrativ/articol/demo-art-0148",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2025-08-16"
+        }
+      ],
+      "primaryArticleId": "demo-art-0148"
+    },
+    {
+      "id": "demo-2025-39",
+      "incidentDate": {
+        "value": "2025-02-24",
+        "precision": "day"
+      },
+      "countyCode": "BC",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 64
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0149",
+          "title": "Relatare demonstrativă despre un caz documentat în județul Bacău",
+          "url": "/demonstrativ/articol/demo-art-0149",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-02-24"
+        }
+      ],
+      "primaryArticleId": "demo-art-0149"
+    },
+    {
+      "id": "demo-2025-40",
+      "incidentDate": {
+        "value": "2025-12-28",
+        "precision": "day"
+      },
+      "countyCode": "TL",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 71
+        }
+      ],
+      "perpetratorRelationship": "family_member",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0150",
+          "title": "Știre fictivă: procurorii investighează moartea unei femei în județul Tulcea",
+          "url": "/demonstrativ/articol/demo-art-0150",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-12-30"
+        }
+      ],
+      "primaryArticleId": "demo-art-0150"
+    },
+    {
+      "id": "demo-2025-41",
+      "incidentDate": {
+        "value": "2025-10-20",
+        "precision": "day"
+      },
+      "countyCode": "IF",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 77
+        }
+      ],
+      "perpetratorRelationship": "acquaintance",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0151",
+          "title": "Text de test pentru un titlu lung: o anchetă fictivă privind un caz de femicid din județul Ilfov continuă după ce mai multe instituții au transmis informații contradictorii despre circumstanțe",
+          "url": "/demonstrativ/articol/demo-art-0151",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2025-10-22"
+        }
+      ],
+      "primaryArticleId": "demo-art-0151"
+    },
+    {
+      "id": "demo-2025-42",
+      "incidentDate": {
+        "value": "2025-07-03",
+        "precision": "day"
+      },
+      "countyCode": "BZ",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 22
+        }
+      ],
+      "perpetratorRelationship": "acquaintance",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0152",
+          "title": "Text de test pentru un titlu lung: o anchetă fictivă privind un caz de femicid din județul Buzău continuă după ce mai multe instituții au transmis informații contradictorii despre circumstanțe",
+          "url": "/demonstrativ/articol/demo-art-0152",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-07-04"
+        }
+      ],
+      "primaryArticleId": "demo-art-0152"
+    },
+    {
+      "id": "demo-2025-43",
+      "incidentDate": {
+        "value": "2025-08-22",
+        "precision": "day"
+      },
+      "countyCode": "CJ",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "former_husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0153",
+          "title": "Text de test pentru un titlu lung: o anchetă fictivă privind un caz de femicid din județul Cluj continuă după ce mai multe instituții au transmis informații contradictorii despre circumstanțe",
+          "url": "/demonstrativ/articol/demo-art-0153",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2025-08-22"
+        }
+      ],
+      "primaryArticleId": "demo-art-0153"
+    },
+    {
+      "id": "demo-2025-44",
+      "incidentDate": {
+        "value": "2025-02-04",
+        "precision": "day"
+      },
+      "countyCode": "DJ",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0154",
+          "title": "Știre de test despre un caz fictiv din județul Dolj, publicată pentru verificarea interfeței",
+          "url": "/demonstrativ/articol/demo-art-0154",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2025-02-04"
+        },
+        {
+          "id": "demo-art-0155",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Dolj continuă",
+          "url": "/demonstrativ/articol/demo-art-0155",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2025-02-24"
+        },
+        {
+          "id": "demo-art-0156",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Dolj",
+          "url": "/demonstrativ/articol/demo-art-0156",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2025-02-14"
+        },
+        {
+          "id": "demo-art-0157",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Dolj",
+          "url": "/demonstrativ/articol/demo-art-0157",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2025-02-21"
+        }
+      ],
+      "primaryArticleId": "demo-art-0154"
+    },
+    {
+      "id": "demo-2025-45",
+      "incidentDate": {
+        "value": "2025-12-22",
+        "precision": "day"
+      },
+      "countyCode": "IF",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 69
+        }
+      ],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0158",
+          "title": "Relatare demonstrativă despre un caz documentat în județul Ilfov",
+          "url": "/demonstrativ/articol/demo-art-0158",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2025-12-22"
+        }
+      ],
+      "primaryArticleId": "demo-art-0158"
+    },
+    {
+      "id": "demo-2025-46",
+      "incidentDate": {
+        "value": "2025-03-01",
+        "precision": "day"
+      },
+      "countyCode": "HD",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0159",
+          "title": "Exemplu scurt: caz fictiv în județul Hunedoara",
+          "url": "/demonstrativ/articol/demo-art-0159",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2025-03-03"
+        }
+      ],
+      "primaryArticleId": "demo-art-0159"
+    },
+    {
+      "id": "demo-2025-47",
+      "incidentDate": {
+        "value": "2025-05-21",
+        "precision": "day"
+      },
+      "countyCode": "CT",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 34
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0160",
+          "title": "Exemplu de titlu: caz fictiv de violență domestică cu deznodământ tragic în județul Constanța",
+          "url": "/demonstrativ/articol/demo-art-0160",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2025-05-23"
+        }
+      ],
+      "primaryArticleId": "demo-art-0160"
+    },
+    {
+      "id": "demo-2025-48",
+      "incidentDate": {
+        "value": "2025-08-21",
+        "precision": "day"
+      },
+      "countyCode": "MS",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "stranger",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0161",
+          "title": "Caz fictiv: anchetă deschisă după decesul unei femei în județul Mureș",
+          "url": "/demonstrativ/articol/demo-art-0161",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2025-08-21"
+        }
+      ],
+      "primaryArticleId": "demo-art-0161"
+    },
+    {
+      "id": "demo-2026-01",
+      "incidentDate": {
+        "value": "2026-08-24",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 68
+        }
+      ],
+      "perpetratorRelationship": "former_husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0162",
+          "title": "Caz fictiv: anchetă deschisă după decesul unei femei în municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0162",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2026-08-25"
+        },
+        {
+          "id": "demo-art-0163",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0163",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2026-09-08"
+        },
+        {
+          "id": "demo-art-0164",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0164",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2026-09-04"
+        },
+        {
+          "id": "demo-art-0165",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0165",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2026-09-10"
+        }
+      ],
+      "primaryArticleId": "demo-art-0162"
+    },
+    {
+      "id": "demo-2026-02",
+      "incidentDate": {
+        "value": "2026-08",
+        "precision": "month"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 62
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0166",
+          "title": "Caz fictiv de femicid documentat în municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0166",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2026-08-05"
+        }
+      ],
+      "primaryArticleId": "demo-art-0166"
+    },
+    {
+      "id": "demo-2026-03",
+      "incidentDate": {
+        "value": "2026-07-29",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0167",
+          "title": "Exemplu scurt: caz fictiv în municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0167",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2026-07-30"
+        }
+      ],
+      "primaryArticleId": "demo-art-0167"
+    },
+    {
+      "id": "demo-2026-04",
+      "incidentDate": {
+        "value": "2026-03-15",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 82
+        }
+      ],
+      "perpetratorRelationship": "acquaintance",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0168",
+          "title": "Titlu de probă: un caz fictiv din municipiul București readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0168",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2026-03-15"
+        },
+        {
+          "id": "demo-art-0169",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0169",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2026-03-31"
+        }
+      ],
+      "primaryArticleId": "demo-art-0168"
+    },
+    {
+      "id": "demo-2026-05",
+      "incidentDate": {
+        "value": "2026-07-22",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 29
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0170",
+          "title": "Știre fictivă: procurorii investighează moartea unei femei în municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0170",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2026-07-24"
+        }
+      ],
+      "primaryArticleId": "demo-art-0170"
+    },
+    {
+      "id": "demo-2026-06",
+      "incidentDate": {
+        "value": "2026-06",
+        "precision": "month"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0171",
+          "title": "Titlu de probă: un caz fictiv din municipiul București readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0171",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2026-06-22"
+        }
+      ],
+      "primaryArticleId": "demo-art-0171"
+    },
+    {
+      "id": "demo-2026-07",
+      "incidentDate": {
+        "value": "2026-06-13",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 40
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0172",
+          "title": "Titlu demonstrativ despre un caz de femicid dintr-o comună fictivă din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0172",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2026-06-15"
+        },
+        {
+          "id": "demo-art-0173",
+          "title": "Titlu de probă: ancheta în cazul fictiv din municipiul București continuă",
+          "url": "/demonstrativ/articol/demo-art-0173",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2026-07-02"
+        },
+        {
+          "id": "demo-art-0174",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0174",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2026-06-24"
+        }
+      ],
+      "primaryArticleId": "demo-art-0172"
+    },
+    {
+      "id": "demo-2026-08",
+      "incidentDate": {
+        "value": "2026-06-13",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 78
+        }
+      ],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0175",
+          "title": "Caz fictiv: anchetă deschisă după decesul unei femei în municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0175",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2026-06-15"
+        }
+      ],
+      "primaryArticleId": "demo-art-0175"
+    },
+    {
+      "id": "demo-2026-09",
+      "incidentDate": null,
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 63
+        }
+      ],
+      "perpetratorRelationship": "acquaintance",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0176",
+          "title": "Text de test pentru un titlu lung: o anchetă fictivă privind un caz de femicid din municipiul București continuă după ce mai multe instituții au transmis informații contradictorii despre circumstanțe",
+          "url": "/demonstrativ/articol/demo-art-0176",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2026-09-13"
+        },
+        {
+          "id": "demo-art-0177",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0177",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2026-09-17"
+        }
+      ],
+      "primaryArticleId": "demo-art-0176"
+    },
+    {
+      "id": "demo-2026-10",
+      "incidentDate": {
+        "value": "2026-04-19",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "stranger",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0178",
+          "title": "Caz fictiv: anchetă deschisă după decesul unei femei în municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0178",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2026-04-21"
+        }
+      ],
+      "primaryArticleId": "demo-art-0178"
+    },
+    {
+      "id": "demo-2026-11",
+      "incidentDate": {
+        "value": "2026-01-06",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 22
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0179",
+          "title": "Știre de test despre un caz fictiv din municipiul București, publicată pentru verificarea interfeței",
+          "url": "/demonstrativ/articol/demo-art-0179",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2026-01-06"
+        }
+      ],
+      "primaryArticleId": "demo-art-0179"
+    },
+    {
+      "id": "demo-2026-12",
+      "incidentDate": {
+        "value": "2026-06-29",
+        "precision": "day"
+      },
+      "countyCode": "B",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0180",
+          "title": "Titlu demonstrativ despre un caz de femicid dintr-o comună fictivă din municipiul București",
+          "url": "/demonstrativ/articol/demo-art-0180",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2026-07-01"
+        }
+      ],
+      "primaryArticleId": "demo-art-0180"
+    },
+    {
+      "id": "demo-2026-13",
+      "incidentDate": {
+        "value": "2026-07-30",
+        "precision": "day"
+      },
+      "countyCode": "CJ",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0181",
+          "title": "Știre fictivă: procurorii investighează moartea unei femei în județul Cluj",
+          "url": "/demonstrativ/articol/demo-art-0181",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2026-07-31"
+        }
+      ],
+      "primaryArticleId": "demo-art-0181"
+    },
+    {
+      "id": "demo-2026-14",
+      "incidentDate": {
+        "value": "2026-09-29",
+        "precision": "day"
+      },
+      "countyCode": "CJ",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 68
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0182",
+          "title": "Titlu demonstrativ despre un caz de femicid dintr-o comună fictivă din județul Cluj",
+          "url": "/demonstrativ/articol/demo-art-0182",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2026-09-29"
+        }
+      ],
+      "primaryArticleId": "demo-art-0182"
+    },
+    {
+      "id": "demo-2026-15",
+      "incidentDate": {
+        "value": "2026-04-14",
+        "precision": "day"
+      },
+      "countyCode": "CJ",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 69
+        }
+      ],
+      "perpetratorRelationship": "family_member",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0183",
+          "title": "Articol demonstrativ: femeie decedată în urma unui caz fictiv de violență domestică în județul Cluj",
+          "url": "/demonstrativ/articol/demo-art-0183",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2026-04-14"
+        },
+        {
+          "id": "demo-art-0184",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Cluj",
+          "url": "/demonstrativ/articol/demo-art-0184",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2026-04-20"
+        }
+      ],
+      "primaryArticleId": "demo-art-0183"
+    },
+    {
+      "id": "demo-2026-16",
+      "incidentDate": {
+        "value": "2026-01-30",
+        "precision": "day"
+      },
+      "countyCode": "CJ",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 25
+        }
+      ],
+      "perpetratorRelationship": "acquaintance",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0185",
+          "title": "Titlu demonstrativ despre un caz de femicid dintr-o comună fictivă din județul Cluj",
+          "url": "/demonstrativ/articol/demo-art-0185",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2026-01-30"
+        }
+      ],
+      "primaryArticleId": "demo-art-0185"
+    },
+    {
+      "id": "demo-2026-17",
+      "incidentDate": {
+        "value": "2026-01-31",
+        "precision": "day"
+      },
+      "countyCode": "CJ",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 55
+        }
+      ],
+      "perpetratorRelationship": "acquaintance",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0186",
+          "title": "Titlu de probă: un caz fictiv din județul Cluj readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0186",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2026-02-01"
+        },
+        {
+          "id": "demo-art-0187",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din județul Cluj",
+          "url": "/demonstrativ/articol/demo-art-0187",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2026-02-05"
+        }
+      ],
+      "primaryArticleId": "demo-art-0186"
+    },
+    {
+      "id": "demo-2026-18",
+      "incidentDate": {
+        "value": "2026-07-16",
+        "precision": "day"
+      },
+      "countyCode": "CJ",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 82
+        }
+      ],
+      "perpetratorRelationship": "stranger",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0188",
+          "title": "Exemplu de titlu: caz fictiv de violență domestică cu deznodământ tragic în județul Cluj",
+          "url": "/demonstrativ/articol/demo-art-0188",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2026-07-17"
+        }
+      ],
+      "primaryArticleId": "demo-art-0188"
+    },
+    {
+      "id": "demo-2026-19",
+      "incidentDate": {
+        "value": "2026-07-10",
+        "precision": "day"
+      },
+      "countyCode": "VL",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 43
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0189",
+          "title": "Articol demonstrativ: femeie decedată în urma unui caz fictiv de violență domestică în județul Vâlcea",
+          "url": "/demonstrativ/articol/demo-art-0189",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2026-07-12"
+        }
+      ],
+      "primaryArticleId": "demo-art-0189"
+    },
+    {
+      "id": "demo-2026-20",
+      "incidentDate": {
+        "value": "2026-03-01",
+        "precision": "day"
+      },
+      "countyCode": "NT",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0190",
+          "title": "Titlu de probă: un caz fictiv din județul Neamț readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0190",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2026-03-03"
+        }
+      ],
+      "primaryArticleId": "demo-art-0190"
+    },
+    {
+      "id": "demo-2026-21",
+      "incidentDate": {
+        "value": "2026-04-12",
+        "precision": "day"
+      },
+      "countyCode": "TM",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 2,
+      "victims": [
+        {
+          "age": null
+        },
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0191",
+          "title": "Articol demonstrativ: femeie decedată în urma unui caz fictiv de violență domestică în județul Timiș",
+          "url": "/demonstrativ/articol/demo-art-0191",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2026-04-13"
+        },
+        {
+          "id": "demo-art-0192",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Timiș",
+          "url": "/demonstrativ/articol/demo-art-0192",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2026-05-01"
+        }
+      ],
+      "primaryArticleId": "demo-art-0191"
+    },
+    {
+      "id": "demo-2026-22",
+      "incidentDate": {
+        "value": "2026-10-15",
+        "precision": "day"
+      },
+      "countyCode": "BT",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 51
+        }
+      ],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0193",
+          "title": "Știre fictivă: procurorii investighează moartea unei femei în județul Botoșani",
+          "url": "/demonstrativ/articol/demo-art-0193",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2026-10-15"
+        }
+      ],
+      "primaryArticleId": "demo-art-0193"
+    },
+    {
+      "id": "demo-2026-23",
+      "incidentDate": {
+        "value": "2026-02-15",
+        "precision": "day"
+      },
+      "countyCode": "VS",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 48
+        }
+      ],
+      "perpetratorRelationship": "family_member",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0194",
+          "title": "Exemplu scurt: caz fictiv în județul Vaslui",
+          "url": "/demonstrativ/articol/demo-art-0194",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2026-02-15"
+        }
+      ],
+      "primaryArticleId": "demo-art-0194"
+    },
+    {
+      "id": "demo-2026-24",
+      "incidentDate": {
+        "value": "2026-11-21",
+        "precision": "day"
+      },
+      "countyCode": "CT",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0195",
+          "title": "Caz fictiv: anchetă deschisă după decesul unei femei în județul Constanța",
+          "url": "/demonstrativ/articol/demo-art-0195",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2026-11-23"
+        },
+        {
+          "id": "demo-art-0196",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Constanța",
+          "url": "/demonstrativ/articol/demo-art-0196",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2026-11-29"
+        }
+      ],
+      "primaryArticleId": "demo-art-0195"
+    },
+    {
+      "id": "demo-2026-25",
+      "incidentDate": {
+        "value": "2026-10-16",
+        "precision": "day"
+      },
+      "countyCode": "SV",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0197",
+          "title": "Text de test pentru un titlu lung: o anchetă fictivă privind un caz de femicid din județul Suceava continuă după ce mai multe instituții au transmis informații contradictorii despre circumstanțe",
+          "url": "/demonstrativ/articol/demo-art-0197",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2026-10-17"
+        }
+      ],
+      "primaryArticleId": "demo-art-0197"
+    },
+    {
+      "id": "demo-2026-26",
+      "incidentDate": {
+        "value": "2026-11-15",
+        "precision": "day"
+      },
+      "countyCode": "IL",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "family_member",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0198",
+          "title": "Exemplu de titlu: caz fictiv de violență domestică cu deznodământ tragic în județul Ialomița",
+          "url": "/demonstrativ/articol/demo-art-0198",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2026-11-17"
+        },
+        {
+          "id": "demo-art-0199",
+          "title": "Actualizare fictivă: noi detalii într-un caz demonstrativ din județul Ialomița",
+          "url": "/demonstrativ/articol/demo-art-0199",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2026-12-01"
+        },
+        {
+          "id": "demo-art-0200",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Ialomița",
+          "url": "/demonstrativ/articol/demo-art-0200",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2026-12-05"
+        },
+        {
+          "id": "demo-art-0201",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Ialomița continuă",
+          "url": "/demonstrativ/articol/demo-art-0201",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2026-12-01"
+        }
+      ],
+      "primaryArticleId": "demo-art-0198"
+    },
+    {
+      "id": "demo-2026-27",
+      "incidentDate": {
+        "value": "2026-10-05",
+        "precision": "day"
+      },
+      "countyCode": "MM",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0202",
+          "title": "Exemplu de titlu: caz fictiv de violență domestică cu deznodământ tragic în județul Maramureș",
+          "url": "/demonstrativ/articol/demo-art-0202",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2026-10-05"
+        },
+        {
+          "id": "demo-art-0203",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Maramureș",
+          "url": "/demonstrativ/articol/demo-art-0203",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2026-10-18"
+        }
+      ],
+      "primaryArticleId": "demo-art-0202"
+    },
+    {
+      "id": "demo-2026-28",
+      "incidentDate": {
+        "value": "2026-08-10",
+        "precision": "day"
+      },
+      "countyCode": "NT",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "family_member",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0204",
+          "title": "Titlu de probă: un caz fictiv din județul Neamț readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0204",
+          "publicationName": "Agenția de Știri Fictivă",
+          "publishedOn": "2026-08-12"
+        }
+      ],
+      "primaryArticleId": "demo-art-0204"
+    },
+    {
+      "id": "demo-2026-29",
+      "incidentDate": {
+        "value": "2026-01-11",
+        "precision": "day"
+      },
+      "countyCode": "BZ",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 52
+        }
+      ],
+      "perpetratorRelationship": "acquaintance",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0205",
+          "title": "Caz demonstrativ în județul Buzău: autoritățile anunță reținerea unui suspect fictiv",
+          "url": "/demonstrativ/articol/demo-art-0205",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2026-01-12"
+        }
+      ],
+      "primaryArticleId": "demo-art-0205"
+    },
+    {
+      "id": "demo-2026-30",
+      "incidentDate": {
+        "value": "2026-08-28",
+        "precision": "day"
+      },
+      "countyCode": "AR",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0206",
+          "title": "Exemplu de titlu: caz fictiv de violență domestică cu deznodământ tragic în județul Arad",
+          "url": "/demonstrativ/articol/demo-art-0206",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2026-08-30"
+        }
+      ],
+      "primaryArticleId": "demo-art-0206"
+    },
+    {
+      "id": "demo-2026-31",
+      "incidentDate": {
+        "value": "2026-04-02",
+        "precision": "day"
+      },
+      "countyCode": "SM",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0207",
+          "title": "Caz fictiv de femicid documentat în județul Satu Mare",
+          "url": "/demonstrativ/articol/demo-art-0207",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2026-04-03"
+        }
+      ],
+      "primaryArticleId": "demo-art-0207"
+    },
+    {
+      "id": "demo-2026-32",
+      "incidentDate": {
+        "value": "2026-09-03",
+        "precision": "day"
+      },
+      "countyCode": "VS",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 30
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0208",
+          "title": "Titlu demonstrativ despre un caz de femicid dintr-o comună fictivă din județul Vaslui",
+          "url": "/demonstrativ/articol/demo-art-0208",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2026-09-05"
+        }
+      ],
+      "primaryArticleId": "demo-art-0208"
+    },
+    {
+      "id": "demo-2026-33",
+      "incidentDate": {
+        "value": "2026-05-11",
+        "precision": "day"
+      },
+      "countyCode": "BV",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 54
+        }
+      ],
+      "perpetratorRelationship": "husband",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0209",
+          "title": "Caz fictiv de femicid documentat în județul Brașov",
+          "url": "/demonstrativ/articol/demo-art-0209",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2026-05-11"
+        },
+        {
+          "id": "demo-art-0210",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Brașov",
+          "url": "/demonstrativ/articol/demo-art-0210",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2026-05-28"
+        }
+      ],
+      "primaryArticleId": "demo-art-0209"
+    },
+    {
+      "id": "demo-2026-34",
+      "incidentDate": null,
+      "countyCode": "AB",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0211",
+          "title": "Titlu de probă: un caz fictiv din județul Alba readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0211",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2026-06-27"
+        }
+      ],
+      "primaryArticleId": "demo-art-0211"
+    },
+    {
+      "id": "demo-2026-35",
+      "incidentDate": {
+        "value": "2026-09-25",
+        "precision": "day"
+      },
+      "countyCode": "HD",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 32
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0212",
+          "title": "Titlu de probă: un caz fictiv din județul Hunedoara readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0212",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2026-09-26"
+        }
+      ],
+      "primaryArticleId": "demo-art-0212"
+    },
+    {
+      "id": "demo-2026-36",
+      "incidentDate": {
+        "value": "2026-07-22",
+        "precision": "day"
+      },
+      "countyCode": "HD",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 69
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0213",
+          "title": "Exemplu scurt: caz fictiv în județul Hunedoara",
+          "url": "/demonstrativ/articol/demo-art-0213",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2026-07-23"
+        }
+      ],
+      "primaryArticleId": "demo-art-0213"
+    },
+    {
+      "id": "demo-2026-37",
+      "incidentDate": {
+        "value": "2026-06-25",
+        "precision": "day"
+      },
+      "countyCode": "SV",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 46
+        }
+      ],
+      "perpetratorRelationship": "stranger",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0214",
+          "title": "Relatare demonstrativă despre un caz documentat în județul Suceava",
+          "url": "/demonstrativ/articol/demo-art-0214",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2026-06-26"
+        }
+      ],
+      "primaryArticleId": "demo-art-0214"
+    },
+    {
+      "id": "demo-2026-38",
+      "incidentDate": {
+        "value": "2026-04-23",
+        "precision": "day"
+      },
+      "countyCode": "IL",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "family_member",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0215",
+          "title": "Exemplu de titlu: caz fictiv de violență domestică cu deznodământ tragic în județul Ialomița",
+          "url": "/demonstrativ/articol/demo-art-0215",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2026-04-25"
+        },
+        {
+          "id": "demo-art-0216",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Ialomița continuă",
+          "url": "/demonstrativ/articol/demo-art-0216",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2026-04-27"
+        }
+      ],
+      "primaryArticleId": "demo-art-0215"
+    },
+    {
+      "id": "demo-2026-39",
+      "incidentDate": {
+        "value": "2026-06-12",
+        "precision": "day"
+      },
+      "countyCode": "SV",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": null,
+      "victims": [],
+      "perpetratorRelationship": "former_partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0217",
+          "title": "Titlu demonstrativ despre un caz de femicid dintr-o comună fictivă din județul Suceava",
+          "url": "/demonstrativ/articol/demo-art-0217",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2026-06-12"
+        }
+      ],
+      "primaryArticleId": "demo-art-0217"
+    },
+    {
+      "id": "demo-2026-40",
+      "incidentDate": {
+        "value": "2026-03-20",
+        "precision": "day"
+      },
+      "countyCode": "BC",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 64
+        }
+      ],
+      "perpetratorRelationship": "family_member",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0218",
+          "title": "Exemplu de titlu: caz fictiv de violență domestică cu deznodământ tragic în județul Bacău",
+          "url": "/demonstrativ/articol/demo-art-0218",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2026-03-22"
+        }
+      ],
+      "primaryArticleId": "demo-art-0218"
+    },
+    {
+      "id": "demo-2026-41",
+      "incidentDate": {
+        "value": "2026-04-09",
+        "precision": "day"
+      },
+      "countyCode": "PH",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0219",
+          "title": "Text de test pentru un titlu lung: o anchetă fictivă privind un caz de femicid din județul Prahova continuă după ce mai multe instituții au transmis informații contradictorii despre circumstanțe",
+          "url": "/demonstrativ/articol/demo-art-0219",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2026-04-09"
+        }
+      ],
+      "primaryArticleId": "demo-art-0219"
+    },
+    {
+      "id": "demo-2026-42",
+      "incidentDate": {
+        "value": "2026-08-15",
+        "precision": "day"
+      },
+      "countyCode": "TM",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 45
+        }
+      ],
+      "perpetratorRelationship": "stranger",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0220",
+          "title": "Articol demonstrativ: femeie decedată în urma unui caz fictiv de violență domestică în județul Timiș",
+          "url": "/demonstrativ/articol/demo-art-0220",
+          "publicationName": "Ziarul Demo Regional",
+          "publishedOn": "2026-08-16"
+        },
+        {
+          "id": "demo-art-0221",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Timiș",
+          "url": "/demonstrativ/articol/demo-art-0221",
+          "publicationName": "Portalul Fictiv de Sud",
+          "publishedOn": "2026-08-26"
+        }
+      ],
+      "primaryArticleId": "demo-art-0220"
+    },
+    {
+      "id": "demo-2026-43",
+      "incidentDate": {
+        "value": "2026-02-14",
+        "precision": "day"
+      },
+      "countyCode": "BH",
+      "locality": null,
+      "areaType": "rural",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 37
+        }
+      ],
+      "perpetratorRelationship": null,
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0222",
+          "title": "Știre fictivă: procurorii investighează moartea unei femei în județul Bihor",
+          "url": "/demonstrativ/articol/demo-art-0222",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2026-02-16"
+        },
+        {
+          "id": "demo-art-0223",
+          "title": "Exemplu de articol secundar despre același caz fictiv din județul Bihor",
+          "url": "/demonstrativ/articol/demo-art-0223",
+          "publicationName": "Gazeta Exemplu",
+          "publishedOn": "2026-02-25"
+        },
+        {
+          "id": "demo-art-0224",
+          "title": "Reluare demonstrativă a știrii despre cazul fictiv din județul Bihor",
+          "url": "/demonstrativ/articol/demo-art-0224",
+          "publicationName": "Foaia Locală de Probă",
+          "publishedOn": "2026-02-17"
+        }
+      ],
+      "primaryArticleId": "demo-art-0222"
+    },
+    {
+      "id": "demo-2026-44",
+      "incidentDate": {
+        "value": "2026-08-18",
+        "precision": "day"
+      },
+      "countyCode": "NT",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": null
+        }
+      ],
+      "perpetratorRelationship": "acquaintance",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0225",
+          "title": "Relatare demonstrativă despre un caz documentat în județul Neamț",
+          "url": "/demonstrativ/articol/demo-art-0225",
+          "publicationName": "Știri de Test",
+          "publishedOn": "2026-08-18"
+        },
+        {
+          "id": "demo-art-0226",
+          "title": "Titlu de probă: ancheta în cazul fictiv din județul Neamț continuă",
+          "url": "/demonstrativ/articol/demo-art-0226",
+          "publicationName": "Revista Exemplu de Nord",
+          "publishedOn": "2026-08-28"
+        }
+      ],
+      "primaryArticleId": "demo-art-0225"
+    },
+    {
+      "id": "demo-2026-45",
+      "incidentDate": {
+        "value": "2026-01",
+        "precision": "month"
+      },
+      "countyCode": "AR",
+      "locality": null,
+      "areaType": null,
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 64
+        }
+      ],
+      "perpetratorRelationship": "partner",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0227",
+          "title": "Titlu de probă: un caz fictiv din județul Arad readuce în discuție ordinele de protecție",
+          "url": "/demonstrativ/articol/demo-art-0227",
+          "publicationName": "Jurnalul Demonstrativ",
+          "publishedOn": "2026-02-01"
+        }
+      ],
+      "primaryArticleId": "demo-art-0227"
+    },
+    {
+      "id": "demo-2026-46",
+      "incidentDate": {
+        "value": "2026-10-02",
+        "precision": "day"
+      },
+      "countyCode": "DJ",
+      "locality": null,
+      "areaType": "urban",
+      "victimCount": 1,
+      "victims": [
+        {
+          "age": 60
+        }
+      ],
+      "perpetratorRelationship": "family_member",
+      "displayTitle": null,
+      "articles": [
+        {
+          "id": "demo-art-0228",
+          "title": "Caz fictiv de femicid documentat în județul Dolj",
+          "url": "/demonstrativ/articol/demo-art-0228",
+          "publicationName": "Cotidianul Fictiv",
+          "publishedOn": "2026-10-04"
+        }
+      ],
+      "primaryArticleId": "demo-art-0228"
+    }
+  ]
+}

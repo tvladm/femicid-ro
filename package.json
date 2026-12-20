@@ -1,0 +1,51 @@
+{
+  "name": "femicid-ro",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "build:demo": "FEMICID_DATA_SOURCE=demo next build",
+    "start": "next start",
+    "start:demo": "FEMICID_DATA_SOURCE=demo next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "npm run build:demo && playwright test",
+    "geo:build": "node scripts/build-geography.mjs",
+    "demo:generate": "node scripts/generate-demo-data.ts",
+    "check": "npm run typecheck && npm run lint && npm run test"
+  },
+  "dependencies": {
+    "@floating-ui/react": "^0.27.20",
+    "d3-geo": "^3.1.2",
+    "lucide-react": "^1.94.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "topojson-client": "^3.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/d3-geo": "^3.1.1",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-server": "^3.0.4",
+    "@types/topojson-simplify": "^3.0.3",
+    "@types/topojson-specification": "^1.0.5",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "polylabel": "^2.1.0",
+    "tailwindcss": "4.3.3",
+    "topojson-server": "^3.0.1",
+    "topojson-simplify": "^3.0.3",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

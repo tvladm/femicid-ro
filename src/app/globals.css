@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+/*
+ * femicid.ro design tokens.
+ * Light editorial palette with restrained burgundy accents. Text colours are
+ * tuned for WCAG AA contrast on the page background (#FBFAF8).
+ */
+@theme {
+  --color-page: #fbfaf8;
+  --color-surface: #ffffff;
+  --color-ink: #1c1c1c;
+  --color-ink-2: #55514e; /* secondary text, 7.4:1 */
+  --color-muted: #6b6662; /* muted text, 5.4:1 */
+  --color-line: #e7e4e2;
+  --color-line-strong: #d4cfcb;
+  --color-wash: #f3f1ee;
+  --color-burgundy: #8b1e3f;
+  --color-burgundy-dark: #63132d;
+  --color-burgundy-soft: #f7e9ed;
+  --color-map-bg: #edebe9;
+
+  --font-serif: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+
+  --shadow-float: 0 1px 2px rgb(28 28 28 / 0.05), 0 8px 24px -6px rgb(28 28 28 / 0.12);
+  --shadow-sheet: 0 -8px 30px -10px rgb(28 28 28 / 0.18);
+
+  --breakpoint-xs: 26rem;
+}
+
+:root {
+  --header-height: 64px;
+  color-scheme: light;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --header-height: 70px;
+  }
+}
+
+html {
+  background-color: var(--color-page);
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--color-burgundy-soft);
+  color: var(--color-burgundy-dark);
+}
+
+/* Visible, consistent keyboard focus. */
+:focus-visible {
+  outline: 2px solid var(--color-burgundy);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Numbers in data contexts align vertically. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial link underline used for in-text links. */
+.link-underline {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  transition: text-decoration-color 150ms ease;
+}
+.link-underline:hover {
+  text-decoration-color: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

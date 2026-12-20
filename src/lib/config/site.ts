@@ -1,0 +1,62 @@
+import "server-only";
+
+/**
+ * Server-side site configuration. Read from environment variables documented
+ * in .env.example. Nothing here is secret, but it is evaluated on the server
+ * so configuration mistakes fail loudly at build/render time.
+ */
+
+export type DataSource = "demo";
+
+const DATA_SOURCES: readonly DataSource[] = ["demo"];
+
+/**
+ * Which dataset the site renders.
+ *
+ * Production builds MUST set FEMICID_DATA_SOURCE explicitly, so fictional
+ * demonstration data can never be used silently. In development and tests
+ * the demo dataset is the default.
+ */
+export function getDataSource(): DataSource {
+  const raw = process.env.FEMICID_DATA_SOURCE?.trim();
+  if (!raw) {
+    if (process.env.NODE_ENV !== "production") return "demo";
+    throw new Error(
+      "FEMICID_DATA_SOURCE is not set. Set FEMICID_DATA_SOURCE=demo to build " +
+        "with the fictional demonstration dataset (the only source available in Phase 1).",
+    );
+  }
+  if (!DATA_SOURCES.includes(raw as DataSource)) {
+    throw new Error(`Unsupported FEMICID_DATA_SOURCE "${raw}". Supported: ${DATA_SOURCES.join(", ")}.`);
+  }
+  return raw as DataSource;
+}
+
+export function isDemoMode(): boolean {
+  return getDataSource() === "demo";
+}
+
+/** Absolute production URL, e.g. https://femicid.ro. Only used when configured. */
+export function getSiteUrl(): URL | null {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!raw) return null;
+  try {
+    return new URL(raw);
+  } catch {
+    throw new Error(`NEXT_PUBLIC_SITE_URL is not a valid URL: "${raw}"`);
+  }
+}
+
+/**
+ * Search engines may index the site only when explicitly allowed AND real
+ * (non-demonstration) data is served. Development, demo and staging builds
+ * are always noindex.
+ */
+export function isIndexingAllowed(): boolean {
+  return process.env.FEMICID_ALLOW_INDEXING === "true" && !isDemoMode();
+}
+
+export const SITE_NAME = "Femicid România";
+export const SITE_WORDMARK = "femicid.ro";
+export const SITE_DESCRIPTION =
+  "Platformă independentă pentru documentarea și monitorizarea cazurilor de femicid din România.";
