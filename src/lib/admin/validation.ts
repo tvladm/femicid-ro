@@ -17,7 +17,7 @@ export type WorkflowStatus = (typeof WORKFLOW_STATUSES)[number];
 export const CLASSIFICATION_STATUSES = ["meets_criteria", "needs_verification", "insufficient_information", "excluded"] as const;
 export type ClassificationStatus = (typeof CLASSIFICATION_STATUSES)[number];
 
-const RELATIONSHIPS = ["husband", "former_husband", "partner", "former_partner", "family_member", "acquaintance", "stranger"] as const;
+export const RELATIONSHIPS = ["husband", "former_husband", "partner", "former_partner", "family_member", "acquaintance", "stranger"] as const;
 export const MAX_VICTIMS = 20;
 
 export type FieldErrors = Partial<Record<string, string>>;

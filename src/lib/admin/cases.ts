@@ -156,7 +156,18 @@ const CASE_VALUES = (f: CaseFields) => [
 ];
 
 export async function createCase(admin: AdminUser, fields: CaseFields, article: ArticleFields): Promise<MutationResult> {
-  return withTransaction(async (db) => {
+  return withTransaction((db) => createCaseIn(db, admin, fields, article));
+}
+
+/** createCase inside an existing transaction (used when approving a candidate article). */
+export async function createCaseIn(
+  db: pg.PoolClient,
+  admin: AdminUser,
+  fields: CaseFields,
+  article: ArticleFields,
+  auditDetails: Record<string, unknown> = {},
+): Promise<MutationResult> {
+  {
     await assertUrlAvailable(db, article.url);
     const { rows } = await db.query<{ id: string }>(
       `insert into femicid.cases (
@@ -177,10 +188,10 @@ export async function createCase(admin: AdminUser, fields: CaseFields, article: 
       entityType: "case",
       entityId: caseId,
       caseId,
-      details: { fields: auditSnapshot(fields), primaryArticle: { id: articleId, ...article } },
+      details: { fields: auditSnapshot(fields), primaryArticle: { id: articleId, ...article }, ...auditDetails },
     });
     return { caseId, publicChanged: false };
-  });
+  }
 }
 
 export async function updateCase(admin: AdminUser, caseId: string, version: number, fields: CaseFields): Promise<MutationResult> {
@@ -223,7 +234,19 @@ export async function updateCase(admin: AdminUser, caseId: string, version: numb
 }
 
 export async function addArticle(admin: AdminUser, caseId: string, article: ArticleFields, makePrimary: boolean): Promise<MutationResult> {
-  return withTransaction(async (db) => {
+  return withTransaction((db) => addArticleIn(db, admin, caseId, article, makePrimary));
+}
+
+/** addArticle inside an existing transaction (used when associating a candidate article). */
+export async function addArticleIn(
+  db: pg.PoolClient,
+  admin: AdminUser,
+  caseId: string,
+  article: ArticleFields,
+  makePrimary: boolean,
+  auditDetails: Record<string, unknown> = {},
+): Promise<MutationResult> {
+  {
     const row = await lockCase(db, caseId);
     if (row.workflow_status === "merged") throw new AdminError("Un caz unit cu alt caz nu mai poate fi modificat.");
     await assertUrlAvailable(db, article.url);
@@ -239,10 +262,10 @@ export async function addArticle(admin: AdminUser, caseId: string, article: Arti
       entityType: "article",
       entityId: articleId,
       caseId,
-      details: { article, primary },
+      details: { article, primary, ...auditDetails },
     });
     return { caseId, publicChanged: published };
-  });
+  }
 }
 
 async function assertLinked(db: Queryable, caseId: string, articleId: string) {

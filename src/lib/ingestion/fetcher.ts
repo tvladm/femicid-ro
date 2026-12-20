@@ -1,0 +1,210 @@
+import "server-only";
+import { lookup as dnsLookup } from "node:dns";
+import http from "node:http";
+import https from "node:https";
+import type { LookupFunction } from "node:net";
+import zlib from "node:zlib";
+import { getDataSource, getSiteUrl } from "@/lib/config/site";
+import { isBlockedAddress } from "./net";
+
+/**
+ * Outbound HTTP client for feeds, robots.txt and article pages.
+ *
+ * - http(s) on the default ports only; no credentials in URLs;
+ * - every resolved address must be public (checked inside the socket's own
+ *   DNS lookup, so a host cannot resolve differently after the check);
+ * - redirects are followed manually (at most 5), each one re-validated;
+ * - response size (after decompression) and total time are capped;
+ * - identifies itself with a descriptive User-Agent.
+ *
+ * Tests: FEMICID_TEST_FETCH_HOSTS="stiri.fictiv.test=127.0.0.1:3299" maps
+ * fictional host names to a local fixture server. It is ignored when the
+ * site serves real data (FEMICID_DATA_SOURCE=database).
+ */
+
+export const ROBOTS_TOKEN = "FemicidBot";
+
+export function userAgent(): string {
+  const site = getSiteUrl();
+  return site ? `${ROBOTS_TOKEN}/1.0 (+${new URL("/despre#automatizare", site).toString()})` : `${ROBOTS_TOKEN}/1.0`;
+}
+
+export type FetchErrorCode = "invalid_url" | "blocked_address" | "too_large" | "timeout" | "too_many_redirects" | "network";
+
+export class FetchError extends Error {
+  constructor(
+    readonly code: FetchErrorCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = "FetchError";
+  }
+}
+
+export interface FetchOptions {
+  accept: string;
+  maxBytes: number;
+  timeoutMs: number;
+  headers?: Record<string, string>;
+  maxRedirects?: number;
+}
+
+export interface FetchResult {
+  status: number;
+  /** Final URL after redirects. */
+  url: string;
+  headers: Record<string, string>;
+  body: Buffer;
+}
+
+function testHostMap(): Map<string, { host: string; port: number }> {
+  const raw = process.env.FEMICID_TEST_FETCH_HOSTS?.trim();
+  const map = new Map<string, { host: string; port: number }>();
+  if (!raw || getDataSource() === "database") return map;
+  for (const entry of raw.split(",")) {
+    const [name, target] = entry.split("=").map((s) => s.trim());
+    const [host, port] = (target ?? "").split(":");
+    if (name && host && /^\d+$/.test(port ?? "")) map.set(name.toLowerCase(), { host, port: Number(port) });
+  }
+  return map;
+}
+
+/** Validates a URL for fetching; throws FetchError("invalid_url"). */
+export function validateFetchUrl(raw: string): URL {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new FetchError("invalid_url", "Adresă invalidă.");
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") throw new FetchError("invalid_url", "Doar adrese http(s).");
+  if (url.username || url.password) throw new FetchError("invalid_url", "Adresa nu poate conține credențiale.");
+  if (url.port && url.port !== "80" && url.port !== "443") throw new FetchError("invalid_url", "Doar porturile standard sunt permise.");
+  const host = url.hostname.replace(/^\[|\]$/g, "");
+  if (!/^[a-z0-9.-]+\.[a-z0-9-]{2,63}$/i.test(host) || /^\d+(\.\d+){3}$/.test(host)) {
+    throw new FetchError("invalid_url", "Adresa trebuie să folosească un nume de domeniu public.");
+  }
+  return url;
+}
+
+const safeLookup: LookupFunction = (hostname, options, callback) => {
+  dnsLookup(hostname, { all: true, family: options.family, hints: options.hints }, (error, addresses) => {
+    if (error) return callback(error, "", 4);
+    const list = addresses as { address: string; family: number }[];
+    if (list.length === 0 || list.some((a) => isBlockedAddress(a.address))) {
+      return callback(new FetchError("blocked_address", "Adresa indică o rețea privată sau rezervată."), "", 4);
+    }
+    if (options.all) return (callback as unknown as (e: null, a: typeof list) => void)(null, list);
+    callback(null, list[0].address, list[0].family);
+  });
+};
+
+function decompress(encoding: string | undefined): NodeJS.ReadWriteStream | null {
+  switch ((encoding ?? "").trim().toLowerCase()) {
+    case "gzip":
+    case "x-gzip":
+      return zlib.createGunzip();
+    case "deflate":
+      return zlib.createInflate();
+    case "br":
+      return zlib.createBrotliDecompress();
+    default:
+      return null;
+  }
+}
+
+function requestOnce(url: URL, options: FetchOptions, deadline: number): Promise<FetchResult> {
+  const mapped = testHostMap().get(url.hostname.toLowerCase());
+  const client = url.protocol === "https:" && !mapped ? https : http;
+  const remaining = deadline - Date.now();
+  if (remaining <= 0) return Promise.reject(new FetchError("timeout", "Timpul de așteptare a expirat."));
+
+  return new Promise((resolve, reject) => {
+    const req = client.request(
+      {
+        protocol: client === https ? "https:" : "http:",
+        hostname: mapped ? mapped.host : url.hostname,
+        port: mapped ? mapped.port : url.port || undefined,
+        path: `${url.pathname}${url.search}`,
+        method: "GET",
+        lookup: mapped ? undefined : safeLookup,
+        servername: client === https ? url.hostname : undefined,
+        headers: {
+          host: url.host,
+          "user-agent": userAgent(),
+          accept: options.accept,
+          "accept-encoding": "gzip, deflate, br",
+          "accept-language": "ro,en;q=0.5",
+          ...options.headers,
+        },
+        timeout: remaining,
+      },
+      (res) => {
+        const headers: Record<string, string> = {};
+        for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) headers[k] = Array.isArray(v) ? v.join(", ") : v;
+        const status = res.statusCode ?? 0;
+        if ((status >= 300 && status < 400) || status === 204 || status === 304) {
+          res.resume();
+          return resolve({ status, url: url.toString(), headers, body: Buffer.alloc(0) });
+        }
+        const declared = Number(headers["content-length"]);
+        if (Number.isFinite(declared) && declared > options.maxBytes * 4) {
+          res.destroy();
+          return reject(new FetchError("too_large", "Răspunsul este prea mare."));
+        }
+        const decoder = decompress(headers["content-encoding"]);
+        const stream: NodeJS.ReadableStream = decoder ? res.pipe(decoder) : res;
+        const chunks: Buffer[] = [];
+        let size = 0;
+        stream.on("data", (chunk: Buffer) => {
+          size += chunk.length;
+          if (size > options.maxBytes) {
+            res.destroy();
+            (stream as NodeJS.ReadableStream & { destroy?: () => void }).destroy?.();
+            reject(new FetchError("too_large", "Răspunsul este prea mare."));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        stream.on("end", () => resolve({ status, url: url.toString(), headers, body: Buffer.concat(chunks) }));
+        stream.on("error", (e: Error) => reject(e instanceof FetchError ? e : new FetchError("network", `Răspuns invalid: ${e.message}`)));
+      },
+    );
+    req.on("timeout", () => req.destroy(new FetchError("timeout", "Timpul de așteptare a expirat.")));
+    req.on("error", (e) => reject(e instanceof FetchError ? e : new FetchError("network", `Eroare de rețea: ${e.message}`)));
+    req.end();
+  });
+}
+
+/** GET with SSRF protection, manual redirects, size and time limits. */
+export async function safeFetch(rawUrl: string, options: FetchOptions): Promise<FetchResult> {
+  const deadline = Date.now() + options.timeoutMs;
+  let url = validateFetchUrl(rawUrl);
+  for (let hop = 0; hop <= (options.maxRedirects ?? 5); hop++) {
+    const result = await requestOnce(url, options, deadline);
+    if (result.status >= 300 && result.status < 400 && result.status !== 304) {
+      const location = result.headers.location;
+      if (!location) return result;
+      url = validateFetchUrl(new URL(location, url).toString());
+      continue;
+    }
+    return result;
+  }
+  throw new FetchError("too_many_redirects", "Prea multe redirecționări.");
+}
+
+/** Decodes a text response using the declared (or sniffed) charset. */
+export function decodeText(result: FetchResult): string {
+  const declared = result.headers["content-type"]?.match(/charset=["']?([\w-]+)/i)?.[1];
+  const sniffed = result.body.subarray(0, 2048).toString("latin1").match(/<meta[^>]+charset=["']?([\w-]+)/i)?.[1];
+  const xmlDecl = result.body.subarray(0, 200).toString("latin1").match(/<\?xml[^>]+encoding=["']([\w-]+)/i)?.[1];
+  for (const label of [declared, sniffed, xmlDecl, "utf-8"]) {
+    if (!label) continue;
+    try {
+      return new TextDecoder(label).decode(result.body);
+    } catch {
+      // Unknown label: try the next candidate.
+    }
+  }
+  return result.body.toString("utf8");
+}

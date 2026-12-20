@@ -1,0 +1,343 @@
+import "server-only";
+import { getPool } from "@/lib/db/pool";
+import type { DuplicateMatch } from "./dedup";
+import { readExtraction, type Extraction } from "./extraction";
+import type { CandidateStatus } from "./review";
+import { aiSpendThisMonth, readIngestionSettings, type IngestionSettings } from "./settings";
+
+/** Read models for the administration area (never used by public pages). */
+
+export const CANDIDATE_PAGE_SIZE = 50;
+
+export interface CandidateListItem {
+  id: string;
+  title: string;
+  url: string;
+  publicationName: string | null;
+  publishedOn: string | null;
+  status: CandidateStatus;
+  origin: "feed" | "manual" | "batch";
+  classification: Extraction["classification"] | null;
+  countyCode: string | null;
+  duplicateLevel: "likely" | "possible" | null;
+  discoveredAt: Date;
+  lastError: string | null;
+}
+
+export type CandidateFilter = CandidateStatus | "open" | "duplicates" | "all";
+
+function duplicateLevel(matches: unknown): "likely" | "possible" | null {
+  if (!Array.isArray(matches) || !matches.length) return null;
+  return matches.some((m) => (m as DuplicateMatch).level === "likely") ? "likely" : "possible";
+}
+
+export async function listCandidates(filter: CandidateFilter, page: number, q: string | null): Promise<{ items: CandidateListItem[]; total: number }> {
+  const { rows } = await getPool().query<{
+    id: string;
+    title: string;
+    url: string;
+    publication_name: string | null;
+    published_on: string | null;
+    status: CandidateStatus;
+    origin: CandidateListItem["origin"];
+    extraction: unknown;
+    duplicate_matches: unknown;
+    discovered_at: Date;
+    last_error: string | null;
+    total: string;
+  }>(
+    `select id, title, url, publication_name, published_on, status, origin, extraction, duplicate_matches, discovered_at, last_error,
+            count(*) over () as total
+       from femicid.candidate_articles
+      where case $1
+              when 'all' then true
+              when 'open' then status in ('pending_review', 'needs_verification')
+              when 'duplicates' then status in ('pending_review', 'needs_verification', 'saved', 'likely_irrelevant')
+                                     and jsonb_array_length(duplicate_matches) > 0
+              else status = $1
+            end
+        and ($2::text is null or title ilike $2 or url ilike $2 or publication_name ilike $2)
+      order by case when status = 'pending_review' then 0 else 1 end, discovered_at desc
+      limit $3 offset $4`,
+    [filter, q ? `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null, CANDIDATE_PAGE_SIZE, (page - 1) * CANDIDATE_PAGE_SIZE],
+  );
+  return {
+    total: Number(rows[0]?.total ?? 0),
+    items: rows.map((r) => {
+      const e = readExtraction(r.extraction);
+      return {
+        id: r.id,
+        title: r.title,
+        url: r.url,
+        publicationName: r.publication_name,
+        publishedOn: r.published_on,
+        status: r.status,
+        origin: r.origin,
+        classification: e?.classification ?? null,
+        countyCode: e?.county ?? null,
+        duplicateLevel: duplicateLevel(r.duplicate_matches),
+        discoveredAt: r.discovered_at,
+        lastError: r.last_error,
+      };
+    }),
+  };
+}
+
+export interface CandidateDetail extends CandidateListItem {
+  summary: string | null;
+  sourceName: string | null;
+  fetchStatus: string | null;
+  extraction: Extraction | null;
+  extractionMethod: "heuristic" | "anthropic" | null;
+  methodologyVersion: string | null;
+  aiModel: string | null;
+  analysisNotes: string | null;
+  analyzedAt: Date | null;
+  duplicates: DuplicateMatch[];
+  reviewNote: string | null;
+  rejectionReason: string | null;
+  reviewedAt: Date | null;
+  reviewerName: string | null;
+  caseId: string | null;
+  attempts: number;
+  nextAttemptAt: Date | null;
+  version: string;
+}
+
+export async function getCandidate(id: string): Promise<CandidateDetail | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const { rows } = await getPool().query<{
+    id: string;
+    title: string;
+    url: string;
+    publication_name: string | null;
+    published_on: string | null;
+    status: CandidateStatus;
+    origin: CandidateListItem["origin"];
+    summary: string | null;
+    source_name: string | null;
+    fetch_status: string | null;
+    extraction: unknown;
+    extraction_method: CandidateDetail["extractionMethod"];
+    methodology_version: string | null;
+    ai_model: string | null;
+    analysis_notes: string | null;
+    analyzed_at: Date | null;
+    duplicate_matches: unknown;
+    review_note: string | null;
+    rejection_reason: string | null;
+    reviewed_at: Date | null;
+    reviewer_name: string | null;
+    case_id: string | null;
+    attempts: number;
+    next_attempt_at: Date | null;
+    discovered_at: Date;
+    last_error: string | null;
+    updated_at: Date;
+  }>(
+    `select c.*, s.name as source_name, a.display_name as reviewer_name
+       from femicid.candidate_articles c
+       left join femicid.news_sources s on s.id = c.source_id
+       left join femicid.administrators a on a.user_id = c.reviewed_by
+      where c.id = $1`,
+    [id],
+  );
+  const r = rows[0];
+  if (!r) return null;
+  const extraction = readExtraction(r.extraction);
+  const duplicates = Array.isArray(r.duplicate_matches) ? (r.duplicate_matches as DuplicateMatch[]) : [];
+  return {
+    id: r.id,
+    title: r.title,
+    url: r.url,
+    publicationName: r.publication_name,
+    publishedOn: r.published_on,
+    status: r.status,
+    origin: r.origin,
+    classification: extraction?.classification ?? null,
+    countyCode: extraction?.county ?? null,
+    duplicateLevel: duplicateLevel(duplicates),
+    discoveredAt: r.discovered_at,
+    lastError: r.last_error,
+    summary: r.summary,
+    sourceName: r.source_name,
+    fetchStatus: r.fetch_status,
+    extraction,
+    extractionMethod: r.extraction_method,
+    methodologyVersion: r.methodology_version,
+    aiModel: r.ai_model,
+    analysisNotes: r.analysis_notes,
+    analyzedAt: r.analyzed_at,
+    duplicates,
+    reviewNote: r.review_note,
+    rejectionReason: r.rejection_reason,
+    reviewedAt: r.reviewed_at,
+    reviewerName: r.reviewer_name,
+    caseId: r.case_id,
+    attempts: r.attempts,
+    nextAttemptAt: r.next_attempt_at,
+    version: r.updated_at.toISOString(),
+  };
+}
+
+export async function candidateCounts(): Promise<Record<CandidateStatus, number> & { duplicates: number }> {
+  const { rows } = await getPool().query<{ status: CandidateStatus; count: string; duplicates: string }>(
+    `select status, count(*) as count,
+            count(*) filter (where jsonb_array_length(duplicate_matches) > 0) as duplicates
+       from femicid.candidate_articles group by status`,
+  );
+  const counts = {
+    queued: 0,
+    pending_review: 0,
+    likely_irrelevant: 0,
+    needs_verification: 0,
+    saved: 0,
+    approved: 0,
+    associated: 0,
+    rejected: 0,
+    failed: 0,
+    duplicates: 0,
+  };
+  for (const r of rows) {
+    counts[r.status] = Number(r.count);
+    if (["pending_review", "needs_verification", "saved", "likely_irrelevant"].includes(r.status)) counts.duplicates += Number(r.duplicates);
+  }
+  return counts;
+}
+
+export interface SourceListItem {
+  id: string;
+  name: string;
+  feedUrl: string;
+  homepageUrl: string | null;
+  enabled: boolean;
+  pollIntervalHours: number;
+  maxItemsPerRun: number;
+  notes: string | null;
+  nextCheckAt: Date | null;
+  lastCheckedAt: Date | null;
+  lastSuccessAt: Date | null;
+  lastError: string | null;
+  consecutiveFailures: number;
+  candidates: number;
+}
+
+export async function listSources(): Promise<SourceListItem[]> {
+  const { rows } = await getPool().query<{
+    id: string;
+    name: string;
+    feed_url: string;
+    homepage_url: string | null;
+    enabled: boolean;
+    poll_interval_hours: number;
+    max_items_per_run: number;
+    notes: string | null;
+    next_check_at: Date | null;
+    last_checked_at: Date | null;
+    last_success_at: Date | null;
+    last_error: string | null;
+    consecutive_failures: number;
+    candidates: string;
+  }>(
+    `select s.*, (select count(*) from femicid.candidate_articles c where c.source_id = s.id) as candidates
+       from femicid.news_sources s order by s.name`,
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    feedUrl: r.feed_url,
+    homepageUrl: r.homepage_url,
+    enabled: r.enabled,
+    pollIntervalHours: r.poll_interval_hours,
+    maxItemsPerRun: r.max_items_per_run,
+    notes: r.notes,
+    nextCheckAt: r.next_check_at,
+    lastCheckedAt: r.last_checked_at,
+    lastSuccessAt: r.last_success_at,
+    lastError: r.last_error,
+    consecutiveFailures: r.consecutive_failures,
+    candidates: Number(r.candidates),
+  }));
+}
+
+export async function getSource(id: string): Promise<SourceListItem | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  return (await listSources()).find((s) => s.id === id) ?? null;
+}
+
+export interface RunListItem {
+  id: string;
+  trigger: "schedule" | "manual" | "import";
+  triggeredByName: string | null;
+  startedAt: Date;
+  finishedAt: Date | null;
+  status: "running" | "succeeded" | "partial" | "failed" | "skipped";
+  sourcesChecked: number;
+  itemsSeen: number;
+  candidatesCreated: number;
+  candidatesAnalyzed: number;
+  aiCalls: number;
+  failures: number;
+  estimatedCostUsd: number;
+  log: { at: string; level: "info" | "warn" | "error"; message: string }[];
+}
+
+export async function listRuns(limit = 20): Promise<RunListItem[]> {
+  const { rows } = await getPool().query<{
+    id: string;
+    trigger: RunListItem["trigger"];
+    triggered_by_name: string | null;
+    started_at: Date;
+    finished_at: Date | null;
+    status: RunListItem["status"];
+    sources_checked: number;
+    items_seen: number;
+    candidates_created: number;
+    candidates_analyzed: number;
+    ai_calls: number;
+    failures: number;
+    estimated_cost_usd: string;
+    log: RunListItem["log"];
+  }>(
+    `select r.*, a.display_name as triggered_by_name
+       from femicid.ingestion_runs r left join femicid.administrators a on a.user_id = r.triggered_by
+      order by r.started_at desc limit $1`,
+    [limit],
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    trigger: r.trigger,
+    triggeredByName: r.triggered_by_name,
+    startedAt: r.started_at,
+    finishedAt: r.finished_at,
+    status: r.status,
+    sourcesChecked: r.sources_checked,
+    itemsSeen: r.items_seen,
+    candidatesCreated: r.candidates_created,
+    candidatesAnalyzed: r.candidates_analyzed,
+    aiCalls: r.ai_calls,
+    failures: r.failures,
+    estimatedCostUsd: Number(r.estimated_cost_usd),
+    log: Array.isArray(r.log) ? r.log : [],
+  }));
+}
+
+export interface IngestionOverview {
+  settings: IngestionSettings;
+  spend: { usd: number; calls: number };
+  lastRun: RunListItem | null;
+  lastSuccessfulRunAt: Date | null;
+}
+
+export async function ingestionOverview(): Promise<IngestionOverview> {
+  const db = getPool();
+  const [settings, spend, runs, success] = await Promise.all([
+    readIngestionSettings(db),
+    aiSpendThisMonth(db),
+    listRuns(1),
+    db.query<{ finished_at: Date | null }>(
+      "select max(finished_at) as finished_at from femicid.ingestion_runs where status in ('succeeded', 'partial')",
+    ),
+  ]);
+  return { settings, spend, lastRun: runs[0] ?? null, lastSuccessfulRunAt: success.rows[0]?.finished_at ?? null };
+}

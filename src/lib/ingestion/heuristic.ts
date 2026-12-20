@@ -1,0 +1,258 @@
+import type { RELATIONSHIPS } from "@/lib/admin/validation";
+import { COUNTIES } from "@/lib/geography/counties";
+import type { EvidenceField, ModelExtraction, SourceMaterial } from "./extraction";
+import { foldRomanian, sentences } from "./text";
+
+/**
+ * Rule-based analyser (no external service, no cost). It recognises common
+ * Romanian phrasings of femicide reports and extracts only facts that are
+ * stated explicitly, each with the sentence it came from. It is deliberately
+ * conservative: anything uncertain stays null, and every result goes to an
+ * editor. It is the default analyser and the fallback when no LLM is
+ * configured or the AI budget is exhausted.
+ */
+
+type Relationship = (typeof RELATIONSHIPS)[number];
+
+const FEMALE = String.raw`(?:femeie|femeia|femei|tanara|tinara|batrana|o batrana|mama|mamei|sotia|sotiei|fosta sotie|concubina|partenera|iubita|fosta iubita|fiica|bunica|sora|soacra|eleva|studenta|pensionara|victima)`;
+const KILLED_F = String.raw`(?:ucisa|omorata|injunghiata|strangulata|sugrumata|impuscata|asasinata|incendiata|batuta (?:pana )?la moarte|gasita (?:fara viata|moarta|decedata|in balta de sange))`;
+const KILLED_VERB = String.raw`(?:ucis|omorat|injunghiat|strangulat|sugrumat|impuscat|asasinat|batut (?:pana )?la moarte|lovit mortal|ars de viu)`;
+const VICTIM_ROLE = String.raw`(?:sotia|fosta sotie|partenera|fosta partenera|iubita|fosta iubita|concubina|fosta concubina|mama|fiica|sora|bunica|soacra|vecina|fosta prietena|prietena)`;
+const PERP_ROLE = String.raw`(?:sot|sotul|fostul sot|partener|partenerul|fostul partener|iubit|iubitul|fostul iubit|concubin|concubinul|fostul concubin|fiul|fiu|nepotul|fratele|tatal|ginerele|vecinul|un barbat|un necunoscut)`;
+
+const STRONG: RegExp[] = [
+  /\bfemicid\w*/,
+  new RegExp(String.raw`\b${FEMALE}\b[^.!?]{0,80}?\b${KILLED_F}\b`),
+  new RegExp(String.raw`\b(?:si-a|si a|isi)\s+(?:mai\s+)?${KILLED_VERB}\w*\s+(?:fosta\s+)?${VICTIM_ROLE}\b`),
+  new RegExp(String.raw`\b${KILLED_F}\s+de\s+(?:catre\s+)?${PERP_ROLE}\b`),
+  /\b(?:a\s+)?(?:ucis|omorat|injunghiat|strangulat)\w*\s+o\s+femeie\b/,
+];
+const WEAK: RegExp[] = [/\bcrima in familie\b/, /\bviolenta domestica\b/, /\bomor calificat\b/, /\bordin de protectie\b/];
+const DEATH = /\b(?:ucis\w*|omor\w*|crim\w*|decedat\w*|moart\w*|fara viata|a murit|injunghiat\w*|strangulat\w*|sugrumat\w*)\b/;
+const FEMALE_RE = new RegExp(String.raw`\b${FEMALE}\b`);
+const ATTEMPT = /\b(?:tentativa de (?:omor|crima|ucidere)|a supravietuit|in stare grava|in coma|transportata de urgenta|a fost salvata|incercat sa o (?:ucida|omoare))\b/;
+const FOLLOW_UP = /\b(?:a fost condamnat\w*|condamnat la|sentint\w*|trimis in judecata|ani de inchisoare|procesul|rechizitoriu\w*|instanta a decis)\b/;
+const EVENT = /\b(?:tragedia|incidentul|fapta|crima|s-a petrecut|s-a intamplat|a avut loc|s-a produs)\b/;
+const HISTORICAL = /\b(?:in urma cu \d+ (?:de )?ani|acum \d+ (?:de )?ani|in anul (?:19|20)\d\d)\b/;
+
+/** Fast topical filter for feed entries (title + summary): high recall. */
+export function matchesTopic(text: string): boolean {
+  const folded = foldRomanian(text);
+  if (STRONG.some((r) => r.test(folded))) return true;
+  if (DEATH.test(folded) && FEMALE_RE.test(folded)) return true;
+  return WEAK.some((r) => r.test(folded)) && DEATH.test(folded);
+}
+
+const RELATIONSHIP_RULES: { rel: Relationship; patterns: RegExp[] }[] = [
+  {
+    rel: "former_husband",
+    patterns: [/\bfostul (?:ei )?sot\b/, new RegExp(String.raw`\b(?:si-a|isi)\s+(?:mai\s+)?${KILLED_VERB}\w*\s+fosta sotie\b`)],
+  },
+  {
+    rel: "husband",
+    patterns: [
+      /\b(?:ucisa|omorata|injunghiata|strangulata|sugrumata|impuscata) de (?:catre )?(?:propriul )?sot(?:ul)?\b/,
+      new RegExp(String.raw`\b(?:si-a|isi)\s+(?:mai\s+)?${KILLED_VERB}\w*\s+sotia\b`),
+      /\bsotul (?:ei|femeii|victimei)\b/,
+    ],
+  },
+  {
+    rel: "former_partner",
+    patterns: [
+      /\bfostul (?:ei )?(?:partener|iubit|concubin)\b/,
+      new RegExp(String.raw`\b(?:si-a|isi)\s+(?:mai\s+)?${KILLED_VERB}\w*\s+fosta (?:partenera|iubita|concubina|prietena)\b`),
+    ],
+  },
+  {
+    rel: "partner",
+    patterns: [
+      /\b(?:ucisa|omorata|injunghiata|strangulata|sugrumata|impuscata) de (?:catre )?(?:partenerul|iubitul|concubinul|partener|iubit|concubin)\b/,
+      new RegExp(String.raw`\b(?:si-a|isi)\s+(?:mai\s+)?${KILLED_VERB}\w*\s+(?:partenera|iubita|concubina)\b`),
+      /\b(?:concubinul|iubitul|partenerul) (?:ei|femeii|victimei)\b/,
+    ],
+  },
+  {
+    rel: "family_member",
+    patterns: [
+      new RegExp(String.raw`\b(?:si-a|isi)\s+(?:mai\s+)?${KILLED_VERB}\w*\s+(?:mama|fiica|sora|bunica|soacra|matusa)\b`),
+      /\b(?:ucisa|omorata|injunghiata|strangulata|sugrumata) de (?:catre )?(?:propriul )?(?:fiu|fiul|nepot|nepotul|fratele|tatal|ginerele)\b/,
+    ],
+  },
+];
+
+const MONTHS = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
+const DATE_RE = new RegExp(String.raw`\b(\d{1,2})\s+(${MONTHS.join("|")})\s+((?:19|20)\d\d)\b`);
+
+const COUNTY_PATTERNS = COUNTIES.filter((c) => c.kind === "county").map((c) => ({
+  code: c.code,
+  re: new RegExp(String.raw`\b(?:judetul|judetului|jud\.?)\s+${foldRomanian(c.name).replace(/-/g, "[- ]")}\b`),
+}));
+const BUCHAREST = /\b(?:bucuresti|capitala romaniei|sectorul [1-6])\b/;
+
+const LOCALITY_RE =
+  /(?<![\p{L}])(?:în|in|din)\s+(localitatea|comuna|satul|orașul|orasul|municipiul)\s+((?:[A-ZĂÂÎȘŞȚŢ][\p{L}]+)(?:[- ](?:[A-ZĂÂÎȘŞȚŢ][\p{L}]+|de|lui)){0,3})/u;
+const AGE_RE =
+  /(?<![\p{L}])(?:o femeie|femeia|victima|tânăra|tanara|bătrâna|batrana|soția|sotia|partenera|concubina|mama|fiica|o tânără|o tanara)(?![\p{L}])[^.!?]{0,60}?(?<![\p{L}])(?:în vârstă de|in varsta de|de)\s+(\d{1,3})\s+(?:de\s+)?ani(?![\p{L}])/iu;
+const SINGLE_VICTIM = /\b(?:o femeie|femeia|o tanara|tanara|o batrana|sotia|fosta sotie|partenera|concubina|iubita|mama|fiica)\b/;
+const PROTECTION_ORDER = /\b(?:avea|emis|emisese|obtinuse|obtinut|beneficia de|existase|exista)\b[^.!?]{0,40}\bordin(?:ul)? de protectie\b/;
+const PRIOR_VIOLENCE = /\b(?:o batea|o agresa|mai fusese agresata|agresiuni repetate|istoric de violenta|violenta domestica in trecut|mai fusese batuta|scandaluri repetate|plangeri pentru violenta)\b/;
+const THREATS = /\b(?:o amenintase|o amenintat|amenintari(?:le)? repetate|o amenintase cu moartea|amenintata cu moartea)\b/;
+
+interface Hit {
+  field: EvidenceField;
+  quote: string;
+}
+
+export function heuristicExtraction(source: SourceMaterial, publishedOn: string | null): ModelExtraction {
+  const list = sentences([source.title, source.summary ?? "", source.text].filter(Boolean).join("\n"));
+  const folded = list.map(foldRomanian);
+  const hits: Hit[] = [];
+  const signals: string[] = [];
+
+  const find = (re: RegExp): number => folded.findIndex((s) => re.test(s));
+  const record = (field: EvidenceField, index: number) => {
+    if (index >= 0 && !hits.some((h) => h.field === field && h.quote === list[index])) hits.push({ field, quote: list[index] });
+  };
+
+  const strongIdx = STRONG.map(find).filter((i) => i >= 0);
+  const strong = strongIdx.length > 0;
+  strongIdx.slice(0, 2).forEach((i) => record("classification", i));
+  if (strong) signals.push("formulări care descriu uciderea unei femei");
+  if (strong) record("incident_type", strongIdx[0]);
+
+  const all = folded.join(" ");
+  const weak = WEAK.some((r) => r.test(all)) || (DEATH.test(all) && FEMALE_RE.test(all));
+  const attemptIdx = find(ATTEMPT);
+  const followIdx = find(FOLLOW_UP);
+  const historicalIdx = find(HISTORICAL);
+
+  let incident_type: ModelExtraction["incident_type"] = strong ? "completed_homicide" : "unclear";
+  if (attemptIdx >= 0) {
+    incident_type = strong ? "unclear" : "attempted_homicide";
+    record("incident_type", attemptIdx);
+    signals.push("indicii de tentativă sau de supraviețuire a victimei");
+  }
+  let report_type: ModelExtraction["report_type"] = "unclear";
+  if (historicalIdx >= 0) {
+    report_type = "historical";
+    record("report_type", historicalIdx);
+  } else if (followIdx >= 0) {
+    report_type = "follow_up";
+    record("report_type", followIdx);
+    signals.push("pare o relatare ulterioară (proces, condamnare)");
+  } else if (strong) {
+    report_type = "new_incident";
+  }
+
+  // Relationship: only when exactly one kind is stated.
+  const rels = RELATIONSHIP_RULES.map((rule) => ({ rule, idx: rule.patterns.map(find).find((i) => i >= 0) ?? -1 })).filter((r) => r.idx >= 0);
+  let perpetrator_relationship: Relationship | null = null;
+  if (rels.length === 1 || (rels.length === 2 && rels[0].rule.rel.startsWith("former") && rels[1].rule.rel === rels[0].rule.rel.replace("former_", ""))) {
+    perpetrator_relationship = rels[0].rule.rel;
+    record("perpetrator_relationship", rels[0].idx);
+  }
+
+  // County: explicit "județul X" or Bucharest.
+  const countyHits = COUNTY_PATTERNS.map((c) => ({ code: c.code, idx: find(c.re) })).filter((c) => c.idx >= 0);
+  const bIdx = find(BUCHAREST);
+  if (bIdx >= 0) countyHits.push({ code: "B", idx: bIdx });
+  let county: string | null = null;
+  if (countyHits.length === 1) {
+    county = countyHits[0].code;
+    record("county", countyHits[0].idx);
+  }
+
+  let locality: string | null = null;
+  let area_type: ModelExtraction["area_type"] = null;
+  const locIdx = list.findIndex((s) => LOCALITY_RE.test(s));
+  if (locIdx >= 0) {
+    const m = list[locIdx].match(LOCALITY_RE)!;
+    locality = m[2];
+    record("locality", locIdx);
+    const kind = foldRomanian(m[1]);
+    area_type = kind === "comuna" || kind === "satul" ? "rural" : kind === "orasul" || kind === "municipiul" ? "urban" : null;
+    if (area_type) record("area_type", locIdx);
+  }
+
+  let incident_date: string | null = null;
+  let incident_date_precision: ModelExtraction["incident_date_precision"] = null;
+  const dateIdx = folded.findIndex((s) => DATE_RE.test(s) && (DEATH.test(s) || EVENT.test(s)));
+  if (dateIdx >= 0) {
+    const m = folded[dateIdx].match(DATE_RE)!;
+    const value = `${m[3]}-${String(MONTHS.indexOf(m[2]) + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+    if (value !== publishedOn) {
+      incident_date = value;
+      incident_date_precision = "day";
+      record("incident_date", dateIdx);
+    }
+  }
+
+  const victims: { age: number | null }[] = [];
+  let victim_count: number | null = null;
+  const singleIdx = strong ? folded.findIndex((s) => SINGLE_VICTIM.test(s) && DEATH.test(s)) : -1;
+  if (singleIdx >= 0 && !/\b(?:doua|trei|patru) femei\b/.test(all)) {
+    victim_count = 1;
+    record("victim_count", singleIdx);
+    const ageIdx = list.findIndex((s) => AGE_RE.test(s));
+    const age = ageIdx >= 0 ? Number(list[ageIdx].match(AGE_RE)![1]) : null;
+    victims.push({ age: age !== null && age <= 120 ? age : null });
+    if (age !== null) record("victim_age", ageIdx);
+  }
+
+  const tri = (re: RegExp, field: EvidenceField): boolean | null => {
+    const idx = find(re);
+    if (idx < 0) return null;
+    record(field, idx);
+    return true;
+  };
+  const previous_protection_order = tri(PROTECTION_ORDER, "previous_protection_order");
+  const previous_domestic_violence = tri(PRIOR_VIOLENCE, "previous_domestic_violence");
+  const previous_threats = tri(THREATS, "previous_threats");
+
+  const multiple_incidents = /\b(?:al (?:doilea|treilea) caz|alte (?:doua|trei) cazuri|un alt caz)\b/.test(all);
+  const contradictions: string[] = [];
+  if (strong && attemptIdx >= 0) contradictions.push("Articolul conține atât formulări despre deces, cât și despre tentativă sau supraviețuire.");
+  if (rels.length > 1 && !perpetrator_relationship) contradictions.push("Articolul menționează mai multe relații posibile între autor și victimă.");
+  if (countyHits.length > 1) contradictions.push("Articolul menționează mai multe județe.");
+
+  let classification: ModelExtraction["classification"];
+  let is_candidate: boolean;
+  if (strong && incident_type !== "attempted_homicide" && report_type !== "historical") {
+    classification = "possible_femicide";
+    is_candidate = true;
+  } else if (strong || weak || attemptIdx >= 0) {
+    classification = "requires_review";
+    is_candidate = strong;
+    if (!strong) signals.push("termeni înrudiți (deces, violență domestică), fără o descriere clară a uciderii unei femei");
+  } else {
+    classification = "not_relevant";
+    is_candidate = false;
+  }
+
+  const reason =
+    classification === "not_relevant"
+      ? "Analiză automată pe bază de reguli: nu au fost găsite formulări care să descrie uciderea unei femei."
+      : `Analiză automată pe bază de reguli: ${signals.join("; ") || "termeni relevanți"}. Verificați articolul complet.`;
+
+  return {
+    is_candidate,
+    classification,
+    incident_type,
+    report_type,
+    multiple_incidents,
+    incident_date,
+    incident_date_precision,
+    county,
+    locality,
+    area_type,
+    victim_count,
+    victims,
+    perpetrator_relationship,
+    previous_domestic_violence,
+    previous_protection_order,
+    previous_threats,
+    classification_reason: reason,
+    supporting_evidence: hits,
+    contradictions,
+  };
+}
