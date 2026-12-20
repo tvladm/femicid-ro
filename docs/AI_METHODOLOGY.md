@@ -1,6 +1,6 @@
 # Article analysis methodology
 
-Current version: **`2026-12-v1`** (`METHODOLOGY_VERSION` in
+Current version: **`2026-12-v2`** (`METHODOLOGY_VERSION` in
 `src/lib/ingestion/extraction.ts`). Every stored extraction records the version
 and the analyser (`heuristic` or `anthropic`) that produced it.
 
@@ -75,11 +75,17 @@ Romanian diacritics and looks for explicit phrasings:
   case the type is `unclear` and the contradiction is recorded;
 - follow-up language ("condamnat la", "trimis în judecată", "procesul") and
   historical reporting ("în urmă cu … ani", "în anul 2009");
-- county (only a county name that appears in the text, or "București"),
+- county: "județul X" in the text, or "București"; failing that, exactly one
+  county named in the headline after "din", "în" or "la" ("din Iași",
+  "Crimă în Vâlcea"); several counties give none,
   locality after "comuna", "satul", "orașul", "municipiul" (which also give
   the area type), victim age ("de 34 de ani"), relationship from the
   victim/perpetrator role words, and prior violence, protection orders or
   threats when stated.
+
+When no county is found and the headline places the story abroad ("ucisă în
+Spania"), the reason says so for the editor; the classification is not changed
+(whether incidents abroad are in scope is the owner's decision).
 
 `possible_femicide` requires a strong pattern, no attempt language and no
 historical framing; weaker signals give `requires_review`; otherwise
@@ -236,7 +242,14 @@ deleted after 12 months, failed ones after 90 days.
 
 ## Changelog
 
-- **Discovery and grouping rules** (22 December 2026, version unchanged):
+- **2026-12-v2** (20 December 2026, after the first run against real news
+  sites): the heuristic also takes the county from the headline when exactly
+  one is named there ("din Iași", "în Teleorman"); in that run only 11 of 38
+  articles had a county, which kept the same incident reported by two outlets
+  from being grouped. It also notes a foreign place in the headline in the
+  reason. Prompt, schema and validation are unchanged.
+
+- **Discovery and grouping rules** (20 December 2026, version unchanged):
   sitemaps, listing pages, GDELT, historical backfill, `broad` filtering of
   URL-derived titles, automatic incident groups and the merge rules above.
   They change which articles are considered and how they are presented, not

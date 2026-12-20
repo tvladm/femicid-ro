@@ -100,6 +100,14 @@ const COUNTY_PATTERNS = COUNTIES.filter((c) => c.kind === "county").map((c) => (
   re: new RegExp(String.raw`\b(?:judetul|judetului|jud\.?)\s+${foldRomanian(c.name).replace(/-/g, "[- ]")}\b`),
 }));
 const BUCHAREST = /\b(?:bucuresti|capitala romaniei|sectorul [1-6])\b/;
+/** "din Iași", "în Teleorman", "Crimă în Vâlcea" — only in the headline. */
+const HEADLINE_COUNTY_PATTERNS = COUNTIES.filter((c) => c.kind === "county").map((c) => ({
+  code: c.code,
+  re: new RegExp(String.raw`\b(?:din|in|la)\s+(?:judetul\s+)?${foldRomanian(c.name).replace(/-/g, "[- ]")}\b`),
+}));
+/** A place outside Romania named in the headline ("ucisă în Spania"). */
+const FOREIGN_PLACE =
+  /\b(?:in|din)\s+(spania|italia|germania|franta|anglia|marea britanie|regatul unit|irlanda|austria|belgia|olanda|elvetia|portugalia|grecia|cipru|ungaria|bulgaria|serbia|croatia|ucraina|republica moldova|rusia|turcia|polonia|cehia|suedia|norvegia|danemarca|finlanda|israel|gaza|siria|liban|iran|irak|pakistan|india|china|japonia|sua|statele unite|america|canada|mexic|brazilia|australia|florida|texas|california|new york|londra|paris|roma|milano|madrid|viena|berlin|kiev|chisinau)\b/;
 
 const LOCALITY_RE =
   /(?<![\p{L}])(?:în|in|din)\s+(localitatea|comuna|satul|orașul|orasul|municipiul)\s+((?:[A-ZĂÂÎȘŞȚŢ][\p{L}]+)(?:[- ](?:[A-ZĂÂÎȘŞȚŢ][\p{L}]+|de|lui)){0,3})/u;
@@ -173,7 +181,18 @@ export function heuristicExtraction(source: SourceMaterial, publishedOn: string 
   if (countyHits.length === 1) {
     county = countyHits[0].code;
     record("county", countyHits[0].idx);
+  } else if (countyHits.length === 0) {
+    // Otherwise a single county named in the headline ("din Iași", "în Teleorman").
+    const titleFolded = foldRomanian(source.title);
+    const headline = HEADLINE_COUNTY_PATTERNS.filter((c) => c.re.test(titleFolded));
+    const titleIdx = headline.length === 1 ? folded.findIndex((s) => headline[0].re.test(s) && titleFolded.includes(s.slice(0, 40))) : -1;
+    if (titleIdx >= 0) {
+      county = headline[0].code;
+      record("county", titleIdx);
+    }
   }
+  const foreign = county ? null : foldRomanian(source.title).match(FOREIGN_PLACE);
+  if (foreign) signals.push(`titlul indică un loc din afara României (${foreign[1]})`);
 
   let locality: string | null = null;
   let area_type: ModelExtraction["area_type"] = null;

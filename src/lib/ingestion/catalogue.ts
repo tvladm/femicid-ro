@@ -25,7 +25,7 @@ export interface CatalogueEntry {
 
 const national: CatalogueEntry[] = [
   ["digi24", "Digi24", "https://www.digi24.ro/"],
-  ["hotnews", "HotNews.ro", "https://www.hotnews.ro/"],
+  ["hotnews", "HotNews.ro", "https://hotnews.ro/"],
   ["stirileprotv", "Știrile ProTV", "https://stirileprotv.ro/"],
   ["adevarul", "Adevărul", "https://adevarul.ro/"],
   ["libertatea", "Libertatea", "https://www.libertatea.ro/"],

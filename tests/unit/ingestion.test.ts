@@ -122,6 +122,27 @@ describe("rule-based analyser", () => {
     const sport = { title: "Meci fictiv", summary: null, text: "Echipa a câștigat." };
     expect(heuristicExtraction(sport, null)).toMatchObject({ classification: "not_relevant", is_candidate: false });
   });
+
+  it("takes the county from the headline only when exactly one is named", () => {
+    const text = "Femeia a fost ucisă de soț în locuința lor. Bărbatul a fost reținut.";
+    const one = heuristicExtraction({ title: "Crimă în Vâlcea: o femeie a fost ucisă de soț (fictiv)", summary: null, text }, null);
+    expect(one.county).toBe("VL");
+    expect(one.supporting_evidence.some((e) => e.field === "county" && e.quote.includes("Vâlcea"))).toBe(true);
+    expect(heuristicExtraction({ title: "O femeie din Iași, ucisă de soț (fictiv)", summary: null, text }, null).county).toBe("IS");
+    expect(heuristicExtraction({ title: "Femei ucise în Iași și în Galați (fictiv)", summary: null, text }, null).county).toBeNull();
+    // "județul X" in the text wins over the headline.
+    expect(heuristicExtraction({ title: "Crimă din Iași (fictiv)", summary: null, text: `${text} Fapta s-a petrecut în județul Vaslui.` }, null).county).toBe("VS");
+    expect(heuristicExtraction({ title: "Femeie ucisă de soț (fictiv)", summary: null, text }, null).county).toBeNull();
+  });
+
+  it("notes a foreign place in the headline without changing the classification", () => {
+    const text = "Femeia a fost ucisă de soț în locuința lor.";
+    const abroad = heuristicExtraction({ title: "O româncă a fost ucisă de soț în Spania (fictiv)", summary: null, text }, null);
+    const home = heuristicExtraction({ title: "O femeie a fost ucisă de soț (fictiv)", summary: null, text }, null);
+    expect(abroad.classification).toBe(home.classification);
+    expect(abroad.classification_reason).toContain("din afara României (spania)");
+    expect(home.classification_reason).not.toContain("din afara României");
+  });
 });
 
 describe("validation of analyser output", () => {
