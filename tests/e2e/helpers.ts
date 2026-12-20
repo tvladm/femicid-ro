@@ -16,8 +16,8 @@ export function trackConsole(page: Page) {
 export async function clickCounty(page: Page, code: string) {
   const path = page.locator(`path[data-county="${code}"]`);
   await path.scrollIntoViewIfNeeded();
-  // Click the label anchor area via the element's own centre of mass is not
-  // always inside concave shapes; use dispatchEvent-free click on the element.
+  // Bounding-box centres can fall outside concave counties, so click at the
+  // label anchor (pole of inaccessibility), which is always inside.
   await path.click({ position: await interiorPoint(page, code) });
 }
 
@@ -29,6 +29,6 @@ export async function interiorPoint(page: Page, code: string) {
     const label = [...svg.querySelectorAll("text")].find((t) => t.textContent === c)!;
     const lb = label.getBoundingClientRect();
     const pb = path.getBoundingClientRect();
-    return { x: lb.left + lb.width / 2 - pb.left, y: lb.top + lb.height / 2 - pb.top + lb.height };
+    return { x: lb.left + lb.width / 2 - pb.left, y: lb.top + lb.height / 2 - pb.top };
   }, code);
 }

@@ -43,31 +43,33 @@
   }
 }
 
-html {
-  background-color: var(--color-page);
-  -webkit-text-size-adjust: 100%;
-  text-rendering: optimizeLegibility;
-}
+@layer base {
+  html {
+    background-color: var(--color-page);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
 
-body {
-  background-color: var(--color-page);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  font-feature-settings: "cv11", "ss01";
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-::selection {
-  background: var(--color-burgundy-soft);
-  color: var(--color-burgundy-dark);
-}
+  ::selection {
+    background: var(--color-burgundy-soft);
+    color: var(--color-burgundy-dark);
+  }
 
-/* Visible, consistent keyboard focus. */
-:focus-visible {
-  outline: 2px solid var(--color-burgundy);
-  outline-offset: 2px;
-  border-radius: 2px;
+  /* Visible, consistent keyboard focus. */
+  :focus-visible {
+    outline: 2px solid var(--color-burgundy);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
 }
 
 /* Numbers in data contexts align vertically. */

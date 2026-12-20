@@ -63,10 +63,10 @@ export default function HelpPage() {
 
           <ul className="mt-10 border-t border-line">
             {HELPLINES.map((h) => (
-              <li key={h.tel} className="grid gap-2 border-b border-line py-6 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-8">
+              <li key={h.tel} className="grid gap-2 border-b border-line py-6 sm:grid-cols-[13.5rem_minmax(0,1fr)] sm:gap-8">
                 <a
                   href={`tel:${h.tel}`}
-                  className="tabular font-serif text-[2rem] leading-none font-normal text-burgundy hover:text-burgundy-dark sm:text-[2.25rem]"
+                  className="tabular font-serif text-[2rem] leading-none font-normal whitespace-nowrap text-burgundy hover:text-burgundy-dark"
                   aria-label={`Sună la ${h.number.split("").join(" ")}`}
                 >
                   {h.number}
