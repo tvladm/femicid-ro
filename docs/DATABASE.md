@@ -191,6 +191,8 @@ deployment. Hosted Supabase's free plan is sufficient. Do not buy add-ons.
    ```sql
    create role femicid_web login password '<generated>' in role femicid_app;
    ```
+   Generate the password on your own computer with `openssl rand -hex 24`
+   (letters and digits only, so it needs no escaping in a connection string).
    Use the connection-pooler (transaction mode) URL with this role as
    `DATABASE_URL`. The user name follows the pooler's `femicid_web.<project-ref>`
    format.
@@ -203,8 +205,13 @@ deployment. Hosted Supabase's free plan is sufficient. Do not buy add-ons.
    - paste the Romanian templates from `supabase/templates/` for Invite and Reset password;
    - configure custom SMTP, because the built-in mailer is for testing only.
 4. **Mark the dataset**: a new database's `dataset_settings.kind` is
-   `production`. Set the coverage start date in `/admin/setari` before the
-   first build. The build fails until it is set.
+   `production`. The coverage start date must be set before the first build
+   (the build fails until it is); the admin area does not exist yet then, so
+   set it once in the SQL editor, e.g.
+   `update femicid.dataset_settings set coverage_start = '2025-01-01';`
+   Only incidents on or after this date are published (see /despre), so the
+   historical search should start at the same date. Later changes go through
+   `/admin/setari`, which records them in the audit log.
 5. **Invite the first administrator**:
    `npm run admin -- invite --email … --name … --role admin`, run from a trusted
    machine with `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `DATABASE_URL` and
