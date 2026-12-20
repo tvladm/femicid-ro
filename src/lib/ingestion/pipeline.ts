@@ -387,6 +387,20 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
         ctx.runId,
       ],
     );
+    // Show the match on the other article too (it was analysed earlier).
+    for (const d of duplicates.filter((m) => m.kind === "candidate")) {
+      const reverse = { ...d, kind: "candidate" as const, id: row.id, title: truncate(title, 300) };
+      await db.query(
+        `update femicid.candidate_articles
+            set duplicate_matches = (
+              select coalesce(jsonb_agg(m order by (m->>'score')::numeric desc), '[]'::jsonb)
+                from (select $3::jsonb as m
+                      union all select m from jsonb_array_elements(duplicate_matches) m where m->>'id' <> $2
+                      limit 5) x)
+          where id = $1 and status in ('pending_review', 'needs_verification', 'saved', 'likely_irrelevant')`,
+        [d.id, row.id, JSON.stringify(reverse)],
+      );
+    }
     ctx.targets.push(candidateTarget(row.id, title, analysis.extraction));
     ctx.counters.candidatesAnalyzed++;
   } catch (error) {

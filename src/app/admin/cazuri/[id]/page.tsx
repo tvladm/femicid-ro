@@ -22,6 +22,7 @@ export const metadata: Metadata = { title: "Caz" };
 
 const MESSAGES: Record<string, string> = {
   creat: "Ciorna a fost creată. Verificați datele, apoi trimiteți cazul la verificare.",
+  "sursa-adaugata": "Articolul descoperit a fost adăugat ca sursă a acestui caz.",
   unit: "Cazurile au fost unite. Verificați detaliile acestui caz (data, victimele, relația) și completați-le din sursele mutate.",
 };
 

@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { createCaseAction, updateCaseAction, type ActionState } from "@/app/admin/actions";
+import { approveCandidateAction } from "@/app/admin/ingestion-actions";
 import { RELATIONSHIPS } from "@/lib/classification/categories";
 import { CLASSIFICATION_LABELS } from "@/lib/admin/workflow";
-import { CLASSIFICATION_STATUSES, MAX_VICTIMS, type CaseFields } from "@/lib/admin/validation";
+import { CLASSIFICATION_STATUSES, MAX_VICTIMS, type ArticleFields, type CaseFields } from "@/lib/admin/validation";
 import { COUNTIES_BY_NAME } from "@/lib/geography/counties";
 import { Alert, Button, CONTROL, SelectField, TextField } from "./ui";
 
@@ -37,11 +38,17 @@ interface Props {
   initial?: CaseFields;
   published?: boolean;
   allowDemoUrls?: boolean;
+  /** Approving a discovered article: the draft is created from it. */
+  candidate?: { id: string; version: string };
+  initialArticle?: Partial<ArticleFields>;
 }
 
 /** Create or edit a case. Empty fields mean "unknown" and are stored as null. */
-export function CaseForm({ mode, caseId, version, initial = EMPTY, published = false, allowDemoUrls = false }: Props) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(mode === "create" ? createCaseAction : updateCaseAction, {});
+export function CaseForm({ mode, caseId, version, initial = EMPTY, published = false, allowDemoUrls = false, candidate, initialArticle = {} }: Props) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(
+    candidate ? approveCandidateAction : mode === "create" ? createCaseAction : updateCaseAction,
+    {},
+  );
   const v = (name: string, fallback: string): string => {
     const value = state.values?.[name];
     return typeof value === "string" ? value : fallback;
@@ -59,6 +66,12 @@ export function CaseForm({ mode, caseId, version, initial = EMPTY, published = f
     <form action={action} className="grid gap-8" noValidate>
       {caseId && <input type="hidden" name="id" value={caseId} />}
       {version !== undefined && <input type="hidden" name="version" value={version} />}
+      {candidate && (
+        <>
+          <input type="hidden" name="candidateId" value={candidate.id} />
+          <input type="hidden" name="candidateVersion" value={candidate.version} />
+        </>
+      )}
 
       {state.error && (
         <Alert tone="error">
@@ -91,7 +104,7 @@ export function CaseForm({ mode, caseId, version, initial = EMPTY, published = f
             type="url"
             inputMode="url"
             placeholder={allowDemoUrls ? "https://… sau /demonstrativ/articol/…" : "https://…"}
-            defaultValue={v("article.url", "")}
+            defaultValue={v("article.url", initialArticle.url ?? "")}
             error={err("article.url")}
             required
           />
@@ -100,13 +113,13 @@ export function CaseForm({ mode, caseId, version, initial = EMPTY, published = f
             name="article.title"
             label="Titlul original"
             hint="Exact cum a fost publicat. Dacă titlul conține detalii sensibile, completați și „Titlu afișat” mai jos."
-            defaultValue={v("article.title", "")}
+            defaultValue={v("article.title", initialArticle.title ?? "")}
             error={err("article.title")}
             required
           />
           <div className="grid gap-5 sm:grid-cols-2">
-            <TextField id="article-publication" name="article.publicationName" label="Publicația" defaultValue={v("article.publicationName", "")} error={err("article.publicationName")} required />
-            <TextField id="article-date" name="article.publishedOn" label="Data publicării" type="date" defaultValue={v("article.publishedOn", "")} error={err("article.publishedOn")} required />
+            <TextField id="article-publication" name="article.publicationName" label="Publicația" defaultValue={v("article.publicationName", initialArticle.publicationName ?? "")} error={err("article.publicationName")} required />
+            <TextField id="article-date" name="article.publishedOn" label="Data publicării" type="date" defaultValue={v("article.publishedOn", initialArticle.publishedOn ?? "")} error={err("article.publishedOn")} required />
           </div>
         </fieldset>
       )}
@@ -261,7 +274,7 @@ export function CaseForm({ mode, caseId, version, initial = EMPTY, published = f
 
       <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">
         <Button type="submit" disabled={pending}>
-          {pending ? "Se salvează…" : mode === "create" ? "Creează ciorna" : "Salvează modificările"}
+          {pending ? "Se salvează…" : candidate ? "Creează ciorna din articol" : mode === "create" ? "Creează ciorna" : "Salvează modificările"}
         </Button>
         {mode === "create" && <span className="text-[0.875rem] text-muted">Cazul este creat ca ciornă și nu apare pe site până la publicare.</span>}
       </div>

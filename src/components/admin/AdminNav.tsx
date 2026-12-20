@@ -10,9 +10,13 @@ export async function AdminNav() {
   const links = [
     { href: "/admin", label: "Panou" },
     { href: "/admin/cazuri", label: "Cazuri" },
+    { href: "/admin/candidati", label: "Articole" },
+    { href: "/admin/import", label: "Import" },
+    { href: "/admin/sincronizare", label: "Sincronizare" },
     { href: "/admin/jurnal", label: "Jurnal" },
     ...(admin.role === "admin"
       ? [
+          { href: "/admin/surse", label: "Surse" },
           { href: "/admin/administratori", label: "Administratori" },
           { href: "/admin/setari", label: "Setări" },
         ]

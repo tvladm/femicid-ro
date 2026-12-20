@@ -16,16 +16,21 @@ and open issues are in **`TASKS.md`**.
 about/methodology, privacy, accessibility; SPEC.md §40) are complete and were
 approved by the owner on 20 December 2026. Phase 3 (PostgreSQL/Supabase, auth,
 admin area, manual case workflow, audit log) is complete and was approved by
-the owner on 20 December 2026.** Remaining blockers are listed in TASKS.md. Do **not** start
-Phase 4+ (news sources, AI pipeline, sync jobs, public submissions, deployment)
-without explicit approval.
+the owner on 20 December 2026.** Phase 4 (news sources, discovery, rule-based and
+optional LLM analysis, duplicate detection, human review queue, manual imports,
+scheduled sync endpoint, cost monitoring) is implemented and **awaiting the
+owner's approval**. Remaining blockers are listed in TASKS.md. Do **not** start
+Phase 5 (public submissions, corrections, security/privacy/methodology review,
+deployment, domain, monitoring, backups) without explicit approval.
 
 ## Stack
 
 Next.js 16 (App Router, Turbopack, `cacheComponents`), React 19, TypeScript strict,
 Tailwind CSS v4 (tokens in `src/app/globals.css` `@theme`), Floating UI (popover),
 lucide-react (sparingly), Vitest (unit), Playwright (e2e). D3-geo / topojson /
-polylabel are **build-time only** (`scripts/build-geography.mjs`). Phase 3: `pg`
+polylabel are **build-time only** (`scripts/build-geography.mjs`). Phase 4:
+fast-xml-parser, node-html-parser, optional `@anthropic-ai/sdk` (server-only).
+Phase 3: `pg`
 (node-postgres) for all data access, Supabase **only for Auth** (`@supabase/ssr`,
 TOTP MFA), zod for validation, Supabase CLI (local stack in Docker).
 
@@ -53,6 +58,7 @@ npm run demo:generate  # regenerate deterministic fictional dataset
 npm run db:start       # local Supabase (Docker); SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io if ghcr is blocked
 npm run db:import-demo # fictional dataset into the local database
 npm run admin -- …     # administrator accounts (invite, grant, role, deactivate, reset-mfa, create-local)
+npm run sync           # POST to FEMICID_SYNC_URL with FEMICID_SYNC_SECRET (scheduled sync)
 npm run test:db        # DB integration tests (throwaway database)
 npm run test:e2e:admin # admin e2e (resets local demo data + e2e accounts, builds database-demo)
 ```
@@ -86,6 +92,14 @@ production must never use demo data silently.
 - `src/lib/admin/` — validation (zod), pure workflow rules, mutations (one
   transaction each, version check, audit entry), URL normalization. User-facing
   errors are `AdminError`; anything else is logged and replaced by a generic message.
+- `src/lib/ingestion/` — Phase 4 (see ARCHITECTURE.md "Ingestion" and
+  `docs/AI_METHODOLOGY.md`): SSRF-safe fetcher (`FemicidBot`, robots.txt, per-host
+  pauses), feeds, extraction schema + `sanitizeExtraction`, heuristic analyser
+  (default), optional Anthropic analyser (only with key AND DB budget > 0; cached by
+  content hash + `METHODOLOGY_VERSION`), dedup, `runSync` pipeline, review actions.
+  Changing the prompt, schema, heuristic or validation means bumping
+  `METHODOLOGY_VERSION` and updating the methodology changelog. Tests use only
+  fictional `*.fictiv.test` hosts (`FEMICID_TEST_FETCH_HOSTS`) and a fake model server.
 - `src/components/map/MapExplorer.tsx`, `archive/ArchiveExplorer.tsx`,
   `statistics/StatisticsExplorer.tsx` — client islands; URL is the source of truth
   for archive and statistics filters (`window.history` + `useSearchParams`).
@@ -110,6 +124,9 @@ in English.
 - No victim photos, addresses, minors' details, or personal profiles. No tracking
   or analytics (especially on `/ajutor`). Public pages set no cookies; admin
   cookies are scoped to `/admin`.
+- Never store full article text (only metadata, content hash, verified short quotes,
+  extracted facts); never bypass paywalls or robots.txt; never publish a candidate
+  without an editor's decision; never merge uncertain duplicates automatically.
 - Never expose moderation fields (internal notes, workflow, reviewer data) in
   public views or the browser; internal notes are never copied into the audit log.
 - The Supabase secret key is for CLI scripts only, never the web app.

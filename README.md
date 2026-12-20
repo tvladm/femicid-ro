@@ -15,6 +15,11 @@ Romania:
   authenticator-app sign-in: manual case creation, sources, review and
   publication workflow, merge of duplicates, audit log (Phase 3; needs
   PostgreSQL + Supabase Auth, see [`docs/DATABASE.md`](docs/DATABASE.md)).
+- **Articole descoperite** (`/admin/candidati`, Phase 4) — news feeds and manual
+  URL imports are analysed (rule-based by default; optional language model
+  within a monthly budget) into a human review queue with evidence quotes and
+  duplicate suggestions. Nothing is published without an editor's decision.
+  See [`docs/AI_METHODOLOGY.md`](docs/AI_METHODOLOGY.md).
 
 > **No real data has been entered yet.** The demo build and the local database
 > use fictional demonstration data; every case, headline and publication shown
@@ -33,10 +38,14 @@ data provenance in [`DATA_SOURCES.md`](DATA_SOURCES.md).
 - Vitest (unit and database integration tests), Playwright (end-to-end tests)
 - Phase 3: PostgreSQL via `pg` (least-privilege role, row-level security),
   Supabase Auth (`@supabase/ssr`, TOTP MFA), zod validation
+- Phase 4: fast-xml-parser (feeds), node-html-parser (metadata), optional
+  `@anthropic-ai/sdk` (server-only, off unless configured and budgeted)
 
 The public site in demo mode needs no database, API keys or paid services.
 The admin area needs PostgreSQL and Supabase Auth; locally both run in Docker
-through the Supabase CLI (free).
+through the Supabase CLI (free). Article analysis works without any AI key
+(rule-based analyser); a language model is used only if an administrator
+configures a key and sets a monthly budget above zero.
 
 ## Getting started
 
@@ -82,6 +91,10 @@ npm run test:db         # database integration tests (local Supabase stack requi
 npm run test:e2e:admin  # admin e2e: resets local demo data + test accounts, builds, runs Playwright
 ```
 
+Ingestion tests never contact real news sites or AI providers: they use a local
+fixture server for fictional hosts (`*.fictiv.test`, see
+`tests/fixtures/news-site.ts`) and a fake model server.
+
 E2E tests use Chromium. If you install Playwright yourself, run
 `npx playwright install chromium` first.
 
@@ -116,10 +129,12 @@ not configured. A deployment with the database follows the steps in
 data/geography/source/     Raw boundary subset (Natural Earth, public domain)
 public/geography/          Optimized TopoJSON (WGS84) for future consumers
 scripts/                   build-geography.mjs, generate-demo-data.ts, admin.ts (accounts),
-                           db-import-demo.ts, e2e-admin-setup.ts
+                           db-import-demo.ts, e2e-admin-setup.ts, sync.ts (scheduled sync)
 supabase/                  config, migrations, local seed, Romanian auth e-mail templates
 src/app/(site)/            Public routes: / /cazuri /statistici /despre /confidentialitate /ajutor
-src/app/admin/             Admin area (sign-in, MFA, cases, journal, administrators, settings)
+src/app/admin/             Admin area (sign-in, MFA, cases, candidates, import, sources,
+                           synchronization, journal, administrators, settings)
+src/app/api/sync/          Scheduled synchronization endpoint (bearer secret)
 src/app/                   Root layout, icons, robots, sitemap, 404
 src/proxy.ts               Session refresh + no-store/noindex for /admin
 src/components/layout/     Header, footer, wordmark, demo notice, article page layout
@@ -127,15 +142,17 @@ src/components/map/        Map, tooltip, popover, bottom sheet, legend, period s
 src/components/archive/    Archive explorer, search, filters, results, pagination
 src/components/statistics/ Statistics explorer, column/line charts, bar lists, table views
 src/components/cases/      Recent cases list, data note, source links
-src/components/admin/      Admin forms, tables, workflow panel, audit list
+src/components/admin/      Admin forms, tables, workflow panel, audit list, ingestion UI
 src/data/demo/             Fictional deterministic dataset (JSON)
 src/data/geography/        Generated, pre-projected map geometry (JSON)
 src/lib/                   config, data access (demo + database), db pool, auth, admin
                            (validation, workflow, mutations, audit), geography, formatting,
-                           classification, archive filters, statistics, CSV, colour scale
+                           classification, archive filters, statistics, CSV, colour scale,
+                           ingestion (fetcher, robots, feeds, analysers, dedup, pipeline)
 src/types/                 Case data model
 tests/unit/                Vitest
 tests/integration/         Vitest against a throwaway Postgres database
+tests/fixtures/            Fictional news site + feeds for ingestion tests
 tests/e2e/                 Playwright (public site, demo build)
 tests/e2e-admin/           Playwright (admin area, database-demo build)
 docs/screenshots/          Visual QA screenshots

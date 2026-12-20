@@ -33,6 +33,8 @@ const FEMALE_RE = new RegExp(String.raw`\b${FEMALE}\b`);
 const ATTEMPT = /\b(?:tentativa de (?:omor|crima|ucidere)|a supravietuit|in stare grava|in coma|transportata de urgenta|a fost salvata|incercat sa o (?:ucida|omoare))\b/;
 const FOLLOW_UP = /\b(?:a fost condamnat\w*|condamnat la|sentint\w*|trimis in judecata|ani de inchisoare|procesul|rechizitoriu\w*|instanta a decis)\b/;
 const EVENT = /\b(?:tragedia|incidentul|fapta|crima|s-a petrecut|s-a intamplat|a avut loc|s-a produs)\b/;
+// Words that state a death outright ("înjunghiată", "împușcată" alone may describe a survivor).
+const DEATH_STATED = /\b(?:femicid\w*|ucis\w*|omor(?:at|ata|ita)\w*|asasinat\w*|a murit|decedat\w*|fara viata|moarta|a decedat|batut\w* (?:pana )?la moarte|si-a pierdut viata)\b/;
 const HISTORICAL = /\b(?:in urma cu \d+ (?:de )?ani|acum \d+ (?:de )?ani|in anul (?:19|20)\d\d)\b/;
 
 /** Fast topical filter for feed entries (title + summary): high recall. */
@@ -128,7 +130,8 @@ export function heuristicExtraction(source: SourceMaterial, publishedOn: string 
 
   let incident_type: ModelExtraction["incident_type"] = strong ? "completed_homicide" : "unclear";
   if (attemptIdx >= 0) {
-    incident_type = strong ? "unclear" : "attempted_homicide";
+    // Both a death and an attempt are mentioned: unclear; otherwise an attempt.
+    incident_type = strong && DEATH_STATED.test(all) ? "unclear" : "attempted_homicide";
     record("incident_type", attemptIdx);
     signals.push("indicii de tentativă sau de supraviețuire a victimei");
   }
@@ -211,13 +214,13 @@ export function heuristicExtraction(source: SourceMaterial, publishedOn: string 
 
   const multiple_incidents = /\b(?:al (?:doilea|treilea) caz|alte (?:doua|trei) cazuri|un alt caz)\b/.test(all);
   const contradictions: string[] = [];
-  if (strong && attemptIdx >= 0) contradictions.push("Articolul conține atât formulări despre deces, cât și despre tentativă sau supraviețuire.");
+  if (strong && attemptIdx >= 0 && DEATH_STATED.test(all)) contradictions.push("Articolul conține atât formulări despre deces, cât și despre tentativă sau supraviețuire.");
   if (rels.length > 1 && !perpetrator_relationship) contradictions.push("Articolul menționează mai multe relații posibile între autor și victimă.");
   if (countyHits.length > 1) contradictions.push("Articolul menționează mai multe județe.");
 
   let classification: ModelExtraction["classification"];
   let is_candidate: boolean;
-  if (strong && incident_type !== "attempted_homicide" && report_type !== "historical") {
+  if (strong && attemptIdx < 0 && report_type !== "historical") {
     classification = "possible_femicide";
     is_candidate = true;
   } else if (strong || weak || attemptIdx >= 0) {

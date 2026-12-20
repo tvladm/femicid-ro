@@ -31,6 +31,12 @@ execFileSync("node", ["scripts/db-import-demo.ts"], { stdio: "inherit" });
 const db = new pg.Client({ connectionString: env("DATABASE_URL") });
 await db.connect();
 await db.query("delete from femicid.rate_limits");
+// Discovery starts empty: no sources, no candidates; quick politeness interval, AI off.
+await db.query("delete from femicid.candidate_articles");
+await db.query("delete from femicid.news_sources");
+await db.query(
+  "update femicid.ingestion_settings set min_host_interval_seconds = 1, ai_monthly_budget_usd = 0, schedule_enabled = false, max_fetches_per_run = 30",
+);
 
 const service = createClient(SUPABASE_URL, env("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
 const accounts: Record<string, { email: string; password: string; secret: string; name: string }> = {};

@@ -6,6 +6,8 @@ comes through a repository interface: either the bundled fictional dataset
 (`demo`, no backend needed) or PostgreSQL (`database`, `database-demo`). The
 editorial admin area (`/admin`, Phase 3) uses Supabase Auth and Server Actions;
 see [`docs/DATABASE.md`](docs/DATABASE.md) for schema, roles and workflow.
+Phase 4 adds article discovery and analysis feeding a human review queue
+(see "Ingestion" below and [`docs/AI_METHODOLOGY.md`](docs/AI_METHODOLOGY.md)).
 
 ## Route groups
 
@@ -117,10 +119,11 @@ Implemented in `supabase/migrations/` (schema `femicid`): `counties`, `cases`,
 `victims`, `articles`, `case_articles`, `administrators`, `dataset_settings`,
 `coverage_gaps`, `audit_logs`, `rate_limits`, plus the read-only views
 `public_cases`, `public_victims`, `public_case_articles`. Details, roles and
-row-level security: [`docs/DATABASE.md`](docs/DATABASE.md). Tables for later
-phases (`news_sources`, `candidate_articles`, `public_submissions`,
-`correction_requests`, `ingestion_runs`, `population_statistics`) are not
-created yet.
+row-level security: [`docs/DATABASE.md`](docs/DATABASE.md). Phase 4 adds
+`news_sources`, `feed_items_seen`, `candidate_articles`, `ingestion_runs`,
+`ai_usage`, `fetch_hosts` and `ingestion_settings` (none readable through the
+public views). Tables for Phase 5 (`public_submissions`,
+`correction_requests`, `population_statistics`) are not created yet.
 
 ## Data access abstraction
 
@@ -164,12 +167,43 @@ synthetic data silently. The source is required in production builds.
 - **Article URLs** are normalized (`lib/admin/urls.ts`): http(s) only, no
   credentials, IP addresses or internal host names, tracking parameters
   removed. A unique constraint prevents the same article from being attached
-  to two cases. URLs are never fetched in Phase 3.
+  to two cases. Admin URL fields are never fetched; only the ingestion
+  pipeline fetches pages, through its SSRF-safe fetcher.
 - **Admin pages** export `instant = false` (per page; it does not cascade from
   the layout) because they are dynamic by design (`connection()`).
 - **Security headers** for every route come from `next.config.ts` (CSP
   `frame-ancestors`/`form-action`/`base-uri`/`object-src`, `X-Frame-Options`,
   `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP, HSTS on https).
+
+## Ingestion (Phase 4)
+
+All modules are in `src/lib/ingestion/` and import `server-only` where they
+touch the network, the database or secrets (a unit test checks this).
+
+| Module | Role |
+| --- | --- |
+| `net.ts`, `fetcher.ts` | URL validation, DNS check against private/reserved ranges (on every redirect), size/time limits, `FemicidBot` user agent, conditional requests |
+| `robots.ts`, `host-policy.ts` | robots.txt parsing and caching (`fetch_hosts`), per-host minimum interval and `Crawl-delay` |
+| `feeds.ts`, `html.ts`, `text.ts` | RSS/Atom parsing (feeds declaring entities are rejected), page metadata (JSON-LD, Open Graph, paywall flag), readable text, Romanian folding, quote matching |
+| `extraction.ts` | `METHODOLOGY_VERSION`, the zod schema both analysers return, `sanitizeExtraction` (quotes verified against the article) |
+| `heuristic.ts` | Rule-based analyser (default) and the feed topic filter |
+| `anthropic.ts`, `costs.ts` | Optional language-model analyser, price table, worst-case budget check |
+| `analyze.ts` | Chooses the analyser: cache → budget → model, falling back to the heuristic |
+| `dedup.ts` | Duplicate scoring against cases and candidates (pure) |
+| `pipeline.ts` | `runSync`: advisory lock, discovery, claim with lease (`FOR UPDATE SKIP LOCKED`), fetch, analyse, dedup, backoff, retention cleanup, run log |
+| `review.ts`, `sources.ts`, `settings.ts` | Editor decisions, manual imports, source and settings mutations (transaction + version check + audit entry) |
+| `queries.ts`, `labels.ts` | Admin read models; Romanian labels and form prefills (pure) |
+
+Entry points: Server Actions in `src/app/admin/ingestion-actions.ts`
+(manual sync, imports, decisions) and `POST /api/sync` (scheduled; bearer
+secret, 404 without a secret or a database; runs only when the schedule is
+enabled in the settings). Approving a candidate reuses the Phase 3 mutations
+(`createCaseIn`, `addArticleIn`) inside the same transaction, so the case and
+the candidate's status change together and the normal editorial workflow
+applies from there.
+
+Full article text exists only in memory during analysis. The stored
+extraction is unverified material shown only in `/admin`.
 
 ## Geography
 
@@ -223,9 +257,14 @@ alternative (table view) and keyboard access; tooltips never gate values.
   the local Supabase stack: privileges of the application role, append-only
   audit log, URL constraint, rate limiting, demo import equals the bundled
   JSON through the database repository, public views without moderation
-  fields, the full workflow with audit entries, sources, merge, delete.
+  fields, the full workflow with audit entries, sources, merge, delete;
+  ingestion against a local fictional news site (discovery, robots, conditional
+  requests, retries, approve/associate/reject, budget and cache with a fake
+  model server, sync endpoint authentication).
 - `tests/e2e-admin` (`npm run test:e2e:admin`) — production build in
   `database-demo` mode: sign-in with TOTP, signed-out redirects, cookie scope,
   rate limiting, roles, create → review → publish → visible on the public site
-  → unpublish, duplicate URLs, merge, delete, axe-core scans of admin pages.
+  → unpublish, duplicate URLs, merge, delete, sources/import/sync/review of
+  discovered articles (with a fixture news server), axe-core scans of admin
+  pages.
   Selectors use `:visible` because hidden routes stay mounted (`<Activity>`).

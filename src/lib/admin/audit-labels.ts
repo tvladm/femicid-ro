@@ -26,6 +26,19 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "administrator.password_changed": "a schimbat parola",
   "settings.updated": "a modificat setările setului de date",
   "dataset.demo_imported": "a importat setul de date demonstrativ",
+  "candidate.imported": "a importat un articol",
+  "candidate.batch_imported": "a importat un lot de articole",
+  "candidate.approved": "a creat un caz dintr-un articol descoperit",
+  "candidate.associated": "a adăugat un articol descoperit la un caz",
+  "candidate.rejected": "a respins un articol descoperit",
+  "candidate.needs_verification": "a marcat un articol pentru verificare",
+  "candidate.saved": "a salvat un articol pentru mai târziu",
+  "candidate.pending_review": "a readus un articol la analiză",
+  "candidate.requeued": "a cerut reanalizarea unui articol",
+  "source.created": "a adăugat o sursă monitorizată",
+  "source.updated": "a modificat o sursă monitorizată",
+  "source.deleted": "a șters o sursă monitorizată",
+  "ingestion.settings_updated": "a modificat limitele de procesare",
 };
 
 export function auditActionLabel(action: string): string {

@@ -26,6 +26,7 @@ const TOC: TocItem[] = [
   { id: "de-ce", label: "De ce monitorizăm aceste cazuri?" },
   { id: "colectare", label: "Cum colectăm informațiile?" },
   { id: "metodologie", label: "Metodologia de clasificare" },
+  { id: "automatizare", label: "Căutarea automată a articolelor" },
   { id: "inteligenta-artificiala", label: "Cum folosim inteligența artificială?" },
   { id: "verificare", label: "Procesul de verificare" },
   { id: "limite", label: "Limitările datelor" },
@@ -187,16 +188,36 @@ export default async function AboutPage() {
         </p>
       </ArticleSection>
 
-      <ArticleSection id="inteligenta-artificiala" title="Cum folosim inteligența artificială?">
+      <ArticleSection id="automatizare" title="Căutarea automată a articolelor">
         <p>
-          <strong>În prezent, platforma nu folosește inteligență artificială.</strong> Nicio informație afișată nu este generată sau clasificată
-          automat.
+          Pentru a nu rata cazuri, platforma poate verifica periodic fluxurile RSS publice ale unor publicații, alese și configurate de echipa
+          editorială. Din fiecare flux sunt reținute doar articolele care par să descrie uciderea unei femei; celelalte sunt ignorate.
         </p>
         <p>
-          Pe viitor, instrumente automate ar putea ajuta la identificarea articolelor relevante, la extragerea unor informații (data, județul,
-          relația cu autorul) și la semnalarea articolelor care relatează același incident. Aceste instrumente pot greși: pot interpreta greșit
-          un text, pot confunda persoane sau pot omite nuanțe. De aceea, ele ar propune doar candidați pentru verificare; niciun caz nu ar fi
-          publicat fără decizia unei persoane care a citit sursele. Dacă vor fi introduse, această secțiune va descrie exact cum sunt folosite.
+          Programul care citește paginile se identifică drept <code>FemicidBot</code>. Respectă fișierul robots.txt al fiecărui site, face pauze
+          între cereri către același site, folosește cereri condiționate (nu descarcă din nou un flux nemodificat) și nu ocolește conținutul cu
+          acces restricționat sau abonament. Textul articolelor este folosit doar temporar, pentru analiză, și nu este stocat sau republicat;
+          se păstrează titlul, publicația, data, legătura și scurte citate care justifică informațiile extrase.
+        </p>
+        <p>
+          Articolele găsite automat ajung într-o listă internă de verificare. Niciun articol nu devine caz și nimic nu este publicat fără
+          decizia unei persoane din echipa editorială, care citește sursa originală.
+        </p>
+      </ArticleSection>
+
+      <ArticleSection id="inteligenta-artificiala" title="Cum folosim inteligența artificială?">
+        <p>
+          Fiecare articol găsit este analizat automat, pentru a propune informațiile de verificat: dacă pare să descrie un femicid, data
+          incidentului, județul, relația cu autorul și dacă același incident a mai fost înregistrat. Analiza implicită folosește reguli
+          fixe, fără inteligență artificială. Echipa editorială poate activa, opțional și în limitele unui buget lunar, analiza cu un model de
+          limbaj (în prezent, de la furnizorul Anthropic); în acest caz, textul articolului este trimis furnizorului pentru analiză.
+        </p>
+        <p>
+          Indiferent de metodă, rezultatul este doar o propunere. Instrumentele automate pot greși: pot interpreta greșit un text, pot
+          confunda persoane sau pot omite nuanțe. De aceea, fiecare informație propusă trebuie însoțită de un citat din articol (citatele care
+          nu pot fi regăsite în text sunt eliminate), informațiile care nu sunt afirmate explicit rămân necunoscute, iar un scor sau o
+          clasificare automată nu este considerată dovadă. Niciun caz nu este publicat fără verificarea și decizia unei persoane. Regulile de
+          analiză au o versiune, iar fiecare propunere păstrează versiunea și metoda folosită.
         </p>
       </ArticleSection>
 

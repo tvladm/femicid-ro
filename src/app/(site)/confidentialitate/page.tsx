@@ -13,6 +13,7 @@ const TOC: TocItem[] = [
   { id: "vizitatori", label: "Date despre vizitatori" },
   { id: "ajutor", label: "Pagina de ajutor" },
   { id: "cazuri", label: "Date despre cazuri" },
+  { id: "articole", label: "Articole analizate automat" },
   { id: "linkuri", label: "Linkuri externe" },
   { id: "echipa", label: "Echipa editorială" },
   { id: "pastrare", label: "Păstrarea datelor" },
@@ -78,6 +79,21 @@ export default function PrivacyPage() {
         </ul>
       </ArticleSection>
 
+      <ArticleSection id="articole" title="Articole analizate automat">
+        <p>
+          Echipa editorială poate configura căutarea automată a articolelor în fluxuri RSS publice (vezi{" "}
+          <Link href="/despre#automatizare" className="link-underline text-burgundy hover:text-burgundy-dark">
+            Despre proiect
+          </Link>
+          ). Pentru fiecare articol găsit se păstrează intern doar legătura, titlul, publicația, data, rezumatul publicat de site și informațiile
+          extrase, cu scurte citate ca dovezi. Textul integral nu este stocat. Aceste date nu sunt publice.
+        </p>
+        <p>
+          Dacă echipa activează analiza cu un model de limbaj, textul articolelor analizate (care este deja public) este trimis furnizorului
+          acelui serviciu (în prezent, Anthropic). Nu sunt trimise date despre vizitatori.
+        </p>
+      </ArticleSection>
+
       <ArticleSection id="linkuri" title="Linkuri externe">
         <p>
           Titlurile cazurilor trimit către articolele originale de pe alte site-uri. Linkurile se deschid într-o filă nouă și nu transmit
@@ -107,7 +123,11 @@ export default function PrivacyPage() {
             ],
             [
               "Articole evaluate și respinse",
-              "Doar legătura, titlul și motivul respingerii, cel mult 12 luni, pentru a evita reevaluarea repetată. Conținutul integral al articolelor nu este stocat.",
+              "Doar legătura, titlul și motivul respingerii, cel mult 12 luni, pentru a evita reevaluarea repetată; informațiile extrase automat sunt șterse la respingere. Conținutul integral al articolelor nu este stocat.",
+            ],
+            [
+              "Articole găsite automat",
+              "Până la decizia echipei editoriale. Articolele care nu au putut fi procesate sunt șterse după 90 de zile, iar lista adreselor deja verificate din fluxuri după 90 de zile.",
             ],
             [
               "Solicitări de corectare",

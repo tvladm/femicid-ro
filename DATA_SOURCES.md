@@ -63,10 +63,24 @@ application. **No real cases have been entered yet**: the local database holds
 the same fictional dataset (`npm run db:import-demo`), marked as a `demo`
 dataset so that it can only be served in demo mode (`database-demo`).
 
-Future automated discovery (Phase 4) will be documented here per source:
-publication, discovery method (RSS, official API, permitted crawling), terms of
-use and robots.txt compliance, and what is stored (metadata, URL, extracted
-facts — never full article text).
+### Automated discovery (Phase 4)
+
+Phase 4 adds feed monitoring and manual URL imports (methodology:
+[`docs/AI_METHODOLOGY.md`](docs/AI_METHODOLOGY.md)). **No sources are
+configured yet**: an administrator adds each feed in `/admin/surse` only after
+checking the publisher's terms of use and robots.txt, and records the result in
+the source's notes. Each enabled source will be listed here:
+
+| Publication | Discovery method | Terms / robots.txt checked | Notes |
+| --- | --- | --- | --- |
+| — | — | — | none configured |
+
+For every article the system stores the normalized URL, headline, publication,
+publication date, a content hash, short evidence quotes verified against the
+article, and the extracted facts — never the full article text. Pages are
+fetched by `FemicidBot` only when robots.txt allows it, with pauses between
+requests to the same site; paywalls are never bypassed. Tests use only
+fictional hosts (`*.fictiv.test`) served locally.
 
 ## Help page contact details
 

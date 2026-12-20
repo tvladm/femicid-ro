@@ -164,8 +164,10 @@ describe("synchronization", () => {
     expect(paywalled.fetch_status).toBe("metadata_only");
     expect(JSON.stringify(paywalled.extraction)).not.toContain("Deal Fictiv");
 
+    // Both reports of the same incident point at each other; nothing is merged.
     const duplicate = await candidateByUrl("ziar.fictiv.test");
     expect(duplicate.duplicate_matches[0]).toMatchObject({ kind: "candidate", id: main.id, level: "likely" });
+    expect((await candidateByUrl("femeie-ucisa-valea-fictiva")).duplicate_matches[0]).toMatchObject({ kind: "candidate", id: duplicate.id, level: "likely" });
 
     const { rows: runs } = await db.admin.query("select status, log from femicid.ingestion_runs where trigger = 'manual'");
     expect(runs[0].status).toBe("succeeded");
@@ -241,6 +243,16 @@ describe("review", () => {
     expect(links[0].n).toBe(2);
     const { rows: audit } = await db.admin.query("select action from femicid.audit_logs where entity_type = 'candidate' order by id");
     expect(audit.map((a) => a.action)).toEqual(expect.arrayContaining(["candidate.approved", "candidate.associated", "candidate.imported"]));
+  });
+
+  it("returns candidates to the queue when their draft case is deleted", async () => {
+    const approved = await candidateByUrl("femeie-ucisa-valea-fictiva");
+    const cases = await import("@/lib/admin/cases");
+    const c = await cases.getCase(approved.case_id);
+    await cases.deleteDraft(admin, c!.id, c!.version);
+    const after = await candidateByUrl("femeie-ucisa-valea-fictiva");
+    expect(after).toMatchObject({ status: "pending_review", case_id: null });
+    expect((await candidateByUrl("ziar.fictiv.test")).status).toBe("pending_review");
   });
 
   it("purges extracted details when rejecting", async () => {

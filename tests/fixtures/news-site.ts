@@ -144,6 +144,10 @@ export async function startNewsServer(port = 0): Promise<NewsServer> {
   const server: Server = createServer((req, res) => {
     const host = (req.headers.host ?? "").split(":")[0].toLowerCase();
     const path = (req.url ?? "/").split("?")[0];
+    if (path === "/healthz") {
+      res.writeHead(200, { "content-type": "text/plain" }).end("ok");
+      return;
+    }
     requests.push(`${host} ${path}`);
     const page = ARTICLES[host]?.[path];
     if (!page) {

@@ -1,0 +1,227 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { budgetDecision, estimateCost, priceFor, worstCaseCost } from "@/lib/ingestion/costs";
+import { findDuplicates, scorePair, type IncidentFacts } from "@/lib/ingestion/dedup";
+import { readExtraction, resolveCounty, sanitizeExtraction, type ModelExtraction } from "@/lib/ingestion/extraction";
+import { FeedParseError, parseFeed } from "@/lib/ingestion/feeds";
+import { FetchError, validateFetchUrl } from "@/lib/ingestion/fetcher";
+import { heuristicExtraction, matchesTopic } from "@/lib/ingestion/heuristic";
+import { extractArticlePage } from "@/lib/ingestion/html";
+import { caseFieldsFromExtraction } from "@/lib/ingestion/labels";
+import { isBlockedAddress } from "@/lib/ingestion/net";
+import { contentHash, retryDelayMinutes } from "@/lib/ingestion/pipeline";
+import { isAllowedByRobots, parseRobots } from "@/lib/ingestion/robots";
+import { foldRomanian, quoteKey, truncate } from "@/lib/ingestion/text";
+
+describe("network safety", () => {
+  it("blocks private, loopback, link-local, metadata and mapped addresses", () => {
+    for (const a of ["127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fe80::1", "fc00::1", "::ffff:127.0.0.1", "64:ff9b::a00:1", "2002:7f00:1::", "224.0.0.1", "not-an-ip"]) {
+      expect(isBlockedAddress(a), a).toBe(true);
+    }
+    for (const a of ["93.184.216.34", "2606:4700::1111"]) expect(isBlockedAddress(a), a).toBe(false);
+  });
+
+  it("only accepts public http(s) URLs on standard ports", () => {
+    expect(validateFetchUrl("https://stiri.fictiv.test/a").hostname).toBe("stiri.fictiv.test");
+    for (const bad of ["file:///etc/passwd", "ftp://x.ro/a", "http://user:p@x.ro/", "http://127.0.0.1/", "http://x.ro:8080/", "http://localhost/", "http://[::1]/"]) {
+      expect(() => validateFetchUrl(bad), bad).toThrow(FetchError);
+    }
+  });
+});
+
+describe("robots.txt", () => {
+  const txt = `User-agent: *\nDisallow: /privat/\nAllow: /privat/public\n\nUser-agent: FemicidBot\nDisallow: /arhiva/*.pdf$\nCrawl-delay: 20\n`;
+  it("uses the specific group when one names the bot, else the * group", () => {
+    const own = parseRobots(txt, "FemicidBot");
+    expect(own.crawlDelaySeconds).toBe(20);
+    expect(isAllowedByRobots(own, "/privat/x")).toBe(true);
+    expect(isAllowedByRobots(own, "/arhiva/doc.pdf")).toBe(false);
+    expect(isAllowedByRobots(own, "/arhiva/doc.pdf?x=1")).toBe(true);
+    const other = parseRobots(txt, "AltBot");
+    expect(isAllowedByRobots(other, "/privat/x")).toBe(false);
+    expect(isAllowedByRobots(other, "/privat/public/y")).toBe(true); // longest match wins
+    expect(isAllowedByRobots(other, "/stiri/a")).toBe(true);
+  });
+});
+
+describe("feeds", () => {
+  it("parses RSS and Atom", () => {
+    const rss = parseFeed(`<?xml version="1.0"?><rss version="2.0"><channel><title>T</title><item><title>A &amp; B</title><link>https://x.fictiv.test/a</link><pubDate>Fri, 04 Dec 2026 07:30:00 GMT</pubDate><description>&lt;p&gt;Rezumat&lt;/p&gt;</description></item></channel></rss>`);
+    expect(rss.items[0]).toEqual({ url: "https://x.fictiv.test/a", title: "A & B", publishedAt: "2026-12-04T07:30:00.000Z", summary: "Rezumat" });
+    const atom = parseFeed(`<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>C</title><link rel="alternate" href="https://x.fictiv.test/c"/><updated>2026-12-04T13:00:00Z</updated></entry></feed>`);
+    expect(atom.items[0].url).toBe("https://x.fictiv.test/c");
+  });
+  it("refuses entity declarations (XML bombs)", () => {
+    expect(() => parseFeed(`<?xml version="1.0"?><!DOCTYPE r [<!ENTITY a "aaaa">]><rss><channel><item><title>&a;</title></item></channel></rss>`)).toThrow(FeedParseError);
+  });
+});
+
+describe("article pages", () => {
+  it("extracts metadata and paragraph text, not navigation", () => {
+    const page = extractArticlePage(
+      `<html><head><title>X | Site</title><meta property="og:title" content="Titlu fictiv"><meta property="og:site_name" content="Gazeta Fictivă">
+       <script type="application/ld+json">{"@graph":[{"@type":"NewsArticle","datePublished":"2026-12-04T09:30:00+02:00","isAccessibleForFree":"False"}]}</script></head>
+       <body><nav><p>Meniu cu foarte multe legături care nu fac parte din articol deloc.</p></nav>
+       <article><p>Primul paragraf al articolului fictiv, suficient de lung pentru a fi păstrat.</p></article></body></html>`,
+      "https://x.fictiv.test/a",
+    );
+    expect(page).toMatchObject({ title: "Titlu fictiv", siteName: "Gazeta Fictivă", accessibleForFree: false });
+    expect(page.publishedAt).toContain("2026-12-04");
+    expect(page.text).toContain("Primul paragraf");
+    expect(page.text).not.toContain("Meniu");
+  });
+});
+
+describe("text helpers", () => {
+  it("folds Romanian diacritics (both comma and cedilla forms)", () => {
+    expect(foldRomanian("Ștefan ŞI Țara ţării Înaltă")).toBe("stefan si tara tarii inalta");
+    expect(quoteKey("„Femeia a fost ucisă!”")).toBe(quoteKey("femeia a fost ucisa"));
+    expect(truncate("unu doi trei patru", 10)).toBe("unu doi…");
+  });
+});
+
+const ARTICLE = {
+  title: "Știre fictivă: O femeie de 34 de ani a fost ucisă de fostul soț în comuna Valea Fictivă",
+  summary: null,
+  text: "O femeie de 34 de ani a fost ucisă de fostul soț în comuna Valea Fictivă, județul Suceava. Tragedia s-a petrecut pe 3 decembrie 2026. Femeia avea un ordin de protecție.",
+};
+
+describe("rule-based analyser", () => {
+  it("filters feed entries by topic", () => {
+    expect(matchesTopic("Femeie ucisă de concubin")).toBe(true);
+    expect(matchesTopic("Echipa a câștigat meciul")).toBe(false);
+  });
+
+  it("extracts only explicit facts, each with a quote", () => {
+    const e = sanitizeExtraction(heuristicExtraction(ARTICLE, "2026-12-04"), ARTICLE, "2026-12-20");
+    expect(e).toMatchObject({
+      classification: "possible_femicide",
+      county: "SV",
+      incident_date: "2026-12-03",
+      incident_date_precision: "day",
+      locality: "Valea Fictivă",
+      area_type: "rural",
+      perpetrator_relationship: "former_husband",
+      previous_protection_order: true,
+      previous_domestic_violence: null,
+      requires_human_review: true,
+      unsupported_fields: [],
+    });
+    expect(e.victims).toEqual([{ age: 34 }]);
+  });
+
+  it("never uses the publication date as the incident date", () => {
+    const source = { title: "Femeie ucisă de soț", summary: null, text: "Crima a avut loc pe 4 decembrie 2026, iar femeia a murit." };
+    expect(heuristicExtraction(source, "2026-12-04").incident_date).toBeNull();
+  });
+
+  it("keeps attempts and unrelated articles out of 'possible femicide'", () => {
+    const attempt = { title: "Femeie înjunghiată de partener", summary: null, text: "Victima a fost transportată de urgență la spital, în stare gravă. Dosar pentru tentativă de omor." };
+    expect(heuristicExtraction(attempt, null)).toMatchObject({ incident_type: "attempted_homicide" });
+    expect(heuristicExtraction(attempt, null).classification).not.toBe("possible_femicide");
+    const sport = { title: "Meci fictiv", summary: null, text: "Echipa a câștigat." };
+    expect(heuristicExtraction(sport, null)).toMatchObject({ classification: "not_relevant", is_candidate: false });
+  });
+});
+
+describe("validation of analyser output", () => {
+  const raw = (o: Partial<ModelExtraction>): ModelExtraction => ({
+    ...heuristicExtraction(ARTICLE, null),
+    ...o,
+  });
+
+  it("drops invented quotes, unknown counties, future dates and implausible values", () => {
+    const e = sanitizeExtraction(
+      raw({
+        county: "Atlantida",
+        incident_date: "2027-01-01",
+        incident_date_precision: "day",
+        victim_count: 500,
+        victims: [{ age: 300 }],
+        supporting_evidence: [
+          { field: "county", quote: "în județul Atlantida, potrivit surselor" },
+          { field: "victim_age", quote: "O femeie de 34 de ani a fost ucisă" },
+        ],
+      }),
+      ARTICLE,
+      "2026-12-20",
+    );
+    expect(e.county).toBeNull();
+    expect(e.incident_date).toBeNull();
+    expect(e.victim_count).toBeNull();
+    expect(e.victims[0].age).toBeNull();
+    expect(e.supporting_evidence.map((q) => q.field)).toEqual(["victim_age"]);
+    expect(e.notes.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("marks fields without verified evidence and never claims 'possible femicide' for non-candidates", () => {
+    const e = sanitizeExtraction(raw({ is_candidate: false, classification: "possible_femicide", supporting_evidence: [] }), ARTICLE, "2026-12-20");
+    expect(e.classification).toBe("requires_review");
+    expect(e.unsupported_fields).toContain("county");
+    expect(readExtraction(JSON.parse(JSON.stringify(e)))?.county).toBe("SV");
+    expect(readExtraction({ nonsense: true })).toBeNull();
+  });
+
+  it("resolves county names and codes", () => {
+    expect(resolveCounty("județul Suceava")).toBe("SV");
+    expect(resolveCounty("cj")).toBe("CJ");
+    expect(resolveCounty("Municipiul București")).toBe("B");
+    expect(resolveCounty("Bistrița-Năsăud")).toBe("BN");
+    expect(resolveCounty("Narnia")).toBeNull();
+  });
+
+  it("prefills the case form without inventing values", () => {
+    const fields = caseFieldsFromExtraction(sanitizeExtraction(heuristicExtraction(ARTICLE, null), ARTICLE, "2026-12-20"));
+    expect(fields).toMatchObject({ countyCode: "SV", victimCount: 1, victimAges: [34], previousViolenceReported: null, classificationStatus: "needs_verification", internalNotes: null });
+    expect(caseFieldsFromExtraction(null)).toMatchObject({ countyCode: null, incidentDate: null, victimAges: [null] });
+  });
+});
+
+describe("duplicates", () => {
+  const base: IncidentFacts = { title: "Femeie ucisă de fostul soț la Valea Fictivă", countyCode: "SV", incidentDate: "2026-12-03", locality: "comuna Valea Fictivă", ages: [34], relationship: "former_husband" };
+  it("scores the same incident high and different incidents low", () => {
+    expect(scorePair(base, { ...base, title: "O femeie de 34 de ani, ucisă de fostul soț" }).score).toBeGreaterThanOrEqual(0.75);
+    expect(scorePair(base, { ...base, countyCode: "CJ", incidentDate: "2025-03-01", locality: "Cluj-Napoca", ages: [70] }).score).toBeLessThan(0.45);
+  });
+  it("only suggests, best first, above the threshold", () => {
+    const matches = findDuplicates(base, [
+      { ...base, kind: "case", id: "a" },
+      { kind: "case", id: "b", title: "Accident rutier fictiv", countyCode: "TM", incidentDate: "2024-01-01", locality: null, ages: [], relationship: null },
+    ]);
+    expect(matches).toHaveLength(1);
+    expect(matches[0]).toMatchObject({ id: "a", level: "likely" });
+    expect(matches[0].reasons.length).toBeGreaterThan(0);
+  });
+});
+
+describe("costs and limits", () => {
+  it("estimates from list prices and refuses unknown models", () => {
+    const p = priceFor("claude-opus-5-5", {})!;
+    expect(estimateCost({ inputTokens: 1_000_000, outputTokens: 100_000, cacheReadTokens: 0, cacheWriteTokens: 0 }, p)).toBe(6);
+    expect(priceFor("unknown-model", {})).toBeNull();
+    expect(priceFor("unknown-model", { FEMICID_AI_PRICE_INPUT_PER_MTOK: "1", FEMICID_AI_PRICE_OUTPUT_PER_MTOK: "2" })).toMatchObject({ input: 1, output: 2 });
+  });
+  it("blocks AI calls when the budget is 0, exhausted or the per-run cap is hit", () => {
+    const worst = worstCaseCost(40_000, 12_000, priceFor("claude-opus-5-5", {})!);
+    const base = { monthlyBudgetUsd: 10, spentThisMonthUsd: 0, callsThisRun: 0, maxCallsPerRun: 20, worstCaseUsd: worst };
+    expect(budgetDecision(base).allowed).toBe(true);
+    expect(budgetDecision({ ...base, monthlyBudgetUsd: 0 }).allowed).toBe(false);
+    expect(budgetDecision({ ...base, spentThisMonthUsd: 9.9 }).allowed).toBe(false);
+    expect(budgetDecision({ ...base, callsThisRun: 20 }).allowed).toBe(false);
+  });
+  it("backs off exponentially and hashes content deterministically", () => {
+    expect([1, 2, 3, 10].map(retryDelayMinutes)).toEqual([15, 30, 60, 1440]);
+    expect(contentHash(ARTICLE)).toBe(contentHash({ ...ARTICLE }));
+    expect(contentHash(ARTICLE)).not.toBe(contentHash({ ...ARTICLE, text: "alt text" }));
+  });
+});
+
+describe("secrets stay on the server", () => {
+  it("AI and fetching modules are server-only and no client component imports them", () => {
+    for (const f of ["anthropic", "fetcher", "pipeline", "analyze", "review", "sources", "queries", "host-policy", "settings"]) {
+      expect(readFileSync(`src/lib/ingestion/${f}.ts`, "utf8"), f).toMatch(/^import "server-only";/);
+    }
+    const forms = readFileSync("src/components/admin/ingestion/forms.tsx", "utf8");
+    expect(forms).not.toMatch(/ANTHROPIC|@\/lib\/ingestion\/(anthropic|pipeline|fetcher)/);
+  });
+});

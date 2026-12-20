@@ -2,7 +2,8 @@
 
 Phase 3 adds a PostgreSQL database (Supabase), administrator authentication
 (Supabase Auth with mandatory authenticator-app MFA) and the editorial admin
-area at `/admin`. The public site still works without any of it
+area at `/admin`. Phase 4 adds the tables for article discovery and the review
+queue (below). The public site still works without any of it
 (`FEMICID_DATA_SOURCE=demo`).
 
 ## Overview
@@ -18,6 +19,7 @@ area at `/admin`. The public site still works without any of it
 | Sessions, MFA, roles | `src/lib/auth/*`, `src/proxy.ts` |
 | Administrator accounts (CLI) | `scripts/admin.ts` |
 | Import the fictional dataset into a database | `scripts/db-import-demo.ts` |
+| Article discovery and review queue (Phase 4) | `src/lib/ingestion/*`, `src/app/api/sync/route.ts` |
 
 ### Data model (schema `femicid`)
 
@@ -43,6 +45,31 @@ area at `/admin`. The public site still works without any of it
 - `public_cases`, `public_victims`, `public_case_articles`: the only
   objects the public site reads. They are `security_barrier` views limited to
   published cases, without moderation fields.
+
+#### Phase 4 tables (migration `20261221120000_ingestion.sql`)
+
+None of these is readable through the public views.
+
+- `news_sources`: monitored feeds (URL, poll interval, items per run, enabled
+  flag, notes, last fetch state, ETag / Last-Modified).
+- `feed_items_seen`: normalized links already looked at; pruned after 90 days.
+- `candidate_articles`: the review queue. Unique normalized URL; status
+  (`queued`, `pending_review`, `likely_irrelevant`, `needs_verification`, `saved`, `approved`,
+  `associated`, `rejected`, `failed`); article metadata, content hash, the
+  validated extraction (jsonb), duplicate suggestions, analysis method and
+  methodology version, retry state (attempts, next attempt, lease). Approved
+  and associated rows must reference a case (check constraint). A trigger on
+  `cases` (`cases_release_candidates`) returns linked candidates to
+  `pending_review` when a case is deleted. Rejection clears the extraction;
+  rejected rows are deleted after 12 months and failed rows after 90 days.
+  **No article text is stored.**
+- `ingestion_runs`: one row per synchronization (trigger, counts, short log).
+- `ai_usage`: append-only cost records (tokens, estimated cost, model, outcome);
+  the application role has only `SELECT` and `INSERT`.
+- `fetch_hosts`: per-host robots.txt cache and last request time (politeness).
+- `ingestion_settings`: one row: schedule on/off, monthly AI budget (default 0,
+  meaning no AI calls), AI calls per run, fetches per run, minimum interval per
+  host.
 
 ### Roles and least privilege
 
@@ -165,6 +192,10 @@ deployment. Hosted Supabase's free plan is sufficient. Do not buy add-ons.
 6. **Website environment**: `FEMICID_DATA_SOURCE=database`, `DATABASE_URL`,
    `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`. Never set
    `SUPABASE_SECRET_KEY` there. The database must be reachable at build time.
+   Optional (Phase 4): `FEMICID_SYNC_SECRET` plus an external scheduler that
+   calls `POST /api/sync`; `FEMICID_AI_PROVIDER` / `ANTHROPIC_API_KEY` only if
+   the owner approves a language model and a budget (see `.env.example`).
+   Never set `FEMICID_TEST_FETCH_HOSTS` there.
 7. Review backups, log retention and the privacy policy (pre-release blockers
    in TASKS.md).
 

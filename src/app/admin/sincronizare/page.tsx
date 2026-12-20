@@ -1,0 +1,133 @@
+import type { Metadata } from "next";
+import { IngestionSettingsForm, RunSyncButton } from "@/components/admin/ingestion/forms";
+import { AdminPage, Alert, PageHeading, Section } from "@/components/admin/ui";
+import { requireAdmin } from "@/lib/auth/session";
+import { formatRomanianDateTime } from "@/lib/formatting/dates";
+import { getAiProvider, getAnthropicConfig } from "@/lib/ingestion/anthropic";
+import { priceFor } from "@/lib/ingestion/costs";
+import { RUN_STATUS_LABELS, RUN_TRIGGER_LABELS } from "@/lib/ingestion/labels";
+import { ingestionOverview, listRuns } from "@/lib/ingestion/queries";
+
+// Session-dependent page: always rendered per request.
+export const instant = false;
+
+export const metadata: Metadata = { title: "Sincronizare" };
+
+const usd = (value: number) =>
+  new Intl.NumberFormat("ro-RO", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(value);
+
+export default async function SyncPage() {
+  const admin = await requireAdmin();
+  const [overview, runs] = await Promise.all([ingestionOverview(), listRuns(20)]);
+  const { settings, spend } = overview;
+  const provider = getAiProvider();
+  const config = getAnthropicConfig();
+  const priced = priceFor(config.model) !== null;
+  const scheduleReady = (process.env.FEMICID_SYNC_SECRET?.trim().length ?? 0) >= 32;
+
+  const aiStatus =
+    provider !== "anthropic"
+      ? "Dezactivată: nu este configurat un furnizor AI pe server. Articolele sunt analizate doar cu reguli automate, fără costuri."
+      : settings.aiMonthlyBudgetUsd <= 0
+        ? `Furnizor configurat (${config.model}), dar bugetul lunar este 0, deci analiza AI este oprită.`
+        : !priced
+          ? `Furnizor configurat (${config.model}), dar prețul modelului nu este cunoscut, deci analiza AI nu poate respecta bugetul și este omisă.`
+          : `Activă: ${config.model}, efort ${config.effort}. Buget lunar ${usd(settings.aiMonthlyBudgetUsd)}, cel mult ${settings.aiMaxCallsPerRun} apeluri pe rulare.`;
+
+  return (
+    <AdminPage narrow>
+      <PageHeading
+        title="Sincronizare"
+        lead={
+          overview.lastSuccessfulRunAt
+            ? `Ultima sincronizare reușită: ${formatRomanianDateTime(overview.lastSuccessfulRunAt)}.`
+            : "Nicio sincronizare reușită până acum."
+        }
+      />
+
+      <Section title="Stare">
+        <dl className="divide-y divide-line border-y border-line text-[0.9375rem]">
+          <div className="grid gap-1 py-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+            <dt className="text-muted">Analiză AI</dt>
+            <dd className="text-ink">{aiStatus}</dd>
+          </div>
+          <div className="grid gap-1 py-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+            <dt className="text-muted">Cost AI estimat luna aceasta</dt>
+            <dd className="tabular text-ink">
+              {usd(spend.usd)} ({spend.calls} {spend.calls === 1 ? "apel" : "apeluri"})
+            </dd>
+          </div>
+          <div className="grid gap-1 py-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+            <dt className="text-muted">Sincronizare programată</dt>
+            <dd className="text-ink">
+              {settings.scheduleEnabled ? "Activă" : "Oprită"} ·{" "}
+              {scheduleReady
+                ? "punctul de acces /api/sync este configurat"
+                : "punctul de acces /api/sync nu este configurat (lipsește FEMICID_SYNC_SECRET)"}
+            </dd>
+          </div>
+        </dl>
+      </Section>
+
+      <Section title="Sincronizare manuală" description="Verifică sursele care au ajuns la termen și analizează articolele din coadă, în limitele de mai jos.">
+        <RunSyncButton />
+      </Section>
+
+      {admin.role === "admin" ? (
+        <Section title="Limite de procesare">
+          <IngestionSettingsForm
+            aiConfigured={provider === "anthropic"}
+            initial={{
+              scheduleEnabled: settings.scheduleEnabled,
+              aiMonthlyBudgetUsd: settings.aiMonthlyBudgetUsd,
+              aiMaxCallsPerRun: settings.aiMaxCallsPerRun,
+              maxFetchesPerRun: settings.maxFetchesPerRun,
+              minHostIntervalSeconds: settings.minHostIntervalSeconds,
+            }}
+          />
+        </Section>
+      ) : (
+        <Section title="Limite de procesare">
+          <Alert>Doar administratorii pot schimba limitele și bugetul.</Alert>
+        </Section>
+      )}
+
+      <Section title="Rulări recente">
+        {runs.length === 0 ? (
+          <p className="text-[0.9375rem] text-muted">Nicio rulare.</p>
+        ) : (
+          <ul className="divide-y divide-line border-y border-line">
+            {runs.map((r) => (
+              <li key={r.id} className="py-3 text-[0.9375rem]">
+                <details>
+                  <summary className="cursor-pointer">
+                    <span className="text-ink">{formatRomanianDateTime(r.startedAt)}</span>{" "}
+                    <span className="text-ink-2">
+                      · {RUN_TRIGGER_LABELS[r.trigger]}
+                      {r.triggeredByName ? ` (${r.triggeredByName})` : ""} · {RUN_STATUS_LABELS[r.status]}
+                    </span>
+                    <span className="block text-[0.8125rem] text-muted">
+                      Surse: {r.sourcesChecked} · articole noi: {r.candidatesCreated} · analizate: {r.candidatesAnalyzed} · apeluri AI: {r.aiCalls} (
+                      {usd(r.estimatedCostUsd)}) · erori: {r.failures}
+                    </span>
+                  </summary>
+                  {r.log.length > 0 ? (
+                    <ul className="mt-2 space-y-1 text-[0.8125rem]">
+                      {r.log.map((l, i) => (
+                        <li key={i} className={l.level === "info" ? "text-ink-2" : "text-burgundy"}>
+                          {l.message}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 text-[0.8125rem] text-muted">Fără mesaje.</p>
+                  )}
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </AdminPage>
+  );
+}

@@ -11,6 +11,7 @@ import { WORKFLOW_STATUSES } from "@/lib/admin/validation";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatNumber } from "@/lib/formatting/plural";
 import { formatRomanianDateTime } from "@/lib/formatting/dates";
+import { candidateCounts, ingestionOverview } from "@/lib/ingestion/queries";
 
 // Session-dependent page: always rendered per request.
 export const instant = false;
@@ -19,13 +20,23 @@ export const metadata: Metadata = { title: "Panou" };
 
 export default async function AdminOverview() {
   const admin = await requireAdmin();
-  const [counts, inReview, published, audit, settings] = await Promise.all([
+  const [counts, inReview, published, audit, settings, candidates, ingestion] = await Promise.all([
     statusCounts(),
     listCases({ status: "in_review", county: null, q: null, page: 1 }),
     listCases({ status: "published", county: null, q: null, page: 1 }),
     listAudit({ pageSize: 12 }),
     getDatasetSettings(),
+    candidateCounts(),
+    ingestionOverview(),
   ]);
+  const usd = new Intl.NumberFormat("ro-RO", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const discovery = [
+    { label: "De analizat", value: candidates.pending_review + candidates.needs_verification, href: "/admin/candidati" },
+    { label: "Posibile duplicate", value: candidates.duplicates, href: "/admin/candidati?statut=duplicates" },
+    { label: "În coadă", value: candidates.queued, href: "/admin/candidati?statut=queued" },
+    { label: "Eșuate", value: candidates.failed, href: "/admin/candidati?statut=failed" },
+    { label: "Respinse", value: candidates.rejected, href: "/admin/candidati?statut=rejected" },
+  ];
 
   return (
     <AdminPage>
@@ -66,6 +77,34 @@ export default async function AdminOverview() {
               <dd className="mt-0.5">
                 <Link href={`/admin/cazuri?statut=${s}`} className="tabular font-serif text-[1.75rem] text-ink hover:text-burgundy">
                   {formatNumber(counts[s])}
+                </Link>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
+
+      <Section
+        title="Articole descoperite"
+        description={
+          <>
+            {ingestion.lastSuccessfulRunAt
+              ? `Ultima sincronizare reușită: ${formatRomanianDateTime(ingestion.lastSuccessfulRunAt)}.`
+              : "Nicio sincronizare reușită până acum."}{" "}
+            Cost AI estimat luna aceasta: {usd.format(ingestion.spend.usd)}.{" "}
+            <Link href="/admin/sincronizare" className="underline underline-offset-4">
+              Sincronizare
+            </Link>
+          </>
+        }
+      >
+        <dl className="grid grid-cols-2 border-y border-line sm:grid-cols-5">
+          {discovery.map((d) => (
+            <div key={d.label} className="border-line px-1 py-3 sm:border-r sm:px-4 sm:first:pl-0 sm:last:border-r-0">
+              <dt className="text-[0.8125rem] text-muted">{d.label}</dt>
+              <dd className="mt-0.5">
+                <Link href={d.href} className="tabular font-serif text-[1.75rem] text-ink hover:text-burgundy">
+                  {formatNumber(d.value)}
                 </Link>
               </dd>
             </div>

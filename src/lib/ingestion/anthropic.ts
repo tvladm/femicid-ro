@@ -32,11 +32,11 @@ export const DEFAULT_AI_MODEL = "claude-opus-5-5";
 export const MAX_OUTPUT_TOKENS = 12_000;
 
 /** The configured AI provider (server environment only). */
-export function getAiProvider(env: NodeJS.ProcessEnv = process.env): "heuristic" | "anthropic" {
+export function getAiProvider(env: Record<string, string | undefined> = process.env): "heuristic" | "anthropic" {
   return env.FEMICID_AI_PROVIDER?.trim() === "anthropic" && Boolean(env.ANTHROPIC_API_KEY?.trim()) ? "anthropic" : "heuristic";
 }
 
-export function getAnthropicConfig(env: NodeJS.ProcessEnv = process.env): AnthropicConfig {
+export function getAnthropicConfig(env: Record<string, string | undefined> = process.env): AnthropicConfig {
   const effort = env.FEMICID_AI_EFFORT?.trim() as AiEffort | undefined;
   return {
     model: env.FEMICID_AI_MODEL?.trim() || DEFAULT_AI_MODEL,

@@ -40,7 +40,7 @@ export interface TokenUsage {
   cacheWriteTokens: number;
 }
 
-function envNumber(name: string, env: NodeJS.ProcessEnv): number | null {
+function envNumber(name: string, env: Record<string, string | undefined>): number | null {
   const raw = env[name]?.trim();
   if (!raw) return null;
   const value = Number(raw);
@@ -48,7 +48,7 @@ function envNumber(name: string, env: NodeJS.ProcessEnv): number | null {
 }
 
 /** Price for a model, or null when it is unknown (and not overridden). */
-export function priceFor(model: string, env: NodeJS.ProcessEnv = process.env): ModelPrice | null {
+export function priceFor(model: string, env: Record<string, string | undefined> = process.env): ModelPrice | null {
   const input = envNumber("FEMICID_AI_PRICE_INPUT_PER_MTOK", env);
   const output = envNumber("FEMICID_AI_PRICE_OUTPUT_PER_MTOK", env);
   if (input !== null && output !== null) return price(input, output);

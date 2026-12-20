@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3200);
+const NEWS_PORT = Number(process.env.FIXTURE_NEWS_PORT ?? 4510);
 
 /**
  * Admin end-to-end tests: a production build in `database-demo` mode against
@@ -25,10 +26,22 @@ export default defineConfig({
     { name: "setup", testMatch: /auth\.setup\.ts/ },
     { name: "admin", testIgnore: /auth\.setup\.ts/, dependencies: ["setup"] },
   ],
-  webServer: {
-    command: `npx next start -p ${PORT}`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: false,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      // Fictional news site (tests/fixtures/news-site.ts) for discovery tests.
+      command: "node tests/fixtures/serve-news.ts",
+      url: `http://127.0.0.1:${NEWS_PORT}/healthz`,
+      env: { FIXTURE_NEWS_PORT: String(NEWS_PORT) },
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+    {
+      command: `npx next start -p ${PORT}`,
+      url: `http://localhost:${PORT}`,
+      // Fictional *.fictiv.test hosts resolve to the local fixture site (test-only; ignored for real data).
+      env: { FEMICID_TEST_FETCH_HOSTS: `stiri.fictiv.test=127.0.0.1:${NEWS_PORT},ziar.fictiv.test=127.0.0.1:${NEWS_PORT}` },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  ],
 });

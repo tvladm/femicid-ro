@@ -110,6 +110,22 @@ create index candidate_articles_status_idx on femicid.candidate_articles (status
 create index candidate_articles_queue_idx on femicid.candidate_articles (next_attempt_at) where status = 'queued';
 create index candidate_articles_case_idx on femicid.candidate_articles (case_id) where case_id is not null;
 
+-- When a case is deleted (only never-published drafts can be), the articles
+-- approved into it or associated with it return to the review queue.
+create function femicid.release_candidates_of_deleted_case() returns trigger
+language plpgsql
+set search_path = femicid, pg_temp
+as $$
+begin
+  update femicid.candidate_articles
+     set status = 'pending_review', case_id = null, reviewed_by = null, reviewed_at = null
+   where case_id = old.id;
+  return old;
+end
+$$;
+create trigger cases_release_candidates before delete on femicid.cases
+  for each row execute function femicid.release_candidates_of_deleted_case();
+
 -- ---------------------------------------------------------------------------
 -- Synchronization runs, AI usage, per-host politeness
 -- ---------------------------------------------------------------------------

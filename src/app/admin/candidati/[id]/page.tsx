@@ -1,0 +1,270 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CaseForm } from "@/components/admin/CaseForm";
+import { FlashMessage } from "@/components/admin/FlashMessage";
+import { CandidateStatusBadge, DuplicateBadge } from "@/components/admin/ingestion/CandidateTable";
+import { AssociateForm, CandidateDecisions } from "@/components/admin/ingestion/forms";
+import { AdminPage, Alert, Section, TextLink } from "@/components/admin/ui";
+import { requireAdmin } from "@/lib/auth/session";
+import { getRelationship } from "@/lib/classification/categories";
+import { isDemoMode } from "@/lib/config/site";
+import { formatPartialDate, formatRomanianDate, formatRomanianDateTime } from "@/lib/formatting/dates";
+import { COUNTIES } from "@/lib/geography/counties";
+import { EVIDENCE_FIELDS, type EvidenceField, type Extraction } from "@/lib/ingestion/extraction";
+import {
+  AI_CLASSIFICATION_LABELS,
+  articleFieldsFromCandidate,
+  caseFieldsFromExtraction,
+  EVIDENCE_FIELD_LABELS,
+  FETCH_STATUS_LABELS,
+  INCIDENT_TYPE_LABELS,
+  ORIGIN_LABELS,
+  REPORT_TYPE_LABELS,
+} from "@/lib/ingestion/labels";
+import { getCandidate } from "@/lib/ingestion/queries";
+import { REVIEWABLE } from "@/lib/ingestion/review";
+
+// Session-dependent page: always rendered per request.
+export const instant = false;
+
+export const metadata: Metadata = { title: "Articol descoperit" };
+
+const MESSAGES: Record<string, string> = {
+  importat: "Articolul a fost importat și analizat. Verificați analiza și luați o decizie.",
+  "in-coada": "Articolul a fost adăugat în coadă și va fi analizat la următoarea sincronizare (o altă sincronizare era în desfășurare).",
+  existent: "Acest articol era deja în listă.",
+};
+
+const COUNTY_NAME = new Map(COUNTIES.map((c) => [c.code as string, c.name]));
+const tri = (v: boolean | null) => (v === null ? "necunoscut" : v ? "da" : "nu, conform articolului");
+
+function fieldValue(e: Extraction, field: EvidenceField): string {
+  switch (field) {
+    case "classification":
+      return AI_CLASSIFICATION_LABELS[e.classification];
+    case "incident_type":
+      return INCIDENT_TYPE_LABELS[e.incident_type];
+    case "report_type":
+      return REPORT_TYPE_LABELS[e.report_type] + (e.multiple_incidents ? " · mai multe incidente" : "");
+    case "incident_date":
+      return e.incident_date && e.incident_date_precision ? formatPartialDate({ value: e.incident_date, precision: e.incident_date_precision }) : "necunoscută";
+    case "county":
+      return e.county ? (COUNTY_NAME.get(e.county) ?? e.county) : "necunoscut";
+    case "locality":
+      return e.locality ?? "necunoscută";
+    case "area_type":
+      return e.area_type === "urban" ? "urban" : e.area_type === "rural" ? "rural" : "necunoscut";
+    case "victim_count":
+      return e.victim_count === null ? "necunoscut" : String(e.victim_count);
+    case "victim_age": {
+      const ages = e.victims.map((v) => v.age);
+      return ages.some((a) => a !== null) ? ages.map((a) => (a === null ? "?" : `${a} ani`)).join(", ") : "necunoscută";
+    }
+    case "perpetrator_relationship":
+      return e.perpetrator_relationship ? getRelationship(e.perpetrator_relationship).label : "necunoscută";
+    case "previous_domestic_violence":
+      return tri(e.previous_domestic_violence);
+    case "previous_protection_order":
+      return tri(e.previous_protection_order);
+    case "previous_threats":
+      return tri(e.previous_threats);
+  }
+}
+
+export default async function CandidatePage({ params, searchParams }: PageProps<"/admin/candidati/[id]">) {
+  await requireAdmin();
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const c = await getCandidate(id);
+  if (!c) notFound();
+  const e = c.extraction;
+  const reviewable = (REVIEWABLE as readonly string[]).includes(c.status);
+  const message = typeof sp.mesaj === "string" ? MESSAGES[sp.mesaj] : undefined;
+  const ref = { id: c.id, version: c.version };
+  const article = articleFieldsFromCandidate(c);
+  const suggestedCase = c.duplicates.find((d) => d.kind === "case")?.id ?? null;
+
+  return (
+    <AdminPage narrow>
+      <TextLink href="/admin/candidati">← Articole descoperite</TextLink>
+      <header className="mt-3 border-b border-line pb-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <CandidateStatusBadge status={c.status} />
+          {c.duplicateLevel && <DuplicateBadge level={c.duplicateLevel} />}
+          <span className="text-[0.8125rem] text-muted">{ORIGIN_LABELS[c.origin]}</span>
+        </div>
+        <h1 className="mt-2 font-serif text-[1.75rem] leading-[1.2] font-normal tracking-[-0.01em] text-ink">{c.title}</h1>
+        <p className="mt-2 text-[0.9375rem] text-ink-2">
+          {c.publicationName ?? "Publicație necunoscută"}
+          {c.publishedOn && <> · publicat {formatRomanianDate(c.publishedOn)}</>}
+          {c.sourceName && c.sourceName !== c.publicationName && <> · din fluxul {c.sourceName}</>}
+        </p>
+        <p className="mt-1 text-[0.875rem] break-all">
+          <a href={c.url} target="_blank" rel="noopener noreferrer nofollow" className="text-burgundy underline-offset-4 hover:underline">
+            {c.url}
+          </a>
+        </p>
+        <p className="mt-1 text-[0.8125rem] text-muted">Descoperit {formatRomanianDateTime(c.discoveredAt)}</p>
+      </header>
+
+      <div className="mt-5 grid gap-4">
+        {message && <FlashMessage message={message} />}
+        {c.status === "queued" && (
+          <Alert>
+            Articolul așteaptă să fie descărcat și analizat
+            {c.nextAttemptAt ? ` (următoarea încercare: ${formatRomanianDateTime(c.nextAttemptAt)})` : ""}.
+            {c.lastError && ` Ultima eroare: ${c.lastError}`}
+          </Alert>
+        )}
+        {c.status === "failed" && <Alert tone="error">Procesarea a eșuat după {c.attempts} încercări. {c.lastError}</Alert>}
+        {c.status === "approved" && c.caseId && (
+          <Alert tone="success">
+            Din acest articol a fost creat un caz (ciornă).{" "}
+            <Link href={`/admin/cazuri/${c.caseId}`} className="font-medium underline">
+              Deschide cazul
+            </Link>
+          </Alert>
+        )}
+        {c.status === "associated" && c.caseId && (
+          <Alert tone="success">
+            Articolul a fost adăugat ca sursă la un caz existent.{" "}
+            <Link href={`/admin/cazuri/${c.caseId}`} className="font-medium underline">
+              Deschide cazul
+            </Link>
+          </Alert>
+        )}
+        {c.status === "rejected" && <Alert>Respins: {c.rejectionReason}</Alert>}
+        {c.reviewedAt && (
+          <p className="text-[0.8125rem] text-muted">
+            Ultima decizie: {c.reviewerName ?? "administrator"}, {formatRomanianDateTime(c.reviewedAt)}.
+          </p>
+        )}
+      </div>
+
+      {c.summary && (
+        <Section title="Rezumatul publicației">
+          <p className="text-[0.9375rem] leading-relaxed text-ink-2">{c.summary}</p>
+        </Section>
+      )}
+
+      {e && (
+        <Section
+          title="Analiză automată"
+          description={
+            <>
+              {c.extractionMethod === "anthropic" ? `Model AI (${c.aiModel ?? "necunoscut"})` : "Reguli automate (fără AI)"} · metodologia{" "}
+              {c.methodologyVersion} · {c.analyzedAt && formatRomanianDateTime(c.analyzedAt)}
+              {c.fetchStatus && <span className="block">{FETCH_STATUS_LABELS[c.fetchStatus] ?? c.fetchStatus}</span>}
+            </>
+          }
+        >
+          <Alert>
+            Rezultat automat, neverificat. Poate conține erori: verificați fiecare informație în articolul original. Clasificarea automată nu este o
+            dovadă.
+          </Alert>
+          <p className="mt-4 text-[0.9375rem] leading-relaxed text-ink">{e.classification_reason}</p>
+          {c.analysisNotes && <p className="mt-2 text-[0.875rem] text-muted">{c.analysisNotes}</p>}
+
+          <dl className="mt-5 divide-y divide-line border-y border-line">
+            {EVIDENCE_FIELDS.map((field) => {
+              const quotes = e.supporting_evidence.filter((q) => q.field === field);
+              const unsupported = e.unsupported_fields.includes(field);
+              return (
+                <div key={field} className="grid gap-1 py-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+                  <dt className="text-[0.875rem] text-muted">{EVIDENCE_FIELD_LABELS[field]}</dt>
+                  <dd className="min-w-0 text-[0.9375rem] text-ink">
+                    {fieldValue(e, field)}
+                    {unsupported && <span className="ml-2 text-[0.8125rem] text-burgundy">fără citat verificat</span>}
+                    {quotes.map((q, i) => (
+                      <blockquote key={i} className="mt-1.5 border-l-2 border-line-strong pl-3 text-[0.875rem] leading-relaxed text-ink-2">
+                        „{q.quote}”
+                      </blockquote>
+                    ))}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+
+          {e.contradictions.length > 0 && (
+            <div className="mt-5">
+              <h3 className="text-[0.9375rem] font-medium text-ink">Contradicții semnalate</h3>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-[0.9375rem] text-ink-2">
+                {e.contradictions.map((x, i) => (
+                  <li key={i}>{x}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {e.notes.length > 0 && (
+            <div className="mt-5">
+              <h3 className="text-[0.9375rem] font-medium text-ink">Note de validare</h3>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-[0.875rem] text-muted">
+                {e.notes.map((x, i) => (
+                  <li key={i}>{x}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Section>
+      )}
+
+      {c.duplicates.length > 0 && (
+        <Section title="Posibile duplicate" description="Sugestii calculate automat. Nimic nu este unit automat: decideți dacă articolul descrie același incident.">
+          <ul className="divide-y divide-line border-y border-line">
+            {c.duplicates.map((d) => (
+              <li key={`${d.kind}-${d.id}`} className="py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <DuplicateBadge level={d.level} />
+                  <span className="text-[0.8125rem] text-muted">
+                    {d.kind === "case" ? "Caz" : "Alt articol descoperit"} · scor {d.score.toFixed(2).replace(".", ",")}
+                  </span>
+                </div>
+                <Link href={d.kind === "case" ? `/admin/cazuri/${d.id}` : `/admin/candidati/${d.id}`} className="mt-1 block text-[0.9375rem] text-ink underline-offset-4 hover:underline">
+                  {d.title || "(fără titlu)"}
+                </Link>
+                {d.kind === "case" && (
+                  <span className="text-[0.8125rem] text-muted">
+                    Identificator <code>{d.id}</code>
+                  </span>
+                )}
+                <p className="mt-1 text-[0.8125rem] text-ink-2">{d.reasons.join(" ")}</p>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {reviewable && (
+        <>
+          <Section title="Decizie" id="decizie">
+            <CandidateDecisions candidate={ref} status={c.status} reviewNote={c.reviewNote} />
+          </Section>
+          <Section
+            title="Adaugă la un caz existent"
+            id="asociaza"
+            description="Dacă articolul relatează un incident deja înregistrat, adăugați-l ca sursă suplimentară a acelui caz."
+          >
+            <AssociateForm
+              candidate={ref}
+              suggestedCaseId={suggestedCase}
+              article={{ url: c.url, title: c.title, publicationName: article.publicationName ?? "", publishedOn: article.publishedOn ?? "" }}
+            />
+          </Section>
+          <Section
+            title="Creează un caz nou (ciornă)"
+            id="aproba"
+            description="Câmpurile sunt precompletate din analiza automată. Corectați-le după articolul original; ce nu este afirmat explicit rămâne necunoscut."
+          >
+            <CaseForm mode="create" allowDemoUrls={isDemoMode()} candidate={ref} initial={caseFieldsFromExtraction(e)} initialArticle={article} />
+          </Section>
+        </>
+      )}
+      {c.status === "failed" && (
+        <Section title="Decizie">
+          <CandidateDecisions candidate={ref} status={c.status} reviewNote={c.reviewNote} />
+        </Section>
+      )}
+    </AdminPage>
+  );
+}

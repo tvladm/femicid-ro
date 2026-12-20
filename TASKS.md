@@ -186,10 +186,64 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 - [~] Next.js dev mode logs a "params outside Suspense" warning for `/demonstrativ/articol/[id]`
       (production build unaffected).
 
-## Phase 4 — AI and automation (not started)
-- [ ] Source configuration, discovery (RSS/APIs), permitted extraction
-- [ ] Configurable LLM classification with strict schema validation, cost limits
-- [ ] Duplicate detection, human review queue, manual URL import (SSRF-safe), scheduling
+## Phase 4 — Discovery, analysis and review queue (implemented — awaiting the owner's review)
+
+### Done
+- [x] Migration `20261221120000_ingestion.sql`: `news_sources`, `feed_items_seen`,
+      `candidate_articles`, `ingestion_runs`, `ai_usage` (append-only), `fetch_hosts`,
+      `ingestion_settings`; RLS + `femicid_app` policies on every table; candidates are never
+      exposed through the public views; deleting a case returns its candidates to the queue
+- [x] Source configuration (admin role): RSS/Atom feeds, poll interval, items per run, enable/disable,
+      and a notes field for recording the terms-of-use and robots.txt check
+- [x] Safe fetcher (`FemicidBot`): public addresses only (checked again on every redirect), size and
+      time limits, robots.txt respected and cached, per-host minimum interval and `Crawl-delay`,
+      conditional requests, exponential backoff, no paywall bypass
+- [x] Discovery: topic filter on feed entries, normalized URLs, exact URL duplicates never imported,
+      feed history pruned after 90 days
+- [x] Extraction: metadata and readable text derived in memory; **full article text never stored**
+      (only metadata, a content hash, verified evidence quotes and extracted facts)
+- [x] Analysis: rule-based analyser by default (no cost, no key); optional language model
+      (Anthropic) only with a server-side key AND a monthly budget > 0 set by an administrator;
+      strict JSON schema, untrusted-content prompt, quotes verified against the article,
+      unknown = null; cache by content hash + methodology version; worst-case cost check before
+      each call; usage and cost recorded; methodology versioned (`docs/AI_METHODOLOGY.md`)
+- [x] Duplicate detection against cases and other candidates (scored, with reasons, linked both
+      ways); never merged automatically
+- [x] Review queue `/admin/candidati`: tabs, search, analysis with evidence and contradictions,
+      create a draft case (prefilled, `needs_verification`), add as a source of an existing case,
+      needs verification / save / reject with reason (extracted data deleted) / requeue; version
+      checks and audit entries for every decision
+- [x] Manual URL import (one, or a batch of up to 100 queued for the next run) at `/admin/import`
+- [x] Synchronization: manual from `/admin/sincronizare` (run history with logs, AI spend,
+      settings), scheduled through `POST /api/sync` with a bearer secret (`npm run sync`);
+      one run at a time (advisory lock), run time limit, per-run fetch and AI call limits
+- [x] Historical imports: batch URL import of older articles; requeue (re-analysis) of failed or
+      unreviewed articles
+- [x] /despre (automation and AI sections) and /confidentialitate (analysed articles, retention)
+      updated
+- [x] Tests: see "Test results" in the Phase 4 report (unit, database integration with a local
+      fixture news site and a fake model server, admin e2e incl. axe-core scans of the new pages)
+
+### Blockers / must do before enabling real sources
+- [ ] Owner review and approval of Phase 4.
+- [ ] No feeds are preconfigured. For each real source: check the publisher's terms of use and
+      robots.txt, prefer official RSS feeds, record the result in the source's notes.
+- [ ] Scheduled synchronization needs an external scheduler calling `/api/sync` (for example a
+      hosting cron job); none is configured or committed. Decide the interval with the owner.
+- [ ] If a language model is enabled: the owner decides the provider account, the monthly budget,
+      and confirms the provider's data-processing terms; the privacy page already says that
+      article text is then sent to the provider.
+- [ ] Legal review of storing short evidence quotes from news articles (kept minimal on purpose).
+
+### Known issues / limitations
+- [~] The rule-based analyser recognises common Romanian phrasings only; it is a triage aid and
+      misses unusual wording. Every candidate needs a human decision anyway.
+- [~] Text extraction is generic (JSON-LD `articleBody` or the main content element); some sites
+      may need specific handling, which is out of scope until real sources are chosen.
+- [~] A run processes a bounded number of articles (fetch limit, time limit); large backlogs are
+      worked through over several runs.
+- [~] Serverless platforms may stop a run at their own time limit; `FEMICID_SYNC_MAX_SECONDS`
+      should be set below it. Leases make interrupted items retry automatically.
 
 ## Phase 5 — Production readiness (not started)
 - [ ] Public submissions and correction requests (moderated, rate-limited)

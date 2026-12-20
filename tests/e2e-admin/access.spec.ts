@@ -89,7 +89,9 @@ test.describe("roles", () => {
     await expect(nav.getByRole("link", { name: "Cazuri" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Setări" })).toHaveCount(0);
     await expect(nav.getByRole("link", { name: "Administratori" })).toHaveCount(0);
-    for (const path of ["/admin/setari", "/admin/administratori"]) {
+    await expect(nav.getByRole("link", { name: "Articole" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Surse" })).toHaveCount(0);
+    for (const path of ["/admin/setari", "/admin/administratori", "/admin/surse", "/admin/surse/noua"]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/admin\/acces-refuzat$/);
     }
