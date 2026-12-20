@@ -313,7 +313,7 @@ work should be Approve/Reject only. Operations, services and costs: `docs/AUTOMA
 
 ## Deployment preparation (plan approved 20 December 2026; nothing deployed)
 
-Plan: `docs/DEPLOYMENT.md` (Vercel Hobby + Supabase Free in Frankfurt, GitHub Actions schedule and
+Plan: `docs/DEPLOYMENT.md` (Vercel Hobby + Supabase Free in Ireland, GitHub Actions schedule and
 encrypted backups, private stage first).
 
 ### Done
@@ -323,13 +323,15 @@ encrypted backups, private stage first).
 - [x] Encrypted nightly backup (`.github/workflows/backup.yml`, `scripts/backup/backup.sh`, age
       public key, 30-day artifacts) and `restore.sh`; `npm run backup:test-restore` round trip:
       19 tables, 921 rows matched
-- [x] `vercel.json` region `fra1`; `npm run check:production [-- --connect]` (5 unit tests; checked
+- [x] `vercel.json` region `dub1` (database in Ireland); `npm run check:production [-- --connect]` (5 unit tests; checked
       against the local database)
 
 ### Next (owner actions, see the plan's steps 3–11)
 - [x] `main` created from `claude/sharp-planck-3k72e8` (owner's approval, 20 December 2026)
 - [ ] Owner: make `main` the default branch and protect it (pull requests only)
-- [ ] Create the Supabase and Vercel projects, secrets, first administrator, backups
+- [x] Supabase project created by the owner (West EU / Ireland): migrations, `femicid_web`, coverage
+      start 2025-01-01; database checks ok (20 December 2026)
+- [ ] Supabase Auth settings; Vercel project, secrets, first administrator, backups
 
 ## Phase 5 — Production readiness (not started)
 - [ ] Configure real news sources, the AI provider (optional), scheduled processing and historical

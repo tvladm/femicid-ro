@@ -13,7 +13,7 @@ editor's only recurring work is Approve/Reject in `/admin`.
 | Part | Service and plan | Why | Limits that matter |
 | --- | --- | --- | --- |
 | Website and server functions | Vercel, Hobby (free) | Native Next.js 16 support (Cache Components, Server Actions) | Functions run at most 300 s (`/api/sync` stops itself at 240 s). Hobby is for non-commercial use only: fine for a volunteer, non-profit archive without ads or paid services. |
-| Database and sign-in | Supabase, Free, region Frankfurt (EU) | PostgreSQL + Auth already used locally; EU data location | 500 MB database (metadata only, so years of use); **no automatic backups**; a project with no database activity for a week is paused (the 15-minute sync keeps it active). |
+| Database and sign-in | Supabase, Free, region West EU (Ireland, `eu-west-1`; created 20 December 2026) | PostgreSQL + Auth already used locally; EU data location | 500 MB database (metadata only, so years of use); **no automatic backups**; a project with no database activity for a week is paused (the 15-minute sync keeps it active). |
 | Schedule | GitHub Actions (`.github/workflows/sync.yml`, included) | Free for public repositories | GitHub turns scheduled workflows off after 60 days without repository activity; the admin dashboard shows the last run, and re-enabling is one click. |
 | Backups | Nightly encrypted dump by GitHub Actions (`.github/workflows/backup.yml`) | Free; the repository is public, so the dump is encrypted with a key only the owner holds | Keeps 30 days. Alternative: Supabase Pro (about $25/month) with daily backups. |
 | Discovery | Publishers' feeds and sitemaps, GDELT | No key, no cost | GDELT rate-limits shared addresses; retried automatically. |
@@ -21,7 +21,7 @@ editor's only recurring work is Approve/Reject in `/admin`.
 | Address | `<project>.vercel.app` first | No purchase needed | A domain such as femicid.ro is a purchase: the owner's decision. |
 | Auth e-mails | Supabase built-in mailer at first | Enough for the owner's own invitation | Sends only to the Supabase project's team members, a few per hour; custom SMTP is needed before inviting other editors. |
 
-Region: put the Vercel functions in Frankfurt (`fra1`) next to the database.
+Region: the Vercel functions run in Dublin (`dub1`, `vercel.json`) next to the database in Ireland.
 
 ## Stage 1 — private operation (recommended first)
 
@@ -49,7 +49,7 @@ Claude prepares code and configuration and checks each step.
    first, encrypted GitHub backups).
 2. **Prepare the code** — done (20 December 2026): the private-site switch,
    the encrypted backup workflow (`.github/workflows/backup.yml`,
-   `scripts/backup/`), the `fra1` region (`vercel.json`) and
+   `scripts/backup/`), the region in `vercel.json` (`dub1`, next to the database) and
    `npm run check:production`, which checks the configuration without printing
    secrets (`-- --connect` also checks the database role, migrations, dataset
    kind and coverage date).
@@ -60,7 +60,7 @@ Claude prepares code and configuration and checks each step.
    deploys production from `main` only; later work reaches `main` through
    reviewed pull requests.
 4. **Supabase project** (coverage start date: **1 January 2025**, owner's
-   decision of 20 December 2026) — owner: create it (Free, Frankfurt), then follow
+   decision of 20 December 2026) — owner: created (Free, West EU / Ireland), migrations applied, `femicid_web` role and coverage date set, `check:production -- --connect` database checks all ok (20 December 2026). Reference: follow
    `DATABASE.md` → "Production setup": apply migrations (`supabase db push --remote`),
    create the `femicid_web` role with a generated password, Auth settings
    (sign-ups off, TOTP MFA, redirect URL), coverage start date.
