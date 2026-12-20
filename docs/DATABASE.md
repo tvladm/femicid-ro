@@ -133,6 +133,10 @@ draft ──submit──▶ in_review ──publish──▶ published ──unp
 - Sign-in is by e-mail and password, followed by a TOTP authenticator code (AAL2 required
   for every admin page and action). New accounts set up the authenticator on
   first sign-in.
+- `FEMICID_ADMIN_MFA=off` turns the authenticator requirement off (password
+  only; the owner's decision for the production deployment, 20 December 2026).
+  Accounts that already set up an authenticator are still asked for its code;
+  `/admin` shows a notice while it is off and `check:production` warns.
 - Accounts are created only by invitation (`enable_signup = false`). Passwords
   must be at least 12 characters, with lower case, upper case and digits.
 - Session cookies (`femicid-admin…`) are httpOnly, `SameSite=Lax`, `Secure` in

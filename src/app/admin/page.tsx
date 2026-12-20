@@ -9,6 +9,7 @@ import { getDatasetSettings } from "@/lib/admin/settings";
 import { WORKFLOW_STATUS_LABELS } from "@/lib/admin/workflow";
 import { WORKFLOW_STATUSES } from "@/lib/admin/validation";
 import { requireAdmin } from "@/lib/auth/session";
+import { getAdminMfaMode } from "@/lib/config/admin-mfa";
 import { getSiteMode } from "@/lib/config/site-mode";
 import { formatNumber } from "@/lib/formatting/plural";
 import { formatRomanianDateTime } from "@/lib/formatting/dates";
@@ -55,6 +56,14 @@ export default async function AdminOverview() {
         }
       />
 
+      {getAdminMfaMode() === "off" && (
+        <div className="mt-6">
+          <Alert tone="info">
+            Autentificarea în doi pași este dezactivată: conturile de administrare se conectează doar cu parola. Folosiți o
+            parolă lungă, unică pentru acest site.
+          </Alert>
+        </div>
+      )}
       {getSiteMode() === "private" && (
         <div className="mt-6">
           <Alert tone="info">

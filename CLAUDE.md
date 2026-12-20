@@ -27,7 +27,9 @@ scheduled workflow) is implemented and was verified against real news sites on
 20 December 2026** (`npm run test:live`; results in `docs/AUTOMATION.md`).
 **The deployment plan (`docs/DEPLOYMENT.md`) was approved on 20 December 2026;
 its code (private-site switch `FEMICID_SITE_MODE`, encrypted backups,
-`check:production`) is done; nothing is deployed.** The rest of
+`check:production`) is done. The private stage is live on Vercel
+(`femicid-ro.vercel.app`, Supabase in Ireland); the owner turned the
+authenticator requirement off (`FEMICID_ADMIN_MFA=off`, password only).** The rest of
 Phase 5 (configuring real sources, the AI provider and the schedule on a
 deployment; public submissions, corrections, security/privacy/methodology
 review, deployment, domain, monitoring, backups) needs explicit approval,

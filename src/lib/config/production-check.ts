@@ -99,6 +99,11 @@ export function checkProductionEnv(env: Env): CheckResult[] {
   if (contact && !EMAIL.test(contact)) fail("FEMICID_CONTACT_EMAIL is not a valid e-mail address.");
   else if (!contact && siteMode === "public") warn("FEMICID_CONTACT_EMAIL is not set: pages say no contact address is published.");
 
+  const mfa = env.FEMICID_ADMIN_MFA?.trim();
+  if (mfa && mfa !== "required" && mfa !== "off") fail('FEMICID_ADMIN_MFA must be "required", "off" or unset.');
+  else if (mfa === "off") warn("FEMICID_ADMIN_MFA=off: administrators sign in with a password only (owner's decision).");
+  else ok("Administrators must use an authenticator app.");
+
   const independent = env.FEMICID_REQUIRE_INDEPENDENT_APPROVAL?.trim();
   if (independent && independent !== "true" && independent !== "false") fail('FEMICID_REQUIRE_INDEPENDENT_APPROVAL must be "true" or "false".');
 

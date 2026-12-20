@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
+import { getAdminMfaMode, signInStep } from "@/lib/config/admin-mfa";
 import { getPool } from "@/lib/db/pool";
 import { createSupabaseServerClient } from "./supabase";
 import type { AdminRole, AdminUser } from "./types";
@@ -9,11 +10,13 @@ import type { AdminRole, AdminUser } from "./types";
 /**
  * Data Access Layer for administrator identity and authorization.
  *
- * Authentication: Supabase Auth (password + authenticator app). The access
- * token is verified with getClaims() on every request.
+ * Authentication: Supabase Auth (password + authenticator app, unless
+ * FEMICID_ADMIN_MFA=off; see src/lib/config/admin-mfa.ts). The access token
+ * is verified with getClaims() on every request.
  * Authorization: an active row in femicid.administrators for the user, and
- * an aal2 session (second factor verified). Both are re-checked in every
- * admin page AND every Server Action; nothing trusts the client.
+ * an aal2 session (second factor verified) whenever the authenticator is
+ * required or the account has one. Both are re-checked in every admin page
+ * AND every Server Action; nothing trusts the client.
  */
 
 export { actorLabel, type AdminRole, type AdminUser } from "./types";
@@ -57,10 +60,11 @@ export const getAdminSession = cache(async (): Promise<AdminSession> => {
   // the Auth server, not read from the cookie) only decides whether to offer
   // enrollment or verification.
   if (claims.aal !== "aal2") {
-    const { data: factors } = await supabase.auth.mfa.listFactors();
-    return (factors?.totp.length ?? 0) > 0
-      ? { state: "mfa_verify", email: row.email }
-      : { state: "mfa_enroll", email: row.email };
+    const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
+    // If the factor list cannot be read, never fall through to "ok".
+    if (factorsError) return { state: "mfa_verify", email: row.email };
+    const step = signInStep(claims.aal, factors?.totp.length ?? 0, getAdminMfaMode());
+    if (step !== "ok") return { state: step, email: row.email };
   }
 
   return {

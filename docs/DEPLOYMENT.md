@@ -70,7 +70,8 @@ Claude prepares code and configuration and checks each step.
    `FEMICID_DATA_SOURCE=database`, `FEMICID_SITE_MODE=private`,
    `DATABASE_URL` (pooler URL, `femicid_web` role), `SUPABASE_URL`,
    `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `FEMICID_SYNC_SECRET`
-   (generated, at least 32 characters). Never `SUPABASE_SECRET_KEY`,
+   (generated, at least 32 characters), and `FEMICID_ADMIN_MFA=off` (owner's
+   decision of 20 December 2026: password only, no authenticator app). Never `SUPABASE_SECRET_KEY`,
    `FEMICID_TEST_FETCH_HOSTS` or `FEMICID_FETCH_PROXY`. Leave
    `FEMICID_ALLOW_INDEXING` unset.
 6. **First administrator** — owner, without e-mail (template editing and
@@ -82,7 +83,9 @@ Claude prepares code and configuration and checks each step.
      `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (Settings → API Keys) and the same
      `DATABASE_URL` as the website; then
      `node --env-file=.env.admin.local scripts/admin.ts grant --email … --name "…" --role admin`;
-   - sign in at `/admin` and set up the authenticator app.
+   - sign in at `/admin` (with `FEMICID_ADMIN_MFA=off`, the password is
+     enough; otherwise set up the authenticator app).
+   Done 20 December 2026: account created and authorized as admin.
 7. **Check** — owner, on their computer: `vercel env pull .env.production.local`
    then `npm run check:production -- --connect`; fix anything marked FAIL.
 8. **Schedule** — owner: repository secrets `FEMICID_SYNC_URL`

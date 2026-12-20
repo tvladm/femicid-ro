@@ -311,7 +311,7 @@ work should be Approve/Reject only. Operations, services and costs: `docs/AUTOMA
 - [~] Articles without a publication date cannot become sources by one click (the detailed form
       is needed); they stay in the queue, suggested for the case.
 
-## Deployment preparation (plan approved 20 December 2026; nothing deployed)
+## Deployment (plan approved 20 December 2026; private stage live on Vercel)
 
 Plan: `docs/DEPLOYMENT.md` (Vercel Hobby + Supabase Free in Ireland, GitHub Actions schedule and
 encrypted backups, private stage first).
@@ -328,10 +328,20 @@ encrypted backups, private stage first).
 
 ### Next (owner actions, see the plan's steps 3–11)
 - [x] `main` created from `claude/sharp-planck-3k72e8` (owner's approval, 20 December 2026)
-- [ ] Owner: make `main` the default branch and protect it (pull requests only)
+- [x] `main` is the default branch (20 December 2026)
+- [ ] Owner: protect `main` (pull requests only) — optional, the owner's choice
 - [x] Supabase project created by the owner (West EU / Ireland): migrations, `femicid_web`, coverage
       start 2025-01-01; database checks ok (20 December 2026)
-- [ ] Supabase Auth settings; Vercel project, secrets, first administrator, backups
+- [x] Supabase Auth: sign-ups off, password rules, TOTP enabled, URL configuration; e-mail templates
+      need custom SMTP on the free plan (skipped)
+- [x] Vercel project (Hobby): `https://femicid-ro.vercel.app`, private placeholder served
+- [x] First administrator created in the dashboard and authorized with `grant`
+- [x] `FEMICID_ADMIN_MFA=off` (owner's decision, 20 December 2026: password only). Accounts with an
+      authenticator are still asked for it; dashboard notice; `check:production` warns; 5 unit tests;
+      verified locally (password-only sign-in reaches `/admin` when off, enrollment when unset);
+      admin e2e 37/37 with the default
+- [ ] Owner: add `FEMICID_ADMIN_MFA=off` in Vercel; limit variables to Production (no previews)
+- [ ] Schedule secrets, backups, sources and backfill (plan steps 7–11)
 
 ## Phase 5 — Production readiness (not started)
 - [ ] Configure real news sources, the AI provider (optional), scheduled processing and historical
