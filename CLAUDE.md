@@ -23,8 +23,8 @@ December 2026.** The owner then made automated collection the primary goal
 (the editor's only recurring task should be Approve/Reject). **Phase 5A
 (automation: sitemap/listing/GDELT discovery, source detection and catalogue,
 historical backfill, automatic incident grouping, one-click approve-and-publish,
-scheduled workflow) is implemented; verification against real news sites is
-pending** (the dev sandbox blocks them; see `docs/AUTOMATION.md`). The rest of
+scheduled workflow) is implemented and was verified against real news sites on
+20 December 2026** (`npm run test:live`; results in `docs/AUTOMATION.md`). The rest of
 Phase 5 (configuring real sources, the AI provider and the schedule on a
 deployment; public submissions, corrections, security/privacy/methodology
 review, deployment, domain, monitoring, backups) needs explicit approval,

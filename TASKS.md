@@ -246,7 +246,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 - [~] Serverless platforms may stop a run at their own time limit; `FEMICID_SYNC_MAX_SECONDS`
       should be set below it. Leases make interrupted items retry automatically.
 
-## Phase 5A — Automated collection (implemented — real-source verification pending)
+## Phase 5A — Automated collection (implemented; verified against real news sites)
 
 The owner made automated discovery the primary goal on 20 December 2026: the editor's recurring
 work should be Approve/Reject only. Operations, services and costs: `docs/AUTOMATION.md`.
@@ -272,6 +272,8 @@ work should be Approve/Reject only. Operations, services and costs: `docs/AUTOMA
 - [x] Scheduled workflow `.github/workflows/sync.yml` (no-op until its secrets are set)
 - [x] Docs: `docs/AUTOMATION.md` (services, credentials, costs), methodology, database,
       architecture, data sources; /despre and /confidentialitate updated
+- [x] Real-source check `npm run test:live` (public-safe summary mode for public logs) and
+      optional egress proxy for the fetcher (`FEMICID_FETCH_PROXY`)
 - [x] Tests (all run on 20 December 2026): 158 unit (21 new: sitemaps, listings, GDELT, topic
       filter, grouping, merge rules, catalogue), 30 database integration (10 new, against a
       fictional archive site with sitemaps, listing pages and a fake GDELT endpoint: detection,
@@ -280,9 +282,14 @@ work should be Approve/Reject only. Operations, services and costs: `docs/AUTOMA
       archive, axe scans of the catalogue and backfill pages, editor access), 55 public e2e
 
 ### Blockers / must do before relying on it
-- [ ] **Verify against real news sites and the real GDELT API.** The development sandbox blocks
-      them; the catalogue addresses, each site's feed/sitemap layout and GDELT's query behaviour
-      are unverified.
+- [x] Verify against real news sites (20 December 2026, `npm run test:live`, rule-based analyser):
+      detection, monitoring, 7-day backfill, fetching, analysis and grouping worked on Digi24,
+      Știrile ProTV, Adevărul and Libertatea (38 and 36 articles collected and analysed in two
+      runs; counts in `docs/AUTOMATION.md`). Led to methodology `2026-12-v2` (county from the
+      headline) and optional egress-proxy support (`FEMICID_FETCH_PROXY`).
+- [ ] GDELT answered HTTP 429 from the shared sandbox address; confirm it works from the
+      deployment's own address. HotNews (now `hotnews.ro`) and the regional/police catalogue
+      entries are still untested.
 - [ ] A deployment (hosting + Supabase) with `FEMICID_SYNC_SECRET`, and the workflow secrets
       `FEMICID_SYNC_URL` / `FEMICID_SYNC_SECRET` — needs the owner's approval (Phase 5).
 - [ ] The owner checks each publisher's terms before enabling sources; record them in
@@ -292,6 +299,10 @@ work should be Approve/Reject only. Operations, services and costs: `docs/AUTOMA
 ### Known issues / limitations
 - [~] With the rule-based analyser, reports that omit the county, date or locality are not grouped
       automatically (they are flagged as possible duplicates instead).
+- [~] Rule-based analyser on real articles: about 40% of the review queue is noise (deaths abroad
+      or in wars, obituaries, male victims) and duplicates without a date or locality stay
+      separate. The optional AI analyser should reduce both; whether incidents abroad (e.g. women
+      from Romania killed in another country) are in scope is the owner's decision.
 - [~] Backfill depth depends on each site's sitemaps; GDELT covers about three months.
 - [~] Articles without a publication date cannot become sources by one click (the detailed form
       is needed); they stay in the queue, suggested for the case.

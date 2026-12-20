@@ -136,10 +136,29 @@ model that answered is recorded with the result.
   and a fake model server: detection, all discovery kinds, backfill, grouping,
   one-click approval and publication, rejection, independent approval, access
   control. See TASKS.md for the test runs.
-- **Not yet verified against real news sites or the real GDELT API**: the
-  development environment blocks them. The catalogue addresses, each site's
-  feed and sitemap layout, and GDELT's query behaviour must be checked on the
-  first real run (detection reports problems per site).
+- **Verified against real news sites on 20 December 2026** (`npm run test:live`
+  in a cloud sandbox, rule-based analyser, no AI, nothing published). Counts
+  only; this repository is public, so headlines of unreviewed articles are not
+  recorded here.
+  - Detection found an RSS feed and archive sitemaps for Digi24, Știrile ProTV,
+    Adevărul and Libertatea (feeds of 50–229 items). HotNews had moved to
+    `hotnews.ro` (catalogue updated; that host was not allowed in the sandbox).
+  - Run 1 (6 sources, 7-day backfill): 10,075 sitemap and feed entries seen,
+    38 articles kept by the topic filter, all 38 fetched and analysed: 12
+    `possible_femicide`, 22 `requires_review`, 4 `not_relevant`. GDELT and one
+    Libertatea sitemap answered HTTP 429 (rate limited); the jobs retry later.
+  - The analyser found a county in only 11 of 38 articles, so no incident was
+    grouped. Methodology `2026-12-v2` also reads the county from the headline.
+  - Run 2 (Digi24 and Știrile ProTV): 5,210 entries seen, 36 kept and
+    analysed, county found in 17; the same incident reported by both outlets
+    was grouped automatically. No errors.
+  - Quality, by reading the results: most true reports of women killed in
+    Romania were classified `possible_femicide` or `requires_review`, but
+    roughly 40% of the queue was noise the rules cannot exclude (deaths abroad
+    or in wars, obituaries, male victims), and several duplicates stay
+    ungrouped because the rules rarely extract a date or locality. The
+    optional AI analyser is expected to cut both; it was not part of this
+    check (it needs the owner's key and budget).
 
 ### Running the real-source check
 
