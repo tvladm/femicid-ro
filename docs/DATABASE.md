@@ -202,8 +202,11 @@ deployment. Hosted Supabase's free plan is sufficient. Do not buy add-ons.
    - minimum password length 12, with lower case, upper case and digits;
    - enable TOTP MFA;
    - "Secure password change" on;
-   - paste the Romanian templates from `supabase/templates/` for Invite and Reset password;
-   - configure custom SMTP, because the built-in mailer is for testing only.
+   - paste the Romanian templates from `supabase/templates/` for Invite and Reset password
+     (on the free plan Supabase only allows editing templates once custom SMTP is configured);
+   - configure custom SMTP, because the built-in mailer is for testing only. Until then, create
+     accounts without e-mail: dashboard → Authentication → Users → Add user → Create new user
+     (with "Auto Confirm User"), then `grant` (below).
 4. **Mark the dataset**: a new database's `dataset_settings.kind` is
    `production`. The coverage start date must be set before the first build
    (the build fails until it is); the admin area does not exist yet then, so

@@ -72,9 +72,16 @@ Claude prepares code and configuration and checks each step.
    (generated, at least 32 characters). Never `SUPABASE_SECRET_KEY`,
    `FEMICID_TEST_FETCH_HOSTS` or `FEMICID_FETCH_PROXY`. Leave
    `FEMICID_ALLOW_INDEXING` unset.
-6. **First administrator** — owner, from their own computer:
-   `npm run admin -- invite …` (needs the Supabase secret key locally), then
-   sign in, set up TOTP.
+6. **First administrator** — owner, without e-mail (template editing and
+   invitations need custom SMTP on the free plan):
+   - Supabase dashboard → Authentication → Users → **Add user → Create new
+     user**: own e-mail, a strong password (12+ characters, upper/lower case,
+     digits), **Auto Confirm User** ticked;
+   - on their computer, a file `.env.admin.local` (git-ignored) with
+     `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (Settings → API Keys) and the same
+     `DATABASE_URL` as the website; then
+     `node --env-file=.env.admin.local scripts/admin.ts grant --email … --name "…" --role admin`;
+   - sign in at `/admin` and set up the authenticator app.
 7. **Check** — owner, on their computer: `vercel env pull .env.production.local`
    then `npm run check:production -- --connect`; fix anything marked FAIL.
 8. **Schedule** — owner: repository secrets `FEMICID_SYNC_URL`
