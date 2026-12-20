@@ -140,3 +140,23 @@ model that answered is recorded with the result.
   development environment blocks them. The catalogue addresses, each site's
   feed and sitemap layout, and GDELT's query behaviour must be checked on the
   first real run (detection reports problems per site).
+
+### Running the real-source check
+
+`npm run test:live` runs the whole pipeline against real sites, from any machine
+that can reach them (it needs the local database: `npm run db:start`). It works
+in a throwaway database: it imports catalogue entries, enables them, creates
+backfill jobs for the last few days, then runs two sync cycles with the
+heuristic analyser (no AI key, no charges). It prints what each site's
+detection found, the run counters, fetch warnings and the resulting candidates
+and incident groups, and writes the same data, metadata only, to
+`test-results/live-report.json` (not committed).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `FEMICID_LIVE_SOURCES` | `gdelt-romania,digi24,hotnews,stirileprotv,adevarul,libertatea` | Catalogue keys to test |
+| `FEMICID_LIVE_BACKFILL_DAYS` | `7` | Days of history to search |
+| `FEMICID_LIVE_MAX_FETCHES` | `20` | Article fetches per run (polite limit) |
+
+Being polite to publishers is built in: robots.txt, at least 10 seconds between
+requests to one host, and the fetch cap. A full run takes several minutes.
