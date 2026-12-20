@@ -2,7 +2,8 @@ import "server-only";
 import { lookup as dnsLookup } from "node:dns";
 import http from "node:http";
 import https from "node:https";
-import type { LookupFunction } from "node:net";
+import type { LookupFunction, Socket } from "node:net";
+import tls from "node:tls";
 import zlib from "node:zlib";
 import { getDataSource, getSiteUrl } from "@/lib/config/site";
 import { isBlockedAddress } from "./net";
@@ -16,6 +17,13 @@ import { isBlockedAddress } from "./net";
  * - redirects are followed manually (at most 5), each one re-validated;
  * - response size (after decompression) and total time are capped;
  * - identifies itself with a descriptive User-Agent.
+ *
+ * Egress proxy (optional): FEMICID_FETCH_PROXY="http://proxy-host:port" sends
+ * every request through an HTTP CONNECT tunnel, for hosts whose outbound
+ * traffic must go through a proxy. The address check still runs whenever the
+ * host name resolves locally; where only the proxy can resolve names, the
+ * proxy is the boundary that keeps private networks out of reach. Unset by
+ * default (direct connections).
  *
  * Tests: FEMICID_TEST_FETCH_HOSTS="stiri.fictiv.test=127.0.0.1:3299" maps
  * fictional host names to a local fixture server. It is ignored when the
@@ -99,6 +107,64 @@ const safeLookup: LookupFunction = (hostname, options, callback) => {
   });
 };
 
+/** The configured egress proxy, or null. Only plain-HTTP CONNECT proxies. */
+export function fetchProxy(): URL | null {
+  const raw = process.env.FEMICID_FETCH_PROXY?.trim();
+  if (!raw) return null;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new FetchError("invalid_url", "FEMICID_FETCH_PROXY nu este o adresă validă.");
+  }
+  if (url.protocol !== "http:") throw new FetchError("invalid_url", "FEMICID_FETCH_PROXY trebuie să fie o adresă http://.");
+  return url;
+}
+
+/**
+ * Address check before a proxied request: refused if the name resolves
+ * locally to a private or reserved address; allowed if it does not resolve
+ * locally at all (the proxy resolves it).
+ */
+function checkResolvesPublic(hostname: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    dnsLookup(hostname, { all: true }, (error, addresses) => {
+      if (error) return resolve();
+      const list = addresses as { address: string }[];
+      if (list.some((a) => isBlockedAddress(a.address))) {
+        return reject(new FetchError("blocked_address", "Adresa indică o rețea privată sau rezervată."));
+      }
+      resolve();
+    });
+  });
+}
+
+/** Opens a CONNECT tunnel to host:port through the proxy. */
+function openTunnel(proxy: URL, host: string, port: number, deadline: number): Promise<Socket> {
+  const remaining = deadline - Date.now();
+  if (remaining <= 0) return Promise.reject(new FetchError("timeout", "Timpul de așteptare a expirat."));
+  return new Promise((resolve, reject) => {
+    const req = http.request({
+      hostname: proxy.hostname,
+      port: Number(proxy.port || 80),
+      method: "CONNECT",
+      path: `${host}:${port}`,
+      headers: { host: `${host}:${port}`, "user-agent": userAgent() },
+      timeout: remaining,
+    });
+    req.on("connect", (res, socket) => {
+      if (res.statusCode !== 200) {
+        socket.destroy();
+        return reject(new FetchError("network", `Proxy-ul a refuzat conexiunea (HTTP ${res.statusCode}).`));
+      }
+      resolve(socket);
+    });
+    req.on("timeout", () => req.destroy(new FetchError("timeout", "Timpul de așteptare a expirat.")));
+    req.on("error", (e) => reject(e instanceof FetchError ? e : new FetchError("network", `Proxy indisponibil: ${e.message}`)));
+    req.end();
+  });
+}
+
 function decompress(encoding: string | undefined): NodeJS.ReadWriteStream | null {
   switch ((encoding ?? "").trim().toLowerCase()) {
     case "gzip":
@@ -113,11 +179,23 @@ function decompress(encoding: string | undefined): NodeJS.ReadWriteStream | null
   }
 }
 
-function requestOnce(url: URL, options: FetchOptions, deadline: number): Promise<FetchResult> {
+async function requestOnce(url: URL, options: FetchOptions, deadline: number): Promise<FetchResult> {
   const mapped = testHostMap().get(url.hostname.toLowerCase());
   const client = url.protocol === "https:" && !mapped ? https : http;
+  const proxy = mapped ? null : fetchProxy();
+  let tunnel: Socket | null = null;
+  if (proxy) {
+    await checkResolvesPublic(url.hostname);
+    tunnel = await openTunnel(proxy, url.hostname, Number(url.port || (client === https ? 443 : 80)), deadline);
+  }
   const remaining = deadline - Date.now();
-  if (remaining <= 0) return Promise.reject(new FetchError("timeout", "Timpul de așteptare a expirat."));
+  if (remaining <= 0) {
+    tunnel?.destroy();
+    throw new FetchError("timeout", "Timpul de așteptare a expirat.");
+  }
+  const createConnection = tunnel
+    ? () => (client === https ? tls.connect({ socket: tunnel, servername: url.hostname, ALPNProtocols: ["http/1.1"] }) : tunnel)
+    : undefined;
 
   return new Promise((resolve, reject) => {
     const req = client.request(
@@ -127,7 +205,8 @@ function requestOnce(url: URL, options: FetchOptions, deadline: number): Promise
         port: mapped ? mapped.port : url.port || undefined,
         path: `${url.pathname}${url.search}`,
         method: "GET",
-        lookup: mapped ? undefined : safeLookup,
+        lookup: mapped || tunnel ? undefined : safeLookup,
+        createConnection,
         servername: client === https ? url.hostname : undefined,
         headers: {
           host: url.host,

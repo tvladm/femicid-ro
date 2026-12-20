@@ -50,6 +50,10 @@ beforeAll(async () => {
   db = await createTestDatabase();
   Object.assign(process.env, { DATABASE_URL: db.appUrl, FEMICID_DATA_SOURCE: "database-demo", FEMICID_SYNC_MAX_SECONDS: "600" });
   delete process.env.FEMICID_TEST_FETCH_HOSTS;
+  // Machines whose outbound traffic must use a proxy (e.g. cloud sandboxes).
+  const envProxy = process.env.HTTPS_PROXY ?? process.env.https_proxy;
+  if (!process.env.FEMICID_FETCH_PROXY && envProxy?.startsWith("http://")) process.env.FEMICID_FETCH_PROXY = envProxy;
+  if (process.env.FEMICID_FETCH_PROXY) console.log("Requests go through the configured egress proxy (FEMICID_FETCH_PROXY).");
   await db.admin.query(
     "update femicid.ingestion_settings set min_host_interval_seconds = 10, max_fetches_per_run = $1, max_backfill_steps_per_run = 30",
     [maxFetches],
