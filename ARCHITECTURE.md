@@ -1,16 +1,31 @@
 # Architecture
 
 A Next.js 16 application rendered with Cache Components / Partial Prerendering.
-Interactive parts are client "islands" (map, archive, statistics). There is no
-backend; data comes from a local, fictional dataset behind a repository
-interface that a database implementation will replace in Phase 3.
+Interactive parts are client "islands" (map, archive, statistics). Public data
+comes through a repository interface: either the bundled fictional dataset
+(`demo`, no backend needed) or PostgreSQL (`database`, `database-demo`). The
+editorial admin area (`/admin`, Phase 3) uses Supabase Auth and Server Actions;
+see [`docs/DATABASE.md`](docs/DATABASE.md) for schema, roles and workflow.
+
+## Route groups
+
+```
+app/layout.tsx              html/body, fonts, skip link (no site chrome)
+app/(site)/layout.tsx       SiteChrome: DemoNotice · SiteHeader · SiteFooter
+app/(site)/…                public pages: / /cazuri /statistici /despre /confidentialitate /ajutor
+                            /demonstrativ/articol/[id]
+app/admin/layout.tsx        admin chrome (noindex), AdminNav; "unavailable" without DB/Auth config
+app/admin/…                 sign-in + MFA flow, overview, cases, journal, administrators, settings
+proxy.ts                    /admin only: refreshes the Supabase session; no-store + noindex headers
+```
 
 ## Rendering & state
 
 ```
-app/layout.tsx (server)      DemoNotice · SiteHeader (client: active link, mobile menu) · SiteFooter
-lib/data/published.ts        getPublishedData() ── "use cache", cacheLife("hours"): public cases,
-                             years, range, today and current year (Europe/Bucharest)
+app/(site)/layout.tsx        DemoNotice · SiteHeader (client: active link, mobile menu) · SiteFooter
+lib/data/published.ts        getPublishedData() ── "use cache", cacheLife("hours"),
+                             cacheTag("published-cases"): public cases, years, range, today and
+                             current year (Europe/Bucharest). Admin changes call updateTag().
 app/page.tsx   (server)      getHomepageData() (derived from getPublishedData)
   ├─ <h1>
   ├─ MapExplorer (client)     period, selection, hover state
@@ -96,13 +111,16 @@ substitutes one for the other) and de-duplicates secondary sources by URL.
 Victim ages are reduced to age groups (`victimAgeGroups`): exact ages never
 reach the browser, and minors only appear as "Sub 18 ani".
 
-### Planned relational schema (Phase 3)
+### Relational schema (Phase 3)
 
-`counties`, `cases`, `victims`, `articles`, `case_articles` (with `is_primary`),
-`news_sources`, `candidate_articles`, `candidate_matches`, `public_submissions`,
-`correction_requests`, `administrators`, `audit_logs`, `ingestion_runs`,
-`ingestion_jobs`, `population_statistics`. Public reads go through a view or RLS
-policy exposing only published cases and the `PublicCase` fields.
+Implemented in `supabase/migrations/` (schema `femicid`): `counties`, `cases`,
+`victims`, `articles`, `case_articles`, `administrators`, `dataset_settings`,
+`coverage_gaps`, `audit_logs`, `rate_limits`, plus the read-only views
+`public_cases`, `public_victims`, `public_case_articles`. Details, roles and
+row-level security: [`docs/DATABASE.md`](docs/DATABASE.md). Tables for later
+phases (`news_sources`, `candidate_articles`, `public_submissions`,
+`correction_requests`, `ingestion_runs`, `population_statistics`) are not
+created yet.
 
 ## Data access abstraction
 
@@ -111,10 +129,47 @@ interface CaseRepository { getPublishedDataset(): Promise<Dataset> }
 getCaseRepository()  // switches on FEMICID_DATA_SOURCE
 ```
 
-`FEMICID_DATA_SOURCE` is required in production (`demo` is the only Phase 1
-value); development/tests default to `demo`. Adding Supabase means adding a
-`supabase-repository.ts` implementing the interface and a new enum value — UI
-components do not change.
+| `FEMICID_DATA_SOURCE` | Repository | Demo labelling |
+| --- | --- | --- |
+| `demo` (dev/test default) | `demo-repository.ts` (bundled JSON) | yes |
+| `database` | `db-repository.ts`; DB `dataset_settings.kind` must be `production` | no |
+| `database-demo` | `db-repository.ts`; DB kind must be `demo` | yes |
+
+`db-repository.ts` reads only the public views (plus coverage settings) and
+maps rows with the pure functions in `db-mapping.ts` into the same `Dataset`
+shape, so UI components do not change. A mismatch between the configured source
+and the database's dataset kind is a hard error: production can never render
+synthetic data silently. The source is required in production builds.
+
+## Admin area
+
+- **Authorization** happens on the server in every page and Server Action
+  (`requireAdmin(role)` in `lib/auth/session.ts`): a valid Supabase session
+  (claims verified with `getClaims()`), AAL2 (authenticator code), and an
+  active row in `femicid.administrators`. The proxy only refreshes tokens.
+- **Cookies** are httpOnly and scoped to `/admin`; public pages never set or
+  receive them, so public responses stay cacheable and cookie-free.
+- **Supabase is used only for Auth.** Data access goes through `pg` as a
+  least-privilege role (`femicid_app` member) with parameterized queries;
+  the Supabase Data API is not used and the schema is not exposed to it.
+- **Mutations** (`lib/admin/cases.ts`, `settings.ts`) run in one transaction
+  each: row lock + version check (optimistic concurrency), validation
+  (`validation.ts`, zod), workflow rules (`workflow.ts`, pure), the change and
+  an audit entry (`audit.ts`). Errors shown to editors are `AdminError`
+  messages; anything else is logged and replaced by a generic message.
+- **Server Actions** (`app/admin/actions.ts`) return form state, including the
+  submitted values so React's form reset does not lose input. After a
+  change that affects public data they call `updateTag("published-cases")`;
+  otherwise `refresh()`.
+- **Article URLs** are normalized (`lib/admin/urls.ts`): http(s) only, no
+  credentials, IP addresses or internal host names, tracking parameters
+  removed. A unique constraint prevents the same article from being attached
+  to two cases. URLs are never fetched in Phase 3.
+- **Admin pages** export `instant = false` (per page; it does not cascade from
+  the layout) because they are dynamic by design (`connection()`).
+- **Security headers** for every route come from `next.config.ts` (CSP
+  `frame-ancestors`/`form-action`/`base-uri`/`object-src`, `X-Frame-Options`,
+  `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP, HSTS on https).
 
 ## Geography
 
@@ -164,3 +219,13 @@ alternative (table view) and keyboard access; tooltips never gate values.
   sync/back button/pagination focus; statistics filters, partial-year labels,
   table views, keyboard chart readout, small-group suppression, CSV download;
   axe-core WCAG 2.1 A/AA scans (`accessibility.spec.ts`, plus mobile).
+- `tests/integration` (`npm run test:db`) — against a throwaway database on
+  the local Supabase stack: privileges of the application role, append-only
+  audit log, URL constraint, rate limiting, demo import equals the bundled
+  JSON through the database repository, public views without moderation
+  fields, the full workflow with audit entries, sources, merge, delete.
+- `tests/e2e-admin` (`npm run test:e2e:admin`) — production build in
+  `database-demo` mode: sign-in with TOTP, signed-out redirects, cookie scope,
+  rate limiting, roles, create → review → publish → visible on the public site
+  → unpublish, duplicate URLs, merge, delete, axe-core scans of admin pages.
+  Selectors use `:visible` because hidden routes stay mounted (`<Activity>`).

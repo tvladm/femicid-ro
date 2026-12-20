@@ -1,12 +1,12 @@
 import "server-only";
 import { getDataSource } from "@/lib/config/site";
 import type { Dataset } from "@/types/case";
+import { databaseRepository } from "./db-repository";
 import { demoRepository } from "./demo-repository";
 
 /**
  * Data-access abstraction. UI code depends only on this interface; the
- * demonstration implementation will be joined by a PostgreSQL/Supabase one
- * in Phase 3 without changes to components.
+ * bundled demonstration dataset and PostgreSQL implement it identically.
  */
 export interface CaseRepository {
   /** Returns published cases only, plus dataset metadata. */
@@ -18,5 +18,8 @@ export function getCaseRepository(): CaseRepository {
   switch (source) {
     case "demo":
       return demoRepository;
+    case "database":
+    case "database-demo":
+      return databaseRepository;
   }
 }

@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 import { Container } from "@/components/ui/Container";
 
+/** Rendered outside the "(site)" layout, so it brings the public chrome itself. */
 export default function NotFound() {
   return (
+    <SiteChrome>
     <main>
       <Container className="pt-20 pb-16">
         <div className="max-w-[40rem]">
@@ -19,5 +22,6 @@ export default function NotFound() {
         </div>
       </Container>
     </main>
+    </SiteChrome>
   );
 }

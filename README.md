@@ -11,9 +11,14 @@ Romania:
   and an aggregated CSV export (Phase 2).
 - **Despre proiect** (`/despre`) — mission and methodology; **Confidențialitate**
   (`/confidentialitate`); **Ai nevoie de ajutor?** (`/ajutor`).
+- **Administrare** (`/admin`) — invitation-only editorial area with
+  authenticator-app sign-in: manual case creation, sources, review and
+  publication workflow, merge of duplicates, audit log (Phase 3; needs
+  PostgreSQL + Supabase Auth, see [`docs/DATABASE.md`](docs/DATABASE.md)).
 
-> **This build uses fictional demonstration data.** Every case, headline and
-> publication shown is invented and labelled as such in the interface.
+> **No real data has been entered yet.** The demo build and the local database
+> use fictional demonstration data; every case, headline and publication shown
+> is invented and labelled as such in the interface.
 
 The complete specification (all phases) is in [`SPEC.md`](SPEC.md); progress in
 [`TASKS.md`](TASKS.md); technical design in [`ARCHITECTURE.md`](ARCHITECTURE.md);
@@ -25,9 +30,13 @@ data provenance in [`DATA_SOURCES.md`](DATA_SOURCES.md).
 - Tailwind CSS v4 with design tokens
 - SVG map pre-projected at build time with d3-geo + TopoJSON (Natural Earth boundaries)
 - Floating UI for anchored popovers, lucide-react icons
-- Vitest (unit tests), Playwright (end-to-end tests)
+- Vitest (unit and database integration tests), Playwright (end-to-end tests)
+- Phase 3: PostgreSQL via `pg` (least-privilege role, row-level security),
+  Supabase Auth (`@supabase/ssr`, TOTP MFA), zod validation
 
-No database, API keys or paid services are required.
+The public site in demo mode needs no database, API keys or paid services.
+The admin area needs PostgreSQL and Supabase Auth; locally both run in Docker
+through the Supabase CLI (free).
 
 ## Getting started
 
@@ -50,12 +59,27 @@ npm run start:demo
 `npm run build` without `FEMICID_DATA_SOURCE` fails intentionally, so fictional
 data can never be deployed by accident.
 
+### With the database and admin area (local)
+
+```bash
+cp .env.local.example .env.local   # then add the keys printed by `npx supabase status`
+npm run db:start        # local Supabase in Docker: Postgres, Auth, Mailpit
+npm run db:import-demo  # fictional dataset into the database (optional)
+npm run admin -- create-local --email admin@femicid.test --name "Administrator local" --role admin --password 'LocalAdmin2026x'
+npm run dev             # http://localhost:3000/admin — set up the authenticator on first sign-in
+```
+
+See [`docs/DATABASE.md`](docs/DATABASE.md) for the schema, roles, workflow and
+production setup steps.
+
 ## Testing
 
 ```bash
 npm run check      # TypeScript, ESLint, unit tests
 npm run test:e2e   # production build + Playwright (desktop 1440×900 and iPhone 13 viewports),
                    # including axe-core accessibility scans
+npm run test:db         # database integration tests (local Supabase stack required)
+npm run test:e2e:admin  # admin e2e: resets local demo data + test accounts, builds, runs Playwright
 ```
 
 E2E tests use Chromium. If you install Playwright yourself, run
@@ -63,7 +87,8 @@ E2E tests use Chromium. If you install Playwright yourself, run
 
 ## Demonstration mode
 
-Controlled by `FEMICID_DATA_SOURCE` (see `.env.example`). With `demo`:
+Controlled by `FEMICID_DATA_SOURCE` (see `.env.example`). With `demo` (and
+likewise `database-demo`, the fictional dataset imported into the database):
 
 - data comes from `src/data/demo/dataset.json`, generated deterministically by
   `npm run demo:generate` (never at runtime);
@@ -81,25 +106,37 @@ Not deployed yet; deployment requires the owner's approval. When approved:
    `FEMICID_CONTACT_EMAIL`, only with a real, monitored address).
 3. Deploy. Leave `NEXT_PUBLIC_SITE_URL` and `FEMICID_ALLOW_INDEXING` unset for previews.
 
+A demo preview needs no database; `/admin` then explains that the admin area is
+not configured. A deployment with the database follows the steps in
+[`docs/DATABASE.md`](docs/DATABASE.md#production-setup-when-approved--not-done-yet).
+
 ## Project structure
 
 ```
 data/geography/source/     Raw boundary subset (Natural Earth, public domain)
 public/geography/          Optimized TopoJSON (WGS84) for future consumers
-scripts/                   build-geography.mjs, generate-demo-data.ts
-src/app/                   Routes: / /cazuri /statistici /despre /confidentialitate /ajutor,
-                           icons, robots, sitemap
+scripts/                   build-geography.mjs, generate-demo-data.ts, admin.ts (accounts),
+                           db-import-demo.ts, e2e-admin-setup.ts
+supabase/                  config, migrations, local seed, Romanian auth e-mail templates
+src/app/(site)/            Public routes: / /cazuri /statistici /despre /confidentialitate /ajutor
+src/app/admin/             Admin area (sign-in, MFA, cases, journal, administrators, settings)
+src/app/                   Root layout, icons, robots, sitemap, 404
+src/proxy.ts               Session refresh + no-store/noindex for /admin
 src/components/layout/     Header, footer, wordmark, demo notice, article page layout
 src/components/map/        Map, tooltip, popover, bottom sheet, legend, period selector
 src/components/archive/    Archive explorer, search, filters, results, pagination
 src/components/statistics/ Statistics explorer, column/line charts, bar lists, table views
 src/components/cases/      Recent cases list, data note, source links
+src/components/admin/      Admin forms, tables, workflow panel, audit list
 src/data/demo/             Fictional deterministic dataset (JSON)
 src/data/geography/        Generated, pre-projected map geometry (JSON)
-src/lib/                   config, data access, geography, formatting, classification,
-                           archive filters, statistics, CSV, colour scale
+src/lib/                   config, data access (demo + database), db pool, auth, admin
+                           (validation, workflow, mutations, audit), geography, formatting,
+                           classification, archive filters, statistics, CSV, colour scale
 src/types/                 Case data model
 tests/unit/                Vitest
-tests/e2e/                 Playwright
+tests/integration/         Vitest against a throwaway Postgres database
+tests/e2e/                 Playwright (public site, demo build)
+tests/e2e-admin/           Playwright (admin area, database-demo build)
 docs/screenshots/          Visual QA screenshots
 ```

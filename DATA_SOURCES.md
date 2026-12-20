@@ -55,10 +55,18 @@ Phase 2 added the optional fields `previousViolenceReported`,
 one fictional minor victim, generated in a second pass with an independent
 random stream so all earlier counts are unchanged.
 
-Future real data (Phase 3–4) will be documented here per source: publication,
-discovery method (RSS, official API, permitted crawling), terms of use and
-robots.txt compliance, and what is stored (metadata, URL, extracted facts —
-never full article text).
+Phase 3 adds a database and an admin area where editors enter cases manually
+from public articles. For each article the database stores only the URL
+(normalized, tracking parameters removed), headline, publication name and
+publication date — never the article text. URLs are not fetched by the
+application. **No real cases have been entered yet**: the local database holds
+the same fictional dataset (`npm run db:import-demo`), marked as a `demo`
+dataset so that it can only be served in demo mode (`database-demo`).
+
+Future automated discovery (Phase 4) will be documented here per source:
+publication, discovery method (RSS, official API, permitted crawling), terms of
+use and robots.txt compliance, and what is stored (metadata, URL, extracted
+facts — never full article text).
 
 ## Help page contact details
 

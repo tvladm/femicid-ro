@@ -76,3 +76,15 @@ export function todayInBucharest(now: Date = new Date()): string {
 export function currentYearInBucharest(now: Date = new Date()): number {
   return yearOf(todayInBucharest(now));
 }
+
+/** Timestamp in Europe/Bucharest for the administration area, e.g. "20 dec. 2026, 14:05". */
+export function formatRomanianDateTime(value: Date): string {
+  return new Intl.DateTimeFormat("ro-RO", {
+    timeZone: TIME_ZONE,
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(value);
+}

@@ -39,7 +39,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 - [ ] **Verify help-page numbers against official sources** (112.ro, anes.gov.ro, anpdca.ro).
       Official sites were unreachable from the build environment; numbers shown (112,
       0800 500 333, 119) are consistent across secondary sources only. Then set
-      `CONTACTS_OFFICIALLY_VERIFIED = true` in `src/app/ajutor/page.tsx`.
+      `CONTACTS_OFFICIALLY_VERIFIED = true` in `src/app/(site)/ajutor/page.tsx`.
 - [x] Owner approval of the visual design and Phase 1 implementation (20 December 2026).
 
 ### Known issues / limitations
@@ -113,10 +113,78 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 - [~] Without JavaScript the archive search and pagination work; the filter selects need JS.
 - [ ] Homepage: optional `?an=` / `?judet=` deep links into the map
 
-## Phase 3 — Database and administration (not started)
-- [ ] PostgreSQL/Supabase schema + migrations + RLS; `supabase-repository.ts`
-- [ ] Supabase Auth, server-side authorization, /admin (noindex)
-- [ ] Manual case creation, article management, approval workflow, audit logs
+## Phase 3 — Database and administration (implemented — awaiting owner review)
+
+### Done
+- [x] PostgreSQL schema `femicid` in Supabase migrations: counties, cases, victims, articles,
+      case_articles, administrators, dataset_settings, coverage_gaps, audit_logs, rate_limits;
+      check constraints for publication rules, partial dates, URL format; deferred FK for the
+      primary source; row-level security on every table (policies for `femicid_app` only)
+- [x] Least privilege: NOLOGIN group role `femicid_app`; the website connects as a login member
+      role; no access to `auth.users`; `anon`/`authenticated` get nothing; schema not exposed to
+      the Supabase Data API; the Supabase secret key is used only by CLI scripts
+- [x] Public read path through `security_barrier` views limited to published cases, without
+      moderation fields; exact ages still reduced to age groups before reaching the browser
+- [x] Data sources `database` and `database-demo`; the database records whether it holds a
+      production or demo dataset and a mismatch is a hard error (no silent synthetic data)
+- [x] `npm run db:import-demo` imports the fictional dataset; the database repository returns the
+      same dataset as the bundled JSON (integration test)
+- [x] Supabase Auth: invitation only (sign-ups disabled), password rules, mandatory TOTP
+      authenticator (AAL2) for every admin page and action, enrollment on first sign-in,
+      password reset and invitation via Romanian e-mail templates (token-hash links confirmed by
+      POST, so link scanners cannot consume them)
+- [x] Server-side authorization in every page and Server Action; roles `editor` / `admin`;
+      session cookies httpOnly and scoped to `/admin`; public pages set no cookies
+- [x] Rate limiting (database-backed) for sign-in and password reset; generic error messages
+- [x] `/admin` overview, case list (status tabs, search, county filter, pagination), manual case
+      creation with first source, case editing (all fields, unknown = empty), sources (add, edit,
+      remove, primary), workflow (submit, publish, return to draft, unpublish with reason,
+      republish), publication checks, optional four-eyes rule
+      (`FEMICID_REQUIRE_INDEPENDENT_APPROVAL`), duplicate candidates and merge, deletion of
+      never-published drafts, optimistic concurrency (version)
+- [x] Audit log: append-only (database triggers + privileges), field-level diffs, per-case history
+      and global journal; internal notes never copied into the log
+- [x] Settings (admin role): coverage start date and coverage gaps; administrator list with role
+      changes and deactivation (cannot lock out the last admin); invitations and authenticator resets
+      via `npm run admin`
+- [x] Public cache invalidated on publish/unpublish/merge/settings changes (`updateTag`)
+- [x] Article URL normalization and validation (http/https only, no credentials, IPs or internal
+      hosts; tracking parameters removed); duplicate articles detected with a link to the case
+- [x] Security headers for all routes (frame-ancestors, form-action, base-uri, object-src,
+      X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, COOP, HSTS on https);
+      `no-store` + `noindex` for /admin
+- [x] Privacy page updated: editorial accounts, session cookie limited to the admin area, audit log
+- [x] Tests: 116 unit, 10 database integration (`npm run test:db`), 24 admin e2e
+      (`npm run test:e2e:admin`) incl. axe-core scans of admin pages; public e2e (55) unchanged
+- [x] Docs: `docs/DATABASE.md` (local setup, roles, workflow, production steps), `.env.example`,
+      `.env.local.example`, README, ARCHITECTURE, DATA_SOURCES
+
+### Blockers / must do before using real data in production
+- [ ] Owner review and approval of Phase 3.
+- [ ] Choose and set up hosting + a hosted Supabase project (free tier) — needs the owner's approval
+      (no deployment has been made). Configure custom SMTP for Auth e-mails (the built-in mailer is
+      for testing only) and the Auth settings listed in docs/DATABASE.md.
+- [ ] Backups and restore procedure for the hosted database; retention of audit logs confirmed in
+      the privacy policy.
+- [ ] Set `dataset_settings.coverage_start` (and coverage gaps) before the first real build.
+- [ ] Decide whether to enable `FEMICID_REQUIRE_INDEPENDENT_APPROVAL` (recommended with ≥ 2 editors).
+
+### Known issues / limitations
+- [~] The production build prerenders public pages from the database, so the database must be
+      reachable during `next build`; afterwards admin changes update pages through cache tags.
+- [~] The public archive still filters the full published dataset in the browser (fine for
+      thousands of cases); server-side filtering can be added behind the same URL format.
+- [~] Administrators are invited from the command line (`npm run admin -- invite`), not from the
+      web interface, so the web app never needs the Supabase secret key.
+- [~] No recovery codes for lost authenticators: after verifying the person's identity out of band,
+      run `npm run admin -- reset-mfa --email …`; they set up a new authenticator at the next
+      sign-in. Write this into the operating procedures.
+- [~] Rate limits are per IP and per e-mail; behind a proxy the client IP comes from
+      `x-forwarded-for`, which must be set by a trusted proxy (true on Vercel).
+- [~] Content-Security-Policy restricts framing, forms, base URI and plugins only; a full
+      script-src policy (nonces) is not set yet.
+- [~] Next.js dev mode logs a "params outside Suspense" warning for `/demonstrativ/articol/[id]`
+      (production build unaffected).
 
 ## Phase 4 — AI and automation (not started)
 - [ ] Source configuration, discovery (RSS/APIs), permitted extraction
@@ -125,7 +193,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 
 ## Phase 5 — Production readiness (not started)
 - [ ] Public submissions and correction requests (moderated, rate-limited)
-- [ ] Security, privacy and methodology reviews; security headers
+- [ ] Security, privacy and methodology reviews (baseline security headers added in Phase 3)
 - [ ] Deployment, domain, monitoring, backups
 
 ## Future improvements

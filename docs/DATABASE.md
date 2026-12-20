@@ -1,0 +1,185 @@
+# Database, authentication and the admin area
+
+Phase 3 adds a PostgreSQL database (Supabase), administrator authentication
+(Supabase Auth with mandatory authenticator-app MFA) and the editorial admin
+area at `/admin`. The public site still works without any of it
+(`FEMICID_DATA_SOURCE=demo`).
+
+## Overview
+
+| Piece | Where |
+| --- | --- |
+| Schema, roles, row-level security, audit log | `supabase/migrations/*.sql` |
+| Local stack configuration (Auth settings, e-mail templates) | `supabase/config.jsonc`, `supabase/templates/` |
+| Local-only login role | `supabase/seed.sql` |
+| Connection pool (server-only) | `src/lib/db/pool.ts` |
+| Public read path | `src/lib/data/db-repository.ts` (reads only the `femicid.public_*` views) |
+| Admin data layer | `src/lib/admin/*` |
+| Sessions, MFA, roles | `src/lib/auth/*`, `src/proxy.ts` |
+| Administrator accounts (CLI) | `scripts/admin.ts` |
+| Import the fictional dataset into a database | `scripts/db-import-demo.ts` |
+
+### Data model (schema `femicid`)
+
+- `cases`: one row per incident, with an editorial `workflow_status` (`draft`, `in_review`,
+  `published`, `unpublished`, `merged`) and a `classification_status`
+  (`meets_criteria`, `needs_verification`, `insufficient_information`,
+  `excluded`). Unknown facts are `NULL`. Only `published` cases that meet the published
+  criteria and have a primary source are public; database constraints enforce
+  this. The table also holds moderation fields (`internal_notes`, `review_requested_by`,
+  `version` and so on) that never appear in public views.
+- `victims`: an exact age (0–120 or NULL) per victim. It is used only for age groups in
+  the public projection, so exact ages never leave the server.
+- `articles` and `case_articles`: one article belongs to at most one case. A
+  unique normalized URL means the same article cannot be attached twice.
+- `dataset_settings`: one row holding the dataset kind (`production` or `demo`),
+  the coverage start date and the time public data last changed.
+  `coverage_gaps` lists known gaps in coverage.
+- `administrators`: links `auth.users` to a role (`editor` or `admin`) and an active flag.
+- `audit_logs`: append-only. Triggers reject `UPDATE`, `DELETE` and `TRUNCATE`, and
+  the application role has only `SELECT` and `INSERT` on it.
+- `rate_limits`: fixed-window counters with hashed keys, used by sign-in and
+  password reset.
+- `public_cases`, `public_victims`, `public_case_articles`: the only
+  objects the public site reads. They are `security_barrier` views limited to
+  published cases, without moderation fields.
+
+### Roles and least privilege
+
+- `femicid_app` (NOLOGIN) owns no tables. It has the minimum grants on
+  schema `femicid` and is the only role with row-level-security policies. `anon`
+  and `authenticated` (Supabase's API roles) get nothing, and the
+  schema is not exposed through the Supabase Data API (PostgREST).
+- The website connects as a LOGIN role that is a member of `femicid_app`
+  (`femicid_web` locally). It cannot read `auth.users`, change audit entries or
+  alter the schema.
+- The Supabase secret key is not used by the website at all. It is used only by the
+  administrator CLI and the e2e setup.
+
+### Editorial workflow
+
+```
+draft ──submit──▶ in_review ──publish──▶ published ──unpublish──▶ unpublished
+  ▲                  │                                              │
+  └──return_to_draft─┘◀──────────────return_to_draft────────────────┤
+                                         published ◀──republish─────┘
+```
+
+- Publishing requires the classification "meets criteria", at least one
+  source, a primary source and one victim row per declared victim.
+- Unpublishing requires a reason, which is recorded in the audit log.
+- With `FEMICID_REQUIRE_INDEPENDENT_APPROVAL=true`, the person who sent a case
+  to review cannot publish it.
+- Duplicates are merged into the kept case (sources move; the duplicate stays
+  as `merged`). Only drafts that were never published can be deleted.
+- Every change writes an audit entry in the same transaction: field-level
+  diffs, actor and time. Internal notes are logged as "changed", without
+  their content.
+- Concurrent edits are detected with a version number: the second save fails
+  with a "reload" message instead of overwriting.
+- Publishing, unpublishing, merging and settings changes invalidate the
+  public cache tag (`published-cases`), so the map, archive and statistics
+  update immediately.
+
+### Authentication
+
+- Sign-in is by e-mail and password, followed by a TOTP authenticator code (AAL2 required
+  for every admin page and action). New accounts set up the authenticator on
+  first sign-in.
+- Accounts are created only by invitation (`enable_signup = false`). Passwords
+  must be at least 12 characters, with lower case, upper case and digits.
+- Session cookies (`femicid-admin…`) are httpOnly, `SameSite=Lax`, `Secure` in
+  production and scoped to path `/admin`. Public pages never set or receive
+  cookies.
+- Authorization is checked on the server in every page and Server Action
+  (`requireAdmin()`); the proxy only refreshes the session. `admin` pages
+  (Settings, Administrators) need the `admin` role.
+- Sign-in and password reset are rate-limited per IP and per e-mail address.
+  Error messages are generic, and password-reset responses do not reveal
+  whether an account exists.
+- Admin responses carry `Cache-Control: private, no-store` and
+  `X-Robots-Tag: noindex, nofollow`.
+
+## Local development
+
+Requirements: Docker. The Supabase CLI is a dev dependency.
+
+```bash
+cp .env.local.example .env.local   # then add the keys printed by `npx supabase status`
+npm run db:start          # Postgres, Auth, Kong, Mailpit; applies migrations + seed.sql
+npm run db:import-demo    # optional: fictional dataset into the database
+npm run admin -- create-local --email admin@femicid.test --name "Administrator local" --role admin --password 'LocalAdmin2026x'
+npm run dev               # http://localhost:3000/admin
+```
+
+- If the default image registry is blocked on your network, use
+  `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npm run db:start`.
+- E-mails (invitations, password reset) go to Mailpit at
+  http://127.0.0.1:54324.
+- After editing `supabase/config.jsonc`, restart the stack with
+  `npm run db:stop && npm run db:start`.
+- `npm run db:reset` re-applies migrations and the seed. It deletes local data.
+
+### Tests
+
+```bash
+npm run test:db           # integration tests: a throwaway database per run
+npm run test:e2e:admin    # resets local demo data and e2e accounts, builds, runs Playwright
+```
+
+Both need the local stack. `test:db` creates and drops its own database, so
+your local data is untouched. `test:e2e:admin` re-imports the fictional
+dataset into the local database. It deletes cases you created locally, and
+refuses to run against a non-local Supabase.
+
+## Production setup (when approved — not done yet)
+
+Nothing is deployed. These are the steps for when the owner approves a
+deployment. Hosted Supabase's free plan is sufficient. Do not buy add-ons.
+
+1. **Create the project** and apply the migrations: `supabase link`, then
+   `supabase db push`. Do **not** run `supabase/seed.sql` on a hosted database.
+2. **Create the website's login role** with a generated password, in the SQL
+   editor:
+   ```sql
+   create role femicid_web login password '<generated>' in role femicid_app;
+   ```
+   Use the connection-pooler (transaction mode) URL with this role as
+   `DATABASE_URL`. The user name follows the pooler's `femicid_web.<project-ref>`
+   format.
+3. **Configure Auth** in the dashboard, matching `supabase/config.jsonc`:
+   - disable sign-ups;
+   - set the site URL to the public URL and add `<site>/admin/auth/confirm` as a redirect URL;
+   - minimum password length 12, with lower case, upper case and digits;
+   - enable TOTP MFA;
+   - "Secure password change" on;
+   - paste the Romanian templates from `supabase/templates/` for Invite and Reset password;
+   - configure custom SMTP, because the built-in mailer is for testing only.
+4. **Mark the dataset**: a new database's `dataset_settings.kind` is
+   `production`. Set the coverage start date in `/admin/setari` before the
+   first build. The build fails until it is set.
+5. **Invite the first administrator**:
+   `npm run admin -- invite --email … --name … --role admin`, run from a trusted
+   machine with `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `DATABASE_URL` and
+   `NEXT_PUBLIC_SITE_URL`.
+6. **Website environment**: `FEMICID_DATA_SOURCE=database`, `DATABASE_URL`,
+   `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`. Never set
+   `SUPABASE_SECRET_KEY` there. The database must be reachable at build time.
+7. Review backups, log retention and the privacy policy (pre-release blockers
+   in TASKS.md).
+
+### Administrator accounts
+
+All account commands run from a trusted machine (they need the secret key)
+and write an audit entry:
+
+```bash
+npm run admin -- invite --email ana@example.org --name "Ana" --role editor
+npm run admin -- role --email ana@example.org --role admin
+npm run admin -- deactivate --email ana@example.org   # also possible in /admin/administratori
+npm run admin -- reset-mfa --email ana@example.org    # lost authenticator, after verifying identity
+```
+
+To test the admin area on a hosted database with fictional data, use
+`FEMICID_DATA_SOURCE=database-demo` and `npm run db:import-demo`. The import
+refuses to replace a production dataset that already contains cases.

@@ -1,9 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Newsreader } from "next/font/google";
-import { DemoNotice } from "@/components/layout/DemoNotice";
-import { SiteFooter } from "@/components/layout/SiteFooter";
-import { SiteHeader } from "@/components/layout/SiteHeader";
-import { SITE_DESCRIPTION, SITE_NAME, getSiteUrl, isDemoMode, isIndexingAllowed } from "@/lib/config/site";
+import { SITE_DESCRIPTION, SITE_NAME, getSiteUrl, isIndexingAllowed } from "@/lib/config/site";
 import "./globals.css";
 
 const newsreader = Newsreader({
@@ -49,8 +46,11 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+/**
+ * Document shell shared by the public site ("(site)" route group) and the
+ * administration area ("admin"), which have separate layouts.
+ */
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const demo = isDemoMode();
   return (
     <html lang="ro" className={`${newsreader.variable} ${inter.variable}`}>
       <body className="flex min-h-svh flex-col">
@@ -60,12 +60,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         >
           Sari la conținut
         </a>
-        {demo && <DemoNotice />}
-        <SiteHeader />
-        <div id="continut" className="flex-1">
-          {children}
-        </div>
-        <SiteFooter demo={demo} />
+        {children}
       </body>
     </html>
   );

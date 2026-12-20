@@ -1,0 +1,56 @@
+import { COUNTIES } from "@/lib/geography/counties";
+import { CASE_FIELD_LABELS, CLASSIFICATION_LABELS, WORKFLOW_STATUS_LABELS } from "./workflow";
+
+/** Romanian descriptions of audit actions (pure; used by the admin UI). */
+export const AUDIT_ACTION_LABELS: Record<string, string> = {
+  "case.created": "a creat cazul",
+  "case.updated": "a modificat cazul",
+  "case.deleted": "a șters ciorna",
+  "case.submitted_for_review": "a trimis cazul la verificare",
+  "case.published": "a publicat cazul",
+  "case.republished": "a republicat cazul",
+  "case.unpublished": "a retras cazul de pe site",
+  "case.returned_to_draft": "a întors cazul la ciornă",
+  "case.merged": "a unit cazul cu alt caz",
+  "case.merge_received": "a unit alt caz în acesta",
+  "case.primary_article_changed": "a schimbat sursa principală",
+  "article.added": "a adăugat o sursă",
+  "article.updated": "a modificat o sursă",
+  "article.removed": "a eliminat o sursă",
+  "administrator.granted": "a acordat acces de administrare",
+  "administrator.role_changed": "a schimbat rolul unui cont",
+  "administrator.deactivated": "a dezactivat un cont",
+  "administrator.reactivated": "a reactivat un cont",
+  "administrator.mfa_enrolled": "a configurat autentificarea în doi pași",
+  "administrator.mfa_reset": "a resetat autentificarea în doi pași a unui cont",
+  "administrator.password_changed": "a schimbat parola",
+  "settings.updated": "a modificat setările setului de date",
+  "dataset.demo_imported": "a importat setul de date demonstrativ",
+};
+
+export function auditActionLabel(action: string): string {
+  return AUDIT_ACTION_LABELS[action] ?? action;
+}
+
+const ARTICLE_FIELD_LABELS: Record<string, string> = {
+  url: "Adresă",
+  title: "Titlu original",
+  publicationName: "Publicație",
+  publishedOn: "Data publicării",
+  primaryArticleId: "Sursa principală",
+};
+
+export function fieldLabel(field: string): string {
+  return CASE_FIELD_LABELS[field] ?? ARTICLE_FIELD_LABELS[field] ?? field;
+}
+
+/** Human-readable value for a changed field in the history view. */
+export function formatAuditValue(field: string, value: unknown): string {
+  if (value === null || value === undefined || value === "") return "necunoscut";
+  if (typeof value === "boolean") return value ? "da" : "nu";
+  if (field === "countyCode") return COUNTIES.find((c) => c.code === value)?.name ?? String(value);
+  if (field === "classificationStatus") return CLASSIFICATION_LABELS[value as keyof typeof CLASSIFICATION_LABELS] ?? String(value);
+  if (field === "workflowStatus") return WORKFLOW_STATUS_LABELS[value as keyof typeof WORKFLOW_STATUS_LABELS] ?? String(value);
+  if (Array.isArray(value)) return value.length ? value.map((v) => (v === null ? "necunoscută" : String(v))).join(", ") : "—";
+  return String(value);
+}

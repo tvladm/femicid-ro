@@ -14,23 +14,30 @@ and open issues are in **`TASKS.md`**.
 
 **Phase 1 (visual foundation + interactive map) and Phase 2 (archive, statistics,
 about/methodology, privacy, accessibility; SPEC.md §40) are complete and were
-approved by the owner on 20 December 2026.** Remaining pre-release blockers are
-listed in TASKS.md. Do **not** start Phase 3+
-(database, auth, admin, AI pipeline) without explicit approval.
+approved by the owner on 20 December 2026. Phase 3 (PostgreSQL/Supabase, auth,
+admin area, manual case workflow, audit log) is implemented and awaiting the
+owner's review.** Remaining blockers are listed in TASKS.md. Do **not** start
+Phase 4+ (news sources, AI pipeline, sync jobs, public submissions, deployment)
+without explicit approval.
 
 ## Stack
 
 Next.js 16 (App Router, Turbopack, `cacheComponents`), React 19, TypeScript strict,
 Tailwind CSS v4 (tokens in `src/app/globals.css` `@theme`), Floating UI (popover),
 lucide-react (sparingly), Vitest (unit), Playwright (e2e). D3-geo / topojson /
-polylabel are **build-time only** (`scripts/build-geography.mjs`).
+polylabel are **build-time only** (`scripts/build-geography.mjs`). Phase 3: `pg`
+(node-postgres) for all data access, Supabase **only for Auth** (`@supabase/ssr`,
+TOTP MFA), zod for validation, Supabase CLI (local stack in Docker).
 
 Next.js 16 differs from older versions: read `node_modules/next/dist/docs/` before
 using unfamiliar APIs. Notably, with Cache Components the clock/data reads must be
 inside `"use cache"` (see `src/lib/data/published.ts`); components that read
-`searchParams` sit inside `<Suspense>` (see `src/app/cazuri/page.tsx`); routes stay mounted
+`searchParams` sit inside `<Suspense>` (see `src/app/(site)/cazuri/page.tsx`); routes stay mounted
 (hidden via `<Activity>`), so transient UI (popovers, menus) resets in a
-`useLayoutEffect` cleanup.
+`useLayoutEffect` cleanup, and Playwright selectors need `main:visible`.
+Every admin page exports `instant = false` (it does not cascade from the
+layout). `src/proxy.ts` replaces middleware. `updateTag()` works only in Server
+Actions.
 
 ## Commands
 
@@ -43,7 +50,14 @@ npm run test           # unit tests (Vitest)
 npm run test:e2e       # build + Playwright e2e (chromium; desktop + mobile)
 npm run geo:build      # regenerate map geometry from data/geography/source
 npm run demo:generate  # regenerate deterministic fictional dataset
+npm run db:start       # local Supabase (Docker); SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io if ghcr is blocked
+npm run db:import-demo # fictional dataset into the local database
+npm run admin -- …     # administrator accounts (invite, grant, role, deactivate, reset-mfa, create-local)
+npm run test:db        # DB integration tests (throwaway database)
+npm run test:e2e:admin # admin e2e (resets local demo data + e2e accounts, builds database-demo)
 ```
+
+Local configuration: copy `.env.local.example` to `.env.local` (local-only values).
 
 Plain `npm run build` **fails on purpose** unless `FEMICID_DATA_SOURCE` is set:
 production must never use demo data silently.
@@ -60,8 +74,18 @@ production must never use demo data silently.
   Romanian labels and URL slugs (shared by archive and statistics).
 - `src/lib/archive/filters.ts` — archive URL format, search normalization, filtering,
   pagination. Keep URL parameter names stable: links are shared.
-- `src/lib/data/repository.ts` — data-access interface; `demo-repository.ts` is the
-  only implementation in Phase 1. `public-case.ts` is the client-safe projection.
+- `src/lib/data/repository.ts` — data-access interface; `demo-repository.ts` (JSON)
+  and `db-repository.ts` (reads only the `femicid.public_*` views). `public-case.ts`
+  is the client-safe projection. Data sources: `demo`, `database`, `database-demo`;
+  the database's `dataset_settings.kind` must match.
+- `supabase/migrations/` — schema `femicid`, role `femicid_app`, RLS on every
+  table, append-only `audit_logs`. New tables need RLS + a `femicid_app` policy
+  (a unit test checks). See `docs/DATABASE.md`.
+- `src/lib/auth/session.ts` — `requireAdmin(role)` in every admin page and Server
+  Action (never rely on the proxy for authorization).
+- `src/lib/admin/` — validation (zod), pure workflow rules, mutations (one
+  transaction each, version check, audit entry), URL normalization. User-facing
+  errors are `AdminError`; anything else is logged and replaced by a generic message.
 - `src/components/map/MapExplorer.tsx`, `archive/ArchiveExplorer.tsx`,
   `statistics/StatisticsExplorer.tsx` — client islands; URL is the source of truth
   for archive and statistics filters (`window.history` + `useSearchParams`).
@@ -84,7 +108,11 @@ in English.
 - Demo data must stay obviously fictional: fictional publications, headlines with
   a fictional marker, links only to `/demonstrativ/articol/*`. Unit tests enforce this.
 - No victim photos, addresses, minors' details, or personal profiles. No tracking
-  or analytics (especially on `/ajutor`).
+  or analytics (especially on `/ajutor`). Public pages set no cookies; admin
+  cookies are scoped to `/admin`.
+- Never expose moderation fields (internal notes, workflow, reviewer data) in
+  public views or the browser; internal notes are never copied into the audit log.
+- The Supabase secret key is for CLI scripts only, never the web app.
 - Exact victim ages never leave the server (`victimAgeGroups` only); demographic
   counts of 1–2 are suppressed in single-county statistics and always for minors.
 - Statistics: unknown is never "no"; show denominators and missing-data coverage;

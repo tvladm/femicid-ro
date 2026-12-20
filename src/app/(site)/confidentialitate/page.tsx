@@ -14,6 +14,7 @@ const TOC: TocItem[] = [
   { id: "ajutor", label: "Pagina de ajutor" },
   { id: "cazuri", label: "Date despre cazuri" },
   { id: "linkuri", label: "Linkuri externe" },
+  { id: "echipa", label: "Echipa editorială" },
   { id: "pastrare", label: "Păstrarea datelor" },
   { id: "solicitari", label: "Solicitări și corecturi" },
   { id: "stadiu", label: "Stadiul acestei politici" },
@@ -31,9 +32,9 @@ export default function PrivacyPage() {
     >
       <ArticleSection id="pe-scurt" title="Pe scurt">
         <ul>
-          <li>Nu există conturi de utilizator, formulare sau abonamente.</li>
+          <li>Nu există conturi pentru vizitatori, formulare sau abonamente.</li>
           <li>Nu folosim instrumente de analiză a traficului, publicitate, pixeli de urmărire sau rețele sociale încorporate.</li>
-          <li>Site-ul nu setează cookie-uri.</li>
+          <li>Paginile publice nu setează cookie-uri. Singurele cookie-uri sunt cele de sesiune ale echipei editoriale, folosite doar în zona de administrare.</li>
           <li>Fonturile, harta și datele sunt servite direct de site, fără cereri către servicii terțe.</li>
         </ul>
       </ArticleSection>
@@ -84,6 +85,18 @@ export default function PrivacyPage() {
         </p>
       </ArticleSection>
 
+      <ArticleSection id="echipa" title="Echipa editorială">
+        <p>
+          Cazurile sunt adăugate și verificate de membri ai echipei editoriale, într-o zonă de administrare separată, accesibilă doar prin
+          invitație și cu autentificare în doi pași. Pentru fiecare cont păstrăm adresa de e-mail, numele afișat și rolul.
+        </p>
+        <p>
+          La conectare se setează cookie-uri de sesiune, necesare autentificării, valabile doar în zona de administrare; vizitatorii paginilor
+          publice nu le primesc. Fiecare modificare a unui caz este înregistrată într-un jurnal intern (cine, ce și când), pentru ca
+          corecturile să poată fi urmărite. Jurnalul nu este public, iar notele interne ale echipei nu sunt copiate în el.
+        </p>
+      </ArticleSection>
+
       <ArticleSection id="pastrare" title="Păstrarea datelor">
         <p>Propunere de politică de păstrare, care va fi confirmată înainte de lansarea publică:</p>
         <dl className="mt-2 divide-y divide-line border-y border-line">
@@ -99,6 +112,10 @@ export default function PrivacyPage() {
             [
               "Solicitări de corectare",
               "Păstrate până la rezolvare și cel mult 12 luni după aceea, pentru evidența modificărilor. Datele de contact ale persoanei care trimite solicitarea nu sunt publicate și nu sunt folosite în alt scop.",
+            ],
+            [
+              "Conturile echipei și jurnalul modificărilor",
+              "Conturile sunt dezactivate când accesul nu mai este necesar. Jurnalul modificărilor este păstrat cât timp funcționează platforma, pentru trasabilitatea corecturilor.",
             ],
             ["Jurnale tehnice ale serverului", "Cel mult 30 de zile, cu excepția situațiilor în care sunt necesare pentru investigarea unui incident de securitate."],
             ["Date despre vizitatori", "Nu sunt colectate."],

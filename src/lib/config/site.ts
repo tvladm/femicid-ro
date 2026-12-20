@@ -6,9 +6,17 @@ import "server-only";
  * so configuration mistakes fail loudly at build/render time.
  */
 
-export type DataSource = "demo";
+/**
+ * - "demo": the bundled fictional dataset (src/data/demo/dataset.json).
+ * - "database": real data from PostgreSQL. The database must be marked as a
+ *   production dataset (femicid.dataset_settings.kind = 'production').
+ * - "database-demo": PostgreSQL holding fictional data imported with
+ *   `npm run db:import-demo`, for local development and end-to-end tests.
+ *   The database must be marked kind = 'demo'; the site is labelled as a demo.
+ */
+export type DataSource = "demo" | "database" | "database-demo";
 
-const DATA_SOURCES: readonly DataSource[] = ["demo"];
+const DATA_SOURCES: readonly DataSource[] = ["demo", "database", "database-demo"];
 
 /**
  * Which dataset the site renders.
@@ -22,8 +30,8 @@ export function getDataSource(): DataSource {
   if (!raw) {
     if (process.env.NODE_ENV !== "production") return "demo";
     throw new Error(
-      "FEMICID_DATA_SOURCE is not set. Set FEMICID_DATA_SOURCE=demo to build " +
-        "with the fictional demonstration dataset (the only source available in Phase 1).",
+      "FEMICID_DATA_SOURCE is not set. Set FEMICID_DATA_SOURCE=database for real data, " +
+        "or FEMICID_DATA_SOURCE=demo to build with the fictional demonstration dataset.",
     );
   }
   if (!DATA_SOURCES.includes(raw as DataSource)) {
@@ -32,8 +40,14 @@ export function getDataSource(): DataSource {
   return raw as DataSource;
 }
 
+/** Whether the site shows fictional data (and must label itself as a demonstration). */
 export function isDemoMode(): boolean {
-  return getDataSource() === "demo";
+  return getDataSource() !== "database";
+}
+
+/** Whether cases are read from (and administered in) PostgreSQL. */
+export function usesDatabase(): boolean {
+  return getDataSource() !== "demo";
 }
 
 /** Absolute production URL, e.g. https://femicid.ro. Only used when configured. */

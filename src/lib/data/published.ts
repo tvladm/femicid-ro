@@ -1,11 +1,17 @@
 import "server-only";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { currentYearInBucharest, todayInBucharest } from "@/lib/formatting/dates";
 import { sortByRecency, yearRange, yearsWithData } from "@/lib/statistics/aggregate";
 import type { YearRange } from "@/lib/statistics/periods";
 import type { DatasetMeta } from "@/types/case";
 import { getCaseRepository } from "./repository";
 import { toPublicCase, type PublicCase } from "./public-case";
+
+/**
+ * Cache tag for everything derived from published cases. Administrative
+ * actions that change public data call updateTag(PUBLIC_DATA_TAG).
+ */
+export const PUBLIC_DATA_TAG = "published-cases";
 
 export interface PublishedData {
   meta: DatasetMeta;
@@ -27,6 +33,7 @@ export interface PublishedData {
 export async function getPublishedData(): Promise<PublishedData> {
   "use cache";
   cacheLife("hours");
+  cacheTag(PUBLIC_DATA_TAG);
 
   const { meta, cases } = await getCaseRepository().getPublishedDataset();
   const publicCases = sortByRecency(cases.map(toPublicCase));

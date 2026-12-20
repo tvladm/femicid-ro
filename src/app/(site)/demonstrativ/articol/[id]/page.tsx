@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/Container";
 import { isDemoMode } from "@/lib/config/site";
-import { getCaseRepository } from "@/lib/data/repository";
+import { getPublishedData } from "@/lib/data/published";
 import { formatRomanianDate } from "@/lib/formatting/dates";
 
 /**
@@ -16,25 +16,24 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-async function findArticle(id: string) {
-  if (!isDemoMode()) return null;
-  const { cases } = await getCaseRepository().getPublishedDataset();
-  for (const c of cases) {
-    const article = c.articles.find((a) => a.id === id);
-    if (article) return article;
-  }
-  return null;
+const PATH_PREFIX = "/demonstrativ/articol/";
+
+/** Fictional articles are addressed by URL, which is stable in the JSON file and the database. */
+async function demoArticles() {
+  if (!isDemoMode()) return [];
+  const { cases } = await getPublishedData();
+  return cases.flatMap((c) => [c.primarySource, ...c.otherSources]).filter((a) => a.url.startsWith(PATH_PREFIX));
 }
 
 export async function generateStaticParams() {
-  if (!isDemoMode()) return [{ id: "_" }];
-  const { cases } = await getCaseRepository().getPublishedDataset();
-  return cases.flatMap((c) => c.articles.map((a) => ({ id: a.id })));
+  const articles = await demoArticles();
+  if (articles.length === 0) return [{ id: "_" }];
+  return articles.map((a) => ({ id: a.url.slice(PATH_PREFIX.length) }));
 }
 
 export default async function DemoArticlePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const article = await findArticle(id);
+  const article = (await demoArticles()).find((a) => a.url === `${PATH_PREFIX}${id}`);
   if (!article) notFound();
 
   return (
