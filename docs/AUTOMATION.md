@@ -51,7 +51,9 @@ by mistake, "Alt incident: scoate din grup" separates it.
    publication's own host (or a subdomain) are used: a feed announced on the
    page but hosted elsewhere (a proxy or feed generator that scrapes the site)
    is ignored and noted, because it would sidestep the publisher's robots.txt
-   and terms. Add other sites from
+   and terms. The sync applies the same rule to existing sources: a source
+   whose address is not on its publication's site is never fetched, and the
+   run reports an error until it is disabled. Add other sites from
    `/admin/surse/noua` (only the address is needed).
 2. **Terms of use.** Check each publisher's terms (and the result of detection,
    recorded in each source's notes), then enable the sources: individually, or

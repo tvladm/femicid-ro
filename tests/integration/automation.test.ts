@@ -275,3 +275,30 @@ describe("listing pages and GDELT", () => {
     await expect(incidents.rejectIncident(admin, a.id, view!.token, "x")).rejects.toThrow(/decizie/);
   });
 });
+
+describe("sources served from another site", () => {
+  it("never fetches a feed that is not on the publication's own site", async () => {
+    const id = await sources.createSource(admin, {
+      name: "Arhiva Fictivă (flux preluat)",
+      kind: "rss",
+      feedUrl: "https://stiri.fictiv.test/feed.xml",
+      homepageUrl: "https://arhiva.fictiv.test/",
+      searchQuery: null,
+      linkPattern: null,
+      scope: "national",
+      countyCode: null,
+      enabled: true,
+      monitor: true,
+      termsChecked: true,
+      pollIntervalHours: 1,
+      maxItemsPerRun: 100,
+      notes: null,
+    });
+    const before = news.requests.filter((r) => r === "stiri.fictiv.test /feed.xml").length;
+    const run = await pipeline.runSync({ trigger: "manual", triggeredBy: admin.userId, sourceId: id });
+    expect(run.failures).toBe(1);
+    expect(run.candidatesCreated).toBe(0);
+    expect(news.requests.filter((r) => r === "stiri.fictiv.test /feed.xml").length).toBe(before);
+    await db.admin.query("update femicid.news_sources set enabled = false where id = $1", [id]);
+  });
+});

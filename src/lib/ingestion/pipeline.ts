@@ -22,6 +22,7 @@ import {
 } from "./discovery";
 import { METHODOLOGY_VERSION, readExtraction, type SourceMaterial } from "./extraction";
 import { FeedParseError, parseFeed } from "./feeds";
+import { isOnSite } from "./detect";
 import { decodeText, FetchError, safeFetch, userAgent } from "./fetcher";
 import { REVIEWABLE_STATUSES } from "./statuses";
 import { matchesTopic } from "./heuristic";
@@ -32,6 +33,14 @@ import { readIngestionSettings, type IngestionSettings } from "./settings";
 import { truncate } from "./text";
 
 const NEW_ARTICLE_NOUN = { one: "articol nou", many: "articole noi" };
+
+function isOnSiteUrl(url: string, homepage: string): boolean {
+  try {
+    return isOnSite(url, new URL(homepage));
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Synchronization: discovers new articles in the configured sources (feeds,
@@ -244,6 +253,7 @@ interface SourceRow {
   name: string;
   kind: SourceKind;
   feed_url: string;
+  homepage_url: string | null;
   link_pattern: string | null;
   poll_interval_hours: number;
   max_items_per_run: number;
@@ -407,6 +417,14 @@ function sourceErrorMessage(error: unknown): string | null {
 async function discoverSource(ctx: RunContext, source: SourceRow): Promise<void> {
   const db = ctx.db;
   ctx.counters.sourcesChecked++;
+  // A feed of a publication must be on its own site: one served elsewhere (a
+  // proxy or a feed generator scraping the site) would sidestep its robots.txt
+  // and terms. Such a source is never fetched.
+  if (source.kind !== "gdelt" && source.homepage_url && !isOnSiteUrl(source.feed_url, source.homepage_url)) {
+    ctx.counters.failures++;
+    ctx.log("error", `${source.name}: adresa nu este pe site-ul publicației; sursa nu este citită. Dezactivați-o.`);
+    return;
+  }
   try {
     const result = await monitorEntries(ctx, source);
     let created = 0;
@@ -868,7 +886,7 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
     try {
       if (options.discover !== false && !options.candidateIds) {
         const { rows: sources } = await pool.query<SourceRow>(
-          `select id, name, kind, feed_url, link_pattern, poll_interval_hours, max_items_per_run, consecutive_failures, etag, last_modified, last_success_at
+          `select id, name, kind, feed_url, homepage_url, link_pattern, poll_interval_hours, max_items_per_run, consecutive_failures, etag, last_modified, last_success_at
              from femicid.news_sources
             where enabled and ($1::uuid is null or id = $1::uuid)
               and ($1::uuid is not null or (monitor and (next_check_at is null or next_check_at <= now())))

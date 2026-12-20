@@ -348,7 +348,11 @@ encrypted backups, private stage first).
       yielded no usable source)
 - [x] Detection ignores feeds and sitemaps hosted outside the publication's own domain (found in
       production: an Agerpres page announced a feed served through a third-party proxy and feed
-      generator); unit + integration tests. Owner: disable the existing Agerpres RSS source
+      generator); unit + integration tests. The sync never fetches such a source (error in the
+      run log until disabled). Owner: disable the existing Agerpres RSS source
+- [x] Methodology 2026-12-v4 after the first production sync (4 of 5 queued articles unrelated):
+      a woman's violent death in one sentence; "victima" is not a female signal; "found dead" goes
+      to review; anniversaries not relevant; conflicting counties stay unknown
 - [ ] Limit Vercel variables to Production or disable preview deployments
 - [ ] Schedule secrets, backups, sources and backfill (plan steps 7–11)
 
