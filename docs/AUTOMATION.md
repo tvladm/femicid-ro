@@ -152,7 +152,13 @@ model that answered is recorded with the result.
   - Run 2 (Digi24 and Știrile ProTV): 5,210 entries seen, 36 kept and
     analysed, county found in 17; the same incident reported by both outlets
     was grouped automatically. No errors.
-  - Quality, by reading the results: most true reports of women killed in
+  - Run 3 (same two sites, methodology `2026-12-v3`, incidents abroad
+    filtered out): of the same 36 articles, 14 went to "likely irrelevant"
+    (all about incidents outside Romania or unrelated) and 22 to the review
+    queue (down from 33); no incident in Romania was filtered out. About a
+    third of the remaining queue is still noise (obituaries, male victims,
+    attempts).
+  - Quality, by reading the results of runs 1–2: most true reports of women killed in
     Romania were classified `possible_femicide` or `requires_review`, but
     roughly 40% of the queue was noise the rules cannot exclude (deaths abroad
     or in wars, obituaries, male victims), and several duplicates stay

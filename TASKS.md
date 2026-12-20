@@ -302,7 +302,8 @@ work should be Approve/Reject only. Operations, services and costs: `docs/AUTOMA
 - [~] Rule-based analyser on real articles: about 40% of the review queue is noise (deaths abroad
       or in wars, obituaries, male victims) and duplicates without a date or locality stay
       separate. The optional AI analyser should reduce both. Incidents abroad are filtered out
-      since `2026-12-v3` (owner's decision, 20 December 2026), when the headline says so.
+      since `2026-12-v3` (owner's decision, 20 December 2026), when the headline says so; on real
+      articles this cut the review queue from 33 to 22 without dropping any incident in Romania.
 - [~] Backfill depth depends on each site's sitemaps; GDELT covers about three months.
 - [~] Articles without a publication date cannot become sources by one click (the detailed form
       is needed); they stay in the queue, suggested for the case.
