@@ -99,3 +99,49 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Long-form editorial text (About, Privacy). Layered so utilities can override. */
+@layer components {
+.prose-editorial p,
+.prose-editorial li {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--color-ink-2);
+}
+.prose-editorial strong {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.prose-editorial h3 {
+  margin-top: 1.75rem;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.prose-editorial ul,
+.prose-editorial ol.list {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+}
+.prose-editorial ul {
+  list-style: disc;
+}
+.prose-editorial ol.list {
+  list-style: decimal;
+}
+.prose-editorial li::marker {
+  color: var(--color-muted);
+}
+.prose-editorial a:not([class]) {
+  color: var(--color-burgundy);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+.prose-editorial a:not([class]):hover {
+  color: var(--color-burgundy-dark);
+  text-decoration-color: currentColor;
+}
+}

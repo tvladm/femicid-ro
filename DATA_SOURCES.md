@@ -50,6 +50,11 @@ real incidents, no real localities, no real people and no real publications;
 every headline carries an explicit fictional marker; links go to local stand-in
 pages. Unit tests enforce these constraints.
 
+Phase 2 added the optional fields `previousViolenceReported`,
+`protectionOrderIssued` and `previousThreatsDocumented` (many values `null`) and
+one fictional minor victim, generated in a second pass with an independent
+random stream so all earlier counts are unchanged.
+
 Future real data (Phase 3–4) will be documented here per source: publication,
 discovery method (RSS, official API, permitted crawling), terms of use and
 robots.txt compliance, and what is stored (metadata, URL, extracted facts —
@@ -63,8 +68,22 @@ Council of Europe help-lines listing); the official sites (112.ro, anes.gov.ro,
 anpdca.ro) were unreachable from the build environment. **They must be verified
 against official sources before public release** (tracked in TASKS.md).
 
-## Future: population statistics
+## Methodology reference
 
-Population-adjusted rates (Phase 2) will use Institutul Național de Statistică
-(INS) data — preferably female resident population by county — with the reference
-year and source cited on the statistics page.
+`/despre` cites UNODC and UN Women (2022), *Statistical framework for measuring
+the gender-related killings of women and girls (also referred to as
+"femicide/feminicide")*, endorsed by the UN Statistical Commission in March 2022
+(https://www.unodc.org/documents/data-and-analysis/statistics/Statistical_framework_femicide_2022.pdf).
+Verified via web search: title, publishers, endorsement, the three categories
+(intimate partners, other family members, other perpetrators with a modus
+operandi or context indicating gender-related motivation) and the rule that the
+third category requires at least one of eight criteria. The PDF itself could not
+be opened from the build environment, so the eight criteria are not yet listed
+on the page (tracked in TASKS.md).
+
+## Population statistics (not yet used)
+
+Population-adjusted rates will use Institutul Național de Statistică (INS) data
+— preferably female resident population by county — with the reference year and
+source cited on the statistics page. INS sites were unreachable from the build
+environment, so `/statistici` currently shows no rates and explains why.

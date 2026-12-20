@@ -3,7 +3,7 @@ export interface NavItem {
   label: string;
 }
 
-/** Primary navigation. Phase 1: future sections lead to intentional placeholder pages. */
+/** Primary navigation. */
 export const PRIMARY_NAV: readonly NavItem[] = [
   { href: "/", label: "Hartă" },
   { href: "/cazuri", label: "Cazuri" },

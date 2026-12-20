@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { interiorPoint, trackConsole } from "./helpers";
 
@@ -33,5 +34,32 @@ test.describe("mobile", () => {
     await page.getByRole("navigation", { name: "Navigație principală (mobil)" }).getByRole("link", { name: "Statistici" }).click();
     await expect(page).toHaveURL("/statistici");
     await expect(page.getByRole("button", { name: "Deschide meniul" })).toBeVisible();
+  });
+
+  for (const path of ["/cazuri", "/statistici", "/despre", "/ajutor"]) {
+    test(`${path} fits the screen without horizontal overflow`, async ({ page }) => {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test("archive filters open on demand and pass axe checks", async ({ page }) => {
+    await page.goto("/cazuri?judet=cluj");
+    await expect(page.getByLabel("Vârsta victimei")).toBeHidden();
+    await page.getByRole("button", { name: /Filtre/ }).click();
+    await expect(page.getByLabel("Vârsta victimei")).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  test("county bottom sheet passes axe checks", async ({ page }) => {
+    await page.goto("/");
+    const path = page.locator('path[data-county="CJ"]');
+    await path.click({ position: await interiorPoint(page, "CJ") });
+    await expect(page.getByRole("dialog")).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
   });
 });

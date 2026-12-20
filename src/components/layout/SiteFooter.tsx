@@ -4,6 +4,13 @@ import { SITE_DESCRIPTION } from "@/lib/config/site";
 import { Wordmark } from "./Wordmark";
 import { HELP_NAV, PRIMARY_NAV } from "./navigation";
 
+const FOOTER_NAV = [
+  ...PRIMARY_NAV,
+  { href: "/despre#metodologie", label: "Metodologie" },
+  { href: "/confidentialitate", label: "Confidențialitate" },
+  HELP_NAV,
+];
+
 interface SiteFooterProps {
   demo: boolean;
 }
@@ -30,7 +37,7 @@ export function SiteFooter({ demo }: SiteFooterProps) {
         </div>
         <nav aria-label="Navigație în subsolul paginii">
           <ul className="grid grid-cols-2 gap-x-12 gap-y-2.5 text-[0.9375rem] sm:grid-cols-[auto_auto]">
-            {[...PRIMARY_NAV, { href: "/despre#metodologie", label: "Metodologie" }, HELP_NAV].map((item) => (
+            {FOOTER_NAV.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className="text-ink-2 transition-colors hover:text-ink">
                   {item.label}

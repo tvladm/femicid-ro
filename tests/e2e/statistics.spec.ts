@@ -20,7 +20,7 @@ test.describe("statistics", () => {
     await expect(page).toHaveURL(/\?an=2026$/);
     await expect(page.locator("dl > div").first().locator("dd").first()).toHaveText("46");
     await expect(page.getByText(/În perioada 1 ianuarie – 15 decembrie 2026 au fost documentate 46 de cazuri/)).toBeVisible();
-    await page.getByLabel("Județ").selectOption("CJ");
+    await page.getByLabel("Județ", { exact: true }).selectOption("CJ");
     await expect(page).toHaveURL(/\?judet=cluj&an=2026$/);
     await expect(page.locator("dl > div").first().locator("dd").first()).toHaveText("6");
   });
@@ -41,6 +41,8 @@ test.describe("statistics", () => {
 
   test("chart values are reachable from the keyboard", async ({ page }) => {
     await page.goto("/statistici?an=2025");
+    // Key handlers attach on hydration.
+    await page.waitForLoadState("networkidle");
     const chart = page.locator("figure").first().locator("[role=group]");
     await chart.focus();
     await page.keyboard.press("ArrowRight");

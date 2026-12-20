@@ -1,15 +1,17 @@
 # Architecture
 
-Phase 1 is a statically rendered Next.js 16 application with a single client
-"island" for the interactive map. There is no backend; data comes from a local,
-fictional dataset behind a repository interface that a database implementation
-will replace in Phase 3.
+A Next.js 16 application rendered with Cache Components / Partial Prerendering.
+Interactive parts are client "islands" (map, archive, statistics). There is no
+backend; data comes from a local, fictional dataset behind a repository
+interface that a database implementation will replace in Phase 3.
 
 ## Rendering & state
 
 ```
 app/layout.tsx (server)      DemoNotice · SiteHeader (client: active link, mobile menu) · SiteFooter
-app/page.tsx   (server)      getHomepageData()  ── "use cache", cacheLife("hours")
+lib/data/published.ts        getPublishedData() ── "use cache", cacheLife("hours"): public cases,
+                             years, range, today and current year (Europe/Bucharest)
+app/page.tsx   (server)      getHomepageData() (derived from getPublishedData)
   ├─ <h1>
   ├─ MapExplorer (client)     period, selection, hover state
   │    ├─ summary sentence    nationalSummary()
@@ -23,6 +25,36 @@ app/page.tsx   (server)      getHomepageData()  ── "use cache", cacheLife("h
   ├─ RecentCases (server)    first 8 of the sorted case list
   └─ DataNote    (server)
 ```
+
+Archive and statistics pages:
+
+```
+app/cazuri/page.tsx      static shell (heading, last update) + <Suspense>
+  └─ RequestTimeArchive  awaits searchParams ⇒ rendered per request (◐ PPR)
+       └─ ArchiveExplorer (client)   URL = source of truth for filters
+            ├─ ArchiveSearch         local draft text, written to URL after 300 ms (replaceState)
+            ├─ ArchiveFiltersPanel   selects / date inputs → pushState
+            └─ ArchiveResults        count (live region), tags, month groups, Pagination (<a href>)
+app/statistici/page.tsx  same pattern → StatisticsExplorer (client)
+  ├─ ColumnChart / CumulativeChart   SVG at measured pixel width, hover + arrow-key readout
+  ├─ BarList / TriStateRow           HTML bars (scale with text)
+  └─ TableView                       <details> table for every chart
+```
+
+- **URL state** uses `window.history.pushState/replaceState`, which Next.js
+  integrates with `useSearchParams` (no server round trip). External URL changes
+  (back/forward, links from the map or header) re-sync the search draft.
+- **Filtering** is pure: `src/lib/archive/filters.ts` (parse/serialize params,
+  normalized search index, `applyArchiveFilters`, `paginate`). Statistics come
+  from `src/lib/statistics/stats.ts`; categories and labels from
+  `src/lib/classification/categories.ts`, shared by both pages.
+- **Rules encoded in the statistics library**: unknown is a category, never "no";
+  shares use known values as denominator; victims vs incidents counted separately;
+  months after the data cut-off are "unavailable", not zero; partial years flagged;
+  previous-year comparison only over the same calendar span; demographic counts
+  of 1–2 suppressed in county scope and always for minors (`isSuppressed`).
+
+Homepage:
 
 - **Period changes** are pure client computations over the already-loaded case
   list (`summarize`, `casesInCounty`) — no network requests, no reloads.
@@ -49,6 +81,7 @@ app/page.tsx   (server)      getHomepageData()  ── "use cache", cacheLife("h
 | `locality`, `areaType` | `null` when unknown |
 | `victimCount`, `victims[].age` | `null` when unknown |
 | `perpetratorRelationship` | enum or `null` |
+| `previousViolenceReported`, `protectionOrderIssued`, `previousThreatsDocumented` | `boolean` or `null` (unknown ≠ false) |
 | `displayTitle` | editorial override of the headline |
 | `articles[]`, `primaryArticleId` | one incident, many sources |
 
@@ -60,6 +93,8 @@ year; rendered hatched, distinct from zero).
 browser. It derives `referenceDate` (incident date, else the primary article's
 publication date, with `referenceIsIncidentDate` so the UI never silently
 substitutes one for the other) and de-duplicates secondary sources by URL.
+Victim ages are reduced to age groups (`victimAgeGroups`): exact ages never
+reach the browser, and minors only appear as "Sub 18 ani".
 
 ### Planned relational schema (Phase 3)
 
@@ -109,11 +144,23 @@ Bucharest when it renders smaller than ~22px.
 comparability across periods; `NO_COVERAGE_STYLE` for missing coverage (hatched).
 `getCaseColor(count)` is the single mapping used by map and legend.
 
+## Charts
+
+Hand-built SVG/HTML, no chart library. Colour roles in `src/lib/statistics/chart.ts`:
+accent (burgundy) for the data being read, a lighter step for incomplete periods,
+warm gray for comparison/"no", light gray for unknown — checked for contrast and
+colour-vision separation against the page background. Every chart has a text
+alternative (table view) and keyboard access; tooltips never gate values.
+
 ## Testing
 
 - `tests/unit` — county registry, geometry integrity, colour scale, Romanian
-  grammar and dates, aggregation invariants, demo-data ethics.
+  grammar and dates, aggregation invariants, demo-data ethics, archive URL
+  parsing/search/filters/pagination, statistics invariants and privacy rules.
 - `tests/e2e` — real-browser checks of map size/centring, period switching,
   tooltip, popover placement/viewport containment, Escape/focus return, empty
   states, multi-source expansion, recent-case ordering, keyboard access, mobile
-  bottom sheet, overflow, placeholder pages, 404, console cleanliness.
+  bottom sheet, overflow, 404, console cleanliness; archive search/filters/URL
+  sync/back button/pagination focus; statistics filters, partial-year labels,
+  table views, keyboard chart readout, small-group suppression, CSV download;
+  axe-core WCAG 2.1 A/AA scans (`accessibility.spec.ts`, plus mobile).

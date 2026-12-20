@@ -41,7 +41,7 @@ export function Pagination({ page, pageCount, filters, onPage }: PaginationProps
               <span className="max-sm:sr-only">Înapoi</span>
             </a>
           ) : (
-            <span aria-hidden className={`${base} gap-1 text-line-strong`}>
+            <span aria-hidden className={`${base} gap-1 text-muted`}>
               <ChevronLeft size={16} strokeWidth={1.75} />
               <span className="max-sm:hidden">Înapoi</span>
             </span>
@@ -73,7 +73,7 @@ export function Pagination({ page, pageCount, filters, onPage }: PaginationProps
               <ChevronRight size={16} strokeWidth={1.75} aria-hidden />
             </a>
           ) : (
-            <span aria-hidden className={`${base} gap-1 text-line-strong`}>
+            <span aria-hidden className={`${base} gap-1 text-muted`}>
               <span className="max-sm:hidden">Înainte</span>
               <ChevronRight size={16} strokeWidth={1.75} />
             </span>

@@ -60,3 +60,17 @@ export const SITE_NAME = "Femicid România";
 export const SITE_WORDMARK = "femicid.ro";
 export const SITE_DESCRIPTION =
   "Platformă independentă pentru documentarea și monitorizarea cazurilor de femicid din România.";
+
+const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
+
+/**
+ * Public contact address for corrections and questions, if the owner has
+ * configured one (FEMICID_CONTACT_EMAIL). Never invented: without it, pages
+ * say that contact details are not yet published.
+ */
+export function getContactEmail(): string | null {
+  const raw = process.env.FEMICID_CONTACT_EMAIL?.trim();
+  if (!raw) return null;
+  if (!EMAIL.test(raw)) throw new Error(`FEMICID_CONTACT_EMAIL is not a valid e-mail address: "${raw}"`);
+  return raw;
+}

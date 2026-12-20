@@ -46,7 +46,7 @@ export function ArchiveSearch({ value, onChange, onFocus, onBlur, onSubmit }: Ar
           onChange={(e) => onChange(e.target.value)}
           onFocus={onFocus}
           onBlur={onBlur}
-          placeholder="Titlu, județ, localitate sau publicație"
+          placeholder="Titlu, județ sau publicație"
           autoComplete="off"
           spellCheck={false}
           aria-describedby="cautare-ajutor"
@@ -67,7 +67,7 @@ export function ArchiveSearch({ value, onChange, onFocus, onBlur, onSubmit }: Ar
         )}
       </div>
       <p id="cautare-ajutor" className="mt-1.5 text-[0.8125rem] text-muted">
-        Diacriticele sunt opționale: „Iasi” găsește și „Iași”.
+        Caută și după localitate. Diacriticele sunt opționale: „Iasi” găsește și „Iași”.
       </p>
     </form>
   );

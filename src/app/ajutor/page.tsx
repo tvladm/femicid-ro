@@ -67,7 +67,7 @@ export default function HelpPage() {
                 <a
                   href={`tel:${h.tel}`}
                   className="tabular font-serif text-[2rem] leading-none font-normal whitespace-nowrap text-burgundy hover:text-burgundy-dark"
-                  aria-label={`Sună la ${h.number.split("").join(" ")}`}
+                  aria-label={`Sună la ${h.number}`}
                 >
                   {h.number}
                 </a>

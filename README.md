@@ -1,10 +1,16 @@
 # femicid.ro — Femicid România
 
 Independent public-interest platform documenting femicide cases reported in
-Romania. Phase 1 delivers the visual foundation: a large, interactive choropleth
-map of Romania's 42 first-level administrative units, county popovers listing
-the source articles, a period selector, the latest cases, and intentional
-placeholder pages for future sections.
+Romania:
+
+- **Hartă** (`/`) — a large, interactive choropleth map of Romania's 42
+  first-level administrative units, county popovers listing the source
+  articles, a period selector and the latest cases (Phase 1).
+- **Cazuri** (`/cazuri`) — searchable, filterable, shareable archive (Phase 2).
+- **Statistici** (`/statistici`) — charts with denominators, missing-data coverage
+  and an aggregated CSV export (Phase 2).
+- **Despre proiect** (`/despre`) — mission and methodology; **Confidențialitate**
+  (`/confidentialitate`); **Ai nevoie de ajutor?** (`/ajutor`).
 
 > **This build uses fictional demonstration data.** Every case, headline and
 > publication shown is invented and labelled as such in the interface.
@@ -48,7 +54,8 @@ data can never be deployed by accident.
 
 ```bash
 npm run check      # TypeScript, ESLint, unit tests
-npm run test:e2e   # production build + Playwright (desktop 1440×900 and iPhone 13 viewports)
+npm run test:e2e   # production build + Playwright (desktop 1440×900 and iPhone 13 viewports),
+                   # including axe-core accessibility scans
 ```
 
 E2E tests use Chromium. If you install Playwright yourself, run
@@ -70,7 +77,8 @@ Controlled by `FEMICID_DATA_SOURCE` (see `.env.example`). With `demo`:
 Not deployed yet; deployment requires the owner's approval. When approved:
 
 1. Import the GitHub repository in Vercel (framework preset: Next.js).
-2. Add the environment variable `FEMICID_DATA_SOURCE=demo`.
+2. Add the environment variable `FEMICID_DATA_SOURCE=demo` (optionally
+   `FEMICID_CONTACT_EMAIL`, only with a real, monitored address).
 3. Deploy. Leave `NEXT_PUBLIC_SITE_URL` and `FEMICID_ALLOW_INDEXING` unset for previews.
 
 ## Project structure
@@ -79,13 +87,17 @@ Not deployed yet; deployment requires the owner's approval. When approved:
 data/geography/source/     Raw boundary subset (Natural Earth, public domain)
 public/geography/          Optimized TopoJSON (WGS84) for future consumers
 scripts/                   build-geography.mjs, generate-demo-data.ts
-src/app/                   Routes: / /cazuri /statistici /despre /ajutor, icons, robots, sitemap
-src/components/layout/     Header, footer, wordmark, demo notice, placeholder page
+src/app/                   Routes: / /cazuri /statistici /despre /confidentialitate /ajutor,
+                           icons, robots, sitemap
+src/components/layout/     Header, footer, wordmark, demo notice, article page layout
 src/components/map/        Map, tooltip, popover, bottom sheet, legend, period selector
+src/components/archive/    Archive explorer, search, filters, results, pagination
+src/components/statistics/ Statistics explorer, column/line charts, bar lists, table views
 src/components/cases/      Recent cases list, data note, source links
 src/data/demo/             Fictional deterministic dataset (JSON)
 src/data/geography/        Generated, pre-projected map geometry (JSON)
-src/lib/                   config, data access, geography, formatting, statistics, colour scale
+src/lib/                   config, data access, geography, formatting, classification,
+                           archive filters, statistics, CSV, colour scale
 src/types/                 Case data model
 tests/unit/                Vitest
 tests/e2e/                 Playwright

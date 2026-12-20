@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getSiteUrl, isIndexingAllowed } from "@/lib/config/site";
 
-const PUBLIC_PATHS = ["/", "/cazuri", "/statistici", "/despre", "/ajutor"];
+const PUBLIC_PATHS = ["/", "/cazuri", "/statistici", "/despre", "/confidentialitate", "/ajutor"];
 
 /** Populated only for an indexable production build with a configured domain. */
 export default function sitemap(): MetadataRoute.Sitemap {
