@@ -64,7 +64,8 @@ Claude prepares code and configuration and checks each step.
    `DATABASE.md` → "Production setup": apply migrations (`supabase db push --remote`),
    create the `femicid_web` role with a generated password, Auth settings
    (sign-ups off, TOTP MFA, redirect URL), coverage start date.
-5. **Vercel project** — owner: import the repository, production branch
+5. **Vercel project** — owner: created (Hobby, `https://femicid-ro.vercel.app`,
+   private placeholder served, 20 December 2026). Import the repository, production branch
    `main`, environment variables:
    `FEMICID_DATA_SOURCE=database`, `FEMICID_SITE_MODE=private`,
    `DATABASE_URL` (pooler URL, `femicid_web` role), `SUPABASE_URL`,
