@@ -326,7 +326,8 @@ encrypted backups, private stage first).
       against the local database)
 
 ### Next (owner actions, see the plan's steps 3–11)
-- [ ] Approve creating the `main` branch for production deployments
+- [x] `main` created from `claude/sharp-planck-3k72e8` (owner's approval, 20 December 2026)
+- [ ] Owner: make `main` the default branch and protect it (pull requests only)
 - [ ] Create the Supabase and Vercel projects, secrets, first administrator, backups
 
 ## Phase 5 — Production readiness (not started)

@@ -53,8 +53,12 @@ Claude prepares code and configuration and checks each step.
    `npm run check:production`, which checks the configuration without printing
    secrets (`-- --connect` also checks the database role, migrations, dataset
    kind and coverage date).
-3. **Production branch** — owner approves creating `main` from the current
-   branch (or merging into it); Vercel deploys production from `main` only.
+3. **Production branch** — done (20 December 2026, owner's approval): `main`
+   was created as an exact copy of `claude/sharp-planck-3k72e8`. Owner: in
+   GitHub → Settings → General, set the default branch to `main`, and protect
+   it (Settings → Branches: require a pull request before merging). Vercel
+   deploys production from `main` only; later work reaches `main` through
+   reviewed pull requests.
 4. **Supabase project** — owner: create it (Free, Frankfurt), then follow
    `DATABASE.md` → "Production setup": apply migrations (`supabase db push`),
    create the `femicid_web` role with a generated password, Auth settings
