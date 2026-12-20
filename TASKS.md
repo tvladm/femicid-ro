@@ -340,7 +340,11 @@ encrypted backups, private stage first).
       authenticator are still asked for it; dashboard notice; `check:production` warns; 5 unit tests;
       verified locally (password-only sign-in reaches `/admin` when off, enrollment when unset);
       admin e2e 37/37 with the default
-- [ ] Owner: add `FEMICID_ADMIN_MFA=off` in Vercel; limit variables to Production (no previews)
+- [x] Owner: `FEMICID_ADMIN_MFA=off` in Vercel; signed in (password only)
+- [x] GitHub secrets `FEMICID_SYNC_URL` and `FEMICID_SYNC_SECRET` added by the owner
+- [x] "Activează doar presa națională" on `/admin/surse` (owner's choice: national press only at
+      the start; regional and police sources stay imported but inactive); integration test
+- [ ] Limit Vercel variables to Production or disable preview deployments
 - [ ] Schedule secrets, backups, sources and backfill (plan steps 7–11)
 
 ## Phase 5 — Production readiness (not started)

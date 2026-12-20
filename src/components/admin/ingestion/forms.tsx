@@ -482,7 +482,7 @@ export function CatalogueImportForm({ remaining }: { remaining: number }) {
   );
 }
 
-export function EnableSourcesForm({ disabled }: { disabled: number }) {
+export function EnableSourcesForm({ disabled, disabledNational }: { disabled: number; disabledNational: number }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(enableSourcesAction, {});
   if (disabled === 0 && !state.message) return null;
   return (
@@ -497,9 +497,14 @@ export function EnableSourcesForm({ disabled }: { disabled: number }) {
               <span className="block text-[0.8125rem] text-muted">robots.txt este respectat automat la fiecare cerere.</span>
             </span>
           </label>
-          <div>
-            <Button type="submit" disabled={pending}>
-              {pending ? "Se activează…" : `Activează sursele inactive (${disabled})`}
+          <div className="flex flex-wrap gap-3">
+            {disabledNational > 0 && (
+              <Button type="submit" name="scope" value="national" disabled={pending}>
+                {pending ? "Se activează…" : `Activează doar presa națională (${disabledNational})`}
+              </Button>
+            )}
+            <Button type="submit" name="scope" value="all" variant={disabledNational > 0 ? "secondary" : undefined} disabled={pending}>
+              {pending ? "Se activează…" : `Activează toate sursele inactive (${disabled})`}
             </Button>
           </div>
         </>

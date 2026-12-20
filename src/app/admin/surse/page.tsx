@@ -36,6 +36,7 @@ export default async function SourcesPage({ searchParams }: PageProps<"/admin/su
   const [sources, sp] = await Promise.all([listSources(), searchParams]);
   const message = typeof sp.mesaj === "string" ? MESSAGES[sp.mesaj] : undefined;
   const disabled = sources.filter((s) => !s.enabled).length;
+  const disabledNational = sources.filter((s) => !s.enabled && s.scope === "national").length;
   const active = sources.length - disabled;
   return (
     <AdminPage>
@@ -68,7 +69,7 @@ export default async function SourcesPage({ searchParams }: PageProps<"/admin/su
           title="Activare"
           description={`${active} ${active === 1 ? "sursă activă" : "surse active"}, ${disabled} ${disabled === 1 ? "inactivă" : "inactive"}. Sursele inactive nu sunt verificate.`}
         >
-          <EnableSourcesForm disabled={disabled} />
+          <EnableSourcesForm disabled={disabled} disabledNational={disabledNational} />
         </Section>
       )}
       {sources.length > 0 && (

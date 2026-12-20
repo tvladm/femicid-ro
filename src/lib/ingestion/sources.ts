@@ -261,14 +261,15 @@ export async function deleteSource(admin: AdminUser, id: string): Promise<void> 
  * Enables the given (or all) disabled sources after the administrator has
  * confirmed that their terms of use were checked.
  */
-export async function enableSources(admin: AdminUser, ids: string[] | "all"): Promise<number> {
+/** Enables the given sources, every inactive source ("all"), or only the inactive national publications ("national"). */
+export async function enableSources(admin: AdminUser, ids: string[] | "all" | "national"): Promise<number> {
   return withTransaction(async (db) => {
     const { rows } = await db.query<{ id: string; name: string }>(
       `update femicid.news_sources set enabled = true, updated_by = $2,
          terms_checked_at = coalesce(terms_checked_at, now()), terms_checked_by = coalesce(terms_checked_by, $2::uuid)
-       where not enabled and ($1::uuid[] is null or id = any($1::uuid[]))
+       where not enabled and ($1::uuid[] is null or id = any($1::uuid[])) and ($3::text is null or scope = $3)
        returning id, name`,
-      [ids === "all" ? null : ids, admin.userId],
+      [Array.isArray(ids) ? ids : null, admin.userId, ids === "national" ? "national" : null],
     );
     for (const r of rows) {
       await writeAudit(db, actor(admin), { action: "source.enabled", entityType: "source", entityId: r.id, details: { name: r.name, termsChecked: true } });

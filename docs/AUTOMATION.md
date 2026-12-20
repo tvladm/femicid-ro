@@ -51,7 +51,9 @@ by mistake, "Alt incident: scoate din grup" separates it.
    `/admin/surse/noua` (only the address is needed).
 2. **Terms of use.** Check each publisher's terms (and the result of detection,
    recorded in each source's notes), then enable the sources: individually, or
-   all at once on `/admin/surse` with the confirmation checkbox. The
+   on `/admin/surse` with the confirmation checkbox, either the national
+   publications only (the owner's choice for the start, 20 December 2026) or
+   every inactive source. The
    confirmation, its author and date are stored and audited. Record enabled
    sources in [`../DATA_SOURCES.md`](../DATA_SOURCES.md).
 3. **Historical backfill.** `/admin/cautare-istorica`: choose the period,

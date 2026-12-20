@@ -73,7 +73,7 @@ describe("source setup", () => {
     expect((await setup.setupFromSite(admin, "https://arhiva.fictiv.test/", { name: null, scope: "regional", countyCode: "VS" })).created).toBe(0);
   }, 60_000);
 
-  it("refuses to enable a source before the terms are confirmed, then enables all", async () => {
+  it("refuses to enable a source before the terms are confirmed, then enables national, then all", async () => {
     const { rows } = await db.admin.query("select id from femicid.news_sources where kind = 'rss'");
     await expect(
       sources.updateSource(admin, rows[0].id, {
@@ -93,7 +93,14 @@ describe("source setup", () => {
         notes: null,
       }),
     ).rejects.toThrow(/condițiile de utilizare/);
-    expect(await sources.enableSources(admin, "all")).toBe(2);
+    // "national" enables only national publications (both are regional here).
+    expect(await sources.enableSources(admin, "national")).toBe(0);
+    await db.admin.query("update femicid.news_sources set scope = 'national', county_code = null where kind = 'sitemap'");
+    expect(await sources.enableSources(admin, "national")).toBe(1);
+    const { rows: states } = await db.admin.query("select kind, enabled from femicid.news_sources order by kind");
+    expect(states).toEqual([{ kind: "rss", enabled: false }, { kind: "sitemap", enabled: true }]);
+    expect(await sources.enableSources(admin, "all")).toBe(1);
+    await db.admin.query("update femicid.news_sources set scope = 'regional', county_code = 'VS' where kind = 'sitemap'");
     const { rows: audit } = await db.admin.query("select count(*)::int as n from femicid.audit_logs where action = 'source.enabled'");
     expect(audit[0].n).toBe(2);
   });

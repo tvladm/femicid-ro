@@ -332,7 +332,7 @@ export async function enableSourcesAction(_prev: ActionState, formData: FormData
     return { error: "Confirmați că ați verificat condițiile de utilizare ale publicațiilor." };
   }
   try {
-    const n = await enableSources(admin, "all");
+    const n = await enableSources(admin, formData.get("scope") === "national" ? "national" : "all");
     refresh();
     return { message: `${n === 1 ? "A fost activată o sursă" : `Au fost activate ${formatQuantity(n, SOURCE_NOUN)}`}. Vor fi verificate la următoarea sincronizare.` };
   } catch (error) {
