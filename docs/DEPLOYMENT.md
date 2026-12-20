@@ -61,7 +61,7 @@ Claude prepares code and configuration and checks each step.
    reviewed pull requests.
 4. **Supabase project** (coverage start date: **1 January 2025**, owner's
    decision of 20 December 2026) — owner: create it (Free, Frankfurt), then follow
-   `DATABASE.md` → "Production setup": apply migrations (`supabase db push`),
+   `DATABASE.md` → "Production setup": apply migrations (`supabase db push --remote`),
    create the `femicid_web` role with a generated password, Auth settings
    (sign-ups off, TOTP MFA, redirect URL), coverage start date.
 5. **Vercel project** — owner: import the repository, production branch
@@ -104,7 +104,7 @@ Claude prepares code and configuration and checks each step.
 
 1. Download the artifact from the "Database backup" run (Actions tab) and unzip it.
 2. Create the target database's schema: a new Supabase project, then
-   `supabase link` and `supabase db push`.
+   `supabase link` and `supabase db push --remote`.
 3. On a trusted computer with the private key:
    `RESTORE_DATABASE_URL=<target session-pooler URL, postgres role> AGE_IDENTITY=femicid-backup.key scripts/backup/restore.sh femicid-<date>.sql.gz.age`
    It replaces the target's data in one transaction (all or nothing).

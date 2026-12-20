@@ -185,7 +185,7 @@ Nothing is deployed. These are the steps for when the owner approves a
 deployment. Hosted Supabase's free plan is sufficient. Do not buy add-ons.
 
 1. **Create the project** and apply the migrations: `supabase link`, then
-   `supabase db push`. Do **not** run `supabase/seed.sql` on a hosted database.
+   `supabase db push --remote` (Supabase CLI 3 targets the local stack unless `--remote` is given). Do **not** run `supabase/seed.sql` on a hosted database.
 2. **Create the website's login role** with a generated password, in the SQL
    editor:
    ```sql
