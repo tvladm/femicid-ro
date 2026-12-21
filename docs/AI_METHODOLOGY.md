@@ -1,6 +1,6 @@
 # Article analysis methodology
 
-Current version: **`2026-12-v4`** (`METHODOLOGY_VERSION` in
+Current version: **`2026-12-v5`** (`METHODOLOGY_VERSION` in
 `src/lib/ingestion/extraction.ts`). Every stored extraction records the version
 and the analyser (`heuristic` or `anthropic`) that produced it.
 
@@ -243,6 +243,16 @@ deleted after 12 months, failed ones after 90 days.
   separate items (flagged as possible duplicates).
 
 ## Changelog
+
+- **2026-12-v5** (21 December 2026, after the first overnight collection,
+  where most items in the review list were weak signals): in the discovery
+  filter and the heuristic, a woman and a killing in one sentence count only
+  when the grammar points to a female victim: a feminine participle
+  ("ucisă", "înjunghiată"), a feminine object pronoun ("a ucis-o") or the
+  nouns "crimă" and "femicid". Masculine forms next to a woman ("fiul nostru a
+  fost ucis", said by his mother) no longer count. The admin review list now
+  shows apart ("Semnale slabe") the incident groups whose open articles are
+  all `requires_review`. Prompt, schema and validation unchanged.
 
 - **2026-12-v4** (20 December 2026, after the first production sync, where 4
   of 5 queued articles were unrelated: an obituary, an anniversary of a 1989

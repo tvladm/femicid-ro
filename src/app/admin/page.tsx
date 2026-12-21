@@ -33,7 +33,7 @@ export default async function AdminOverview() {
   ]);
   const usd = new Intl.NumberFormat("ro-RO", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const discovery = [
-    { label: "De analizat", value: candidates.pending_review + candidates.needs_verification, href: "/admin/candidati" },
+    { label: "De analizat", value: candidates.open, href: "/admin/candidati" },
     { label: "Posibile duplicate", value: candidates.duplicates, href: "/admin/candidati?statut=duplicates" },
     { label: "În coadă", value: candidates.queued, href: "/admin/candidati?statut=queued" },
     { label: "Eșuate", value: candidates.failed, href: "/admin/candidati?statut=failed" },

@@ -28,6 +28,7 @@ export const CANDIDATE_STATUS_LABELS: Record<CandidateStatusKey, string> = {
 
 export const CANDIDATE_FILTERS = [
   { key: "open", label: "De analizat" },
+  { key: "weak", label: "Semnale slabe" },
   { key: "needs_verification", label: "Necesită verificare" },
   { key: "saved", label: "Salvate" },
   { key: "likely_irrelevant", label: "Probabil irelevante" },

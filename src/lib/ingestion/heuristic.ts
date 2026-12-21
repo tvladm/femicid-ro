@@ -45,15 +45,20 @@ const HISTORICAL = /\b(?:in urma cu \d+ (?:de )?ani|acum \d+ (?:de )?ani|in anul
 // Any killing, whoever the victim ("broad" discovery: the analysis decides).
 const KILLING = /\b(?:ucis\w*|omor\w*|crima|crimei|injunghiat\w*|strangulat\w*|sugrumat\w*|impuscat\w*|asasinat\w*|batut\w* (?:pana )?la moarte|femicid\w*)\b/;
 
+// A killing whose grammar points to a female victim: feminine participles
+// ("ucisă"), a feminine object pronoun ("a ucis-o") or nouns ("crimă", "femicid").
+// Masculine forms ("fiul nostru a fost ucis") do not count, even next to "mama".
+const KILLING_FEM = /\b(?:ucisa|omorata|injunghiata|strangulata|sugrumata|impuscata|asasinata|incendiata|batuta (?:pana )?la moarte|(?:ucis|omorat|injunghiat|strangulat|sugrumat|impuscat|asasinat|batut)-o|crima|crimei|femicid\w*)\b/;
+
 /**
- * A sentence about a woman's violent death: a woman or girl and a killing in
- * the same sentence, or a death and violence. A death and a woman merely
- * mentioned somewhere in the same text ("his wife survives him") are not
- * enough.
+ * A sentence about a woman's violent death: a woman or girl and a killing of
+ * a female victim in the same sentence, or a death and violence. A death and a
+ * woman merely mentioned somewhere in the same text ("his wife survives him",
+ * "the mother of the murdered man") are not enough.
  */
 function womanKilledInSentence(sentence: string): boolean {
   if (!FEMALE_RE.test(sentence)) return false;
-  return KILLING.test(sentence) || (DEATH.test(sentence) && VIOLENCE.test(sentence));
+  return KILLING_FEM.test(sentence) || (DEATH.test(sentence) && VIOLENCE.test(sentence));
 }
 
 function splitSentences(folded: string): string[] {

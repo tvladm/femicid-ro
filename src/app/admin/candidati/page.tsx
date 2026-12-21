@@ -35,7 +35,8 @@ export default async function CandidatesPage({ searchParams }: PageProps<"/admin
   const decisionMessage = decision ? DECISION_MESSAGES[decision] : undefined;
   const decidedCase = single(params.caz);
   const countOf: Partial<Record<CandidateFilterKey, number>> = {
-    open: counts.pending_review + counts.needs_verification,
+    open: counts.open,
+    weak: counts.weak,
     needs_verification: counts.needs_verification,
     saved: counts.saved,
     likely_irrelevant: counts.likely_irrelevant,
@@ -93,6 +94,14 @@ export default async function CandidatesPage({ searchParams }: PageProps<"/admin
           ))}
         </ul>
       </nav>
+
+      {filter === "weak" && (
+        <p className="mt-5 max-w-3xl text-[0.9375rem] text-ink-2">
+          Aici sunt articolele în care analiza automată a găsit doar termeni înrudiți (un deces, violență, o femeie menționată),
+          fără o descriere clară a uciderii unei femei. Ele nu trebuie verificate pe rând: lista „De analizat” conține
+          articolele cu semnale clare.
+        </p>
+      )}
 
       <form role="search" action="/admin/candidati" className="mt-5 flex flex-wrap items-end gap-3">
         {filter !== "open" && <input type="hidden" name="statut" value={filter} />}

@@ -273,6 +273,18 @@ describe("secrets stay on the server", () => {
     expect(heuristicExtraction({ title: "O femeie a murit după ce a fost bătută de concubin (fictiv)", summary: null, text: "O femeie a murit după ce a fost bătută de concubin." }, null).classification).toBe("requires_review");
   });
 
+  it("needs grammar that points to a female victim ('ucisă', 'a ucis-o'), not 'ucis' next to 'mama'", () => {
+    const son = {
+      title: "„Știam că fiul nostru a fost ucis”: reacția mamei unui opozant fictiv după un raport",
+      summary: null,
+      text: "„Știam că fiul nostru a fost ucis”, a declarat mama lui. Raportul fictiv arată că a fost otrăvit.",
+    };
+    expect(matchesTopic(son.title)).toBe(false);
+    expect(heuristicExtraction(son, null).classification).toBe("not_relevant");
+    expect(matchesTopic("Un bărbat fictiv a ucis-o pe fosta lui iubită, o tânără de 25 de ani")).toBe(true);
+    expect(matchesTopic("Crimă într-un sat fictiv: o femeie de 60 de ani, găsită de vecini")).toBe(true);
+  });
+
   it("treats anniversaries and retrospectives without a described femicide as not relevant", () => {
     const anniversary = {
       title: "La 37 de ani de la masacrul dintr-un oraș fictiv",

@@ -263,6 +263,20 @@ describe("review", () => {
     expect((await candidateByUrl("ziar.fictiv.test")).status).toBe("pending_review");
   });
 
+  it("lists weak signals apart from the main review list", async () => {
+    const attempt = await candidateByUrl("tentativa-oras-fictiv");
+    expect(attempt.status).toBe("pending_review");
+    expect((attempt.extraction as { classification: string }).classification).toBe("requires_review");
+    const open = await queries.listCandidates("open", 1, null);
+    const weak = await queries.listCandidates("weak", 1, null);
+    expect(weak.items.map((i) => i.url)).toContain(attempt.url);
+    expect(open.items.map((i) => i.url)).not.toContain(attempt.url);
+    expect(open.items.every((i) => i.classification !== "requires_review" || i.groupSize > 1 || i.status === "needs_verification")).toBe(true);
+    const counts = await queries.candidateCounts();
+    expect(counts.open + counts.weak).toBe(counts.pending_review + counts.needs_verification);
+    expect(counts.weak).toBeGreaterThan(0);
+  });
+
   it("purges extracted details when rejecting", async () => {
     const c = await queries.getCandidate((await candidateByUrl("tentativa-oras-fictiv")).id);
     await review.rejectCandidate(admin, c!.id, c!.version, "Tentativă, nu crimă consumată.");

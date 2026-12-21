@@ -26,7 +26,17 @@ export interface CandidateListItem {
   groupSize: number;
 }
 
-export type CandidateFilter = CandidateStatus | "open" | "duplicates" | "all";
+export type CandidateFilter = CandidateStatus | "open" | "weak" | "duplicates" | "all";
+
+/**
+ * True for every article of an incident group (or a lone article) that has an
+ * open article with a clear signal: an editor's "needs verification" mark, or
+ * an analysis other than "requires_review". Groups without one hold only weak
+ * signals and are listed apart, so the main review list stays short.
+ */
+const GROUP_STRONG = `bool_or(status = 'needs_verification'
+                or (status = 'pending_review' and coalesce(extraction->>'classification', '') <> 'requires_review'))
+         over (partition by coalesce(incident_group, id))`;
 
 function duplicateLevel(matches: unknown): "likely" | "possible" | null {
   if (!Array.isArray(matches) || !matches.length) return null;
@@ -50,15 +60,22 @@ export async function listCandidates(filter: CandidateFilter, page: number, q: s
     total: string;
   }>(
     // One row per incident group: the group's first matching article stands for the others.
-    `with matching as (
+    // "open" holds the groups with a clear signal (or an editor's mark); "weak" the
+    // groups whose open articles the analysis only marked "requires_review".
+    `with grouped as (
+       select *, ${GROUP_STRONG} as group_strong
+         from femicid.candidate_articles
+     ),
+     matching as (
        select id, title, url, publication_name, published_on, status, origin, extraction, duplicate_matches, discovered_at, last_error, priority,
               count(*) over (partition by coalesce(incident_group, id)) as group_size,
               row_number() over (partition by coalesce(incident_group, id)
                                  order by case when status = 'pending_review' then 0 else 1 end, published_on nulls last, discovered_at, id) as rank
-         from femicid.candidate_articles
+         from grouped
         where case $1
               when 'all' then true
-              when 'open' then status in ('pending_review', 'needs_verification')
+              when 'open' then status in ('pending_review', 'needs_verification') and group_strong
+              when 'weak' then status = 'pending_review' and not group_strong
               when 'duplicates' then status in ('pending_review', 'needs_verification', 'saved', 'likely_irrelevant')
                                      and jsonb_array_length(duplicate_matches) > 0
               else status = $1
@@ -190,11 +207,14 @@ export async function getCandidate(id: string): Promise<CandidateDetail | null> 
   };
 }
 
-export async function candidateCounts(): Promise<Record<CandidateStatus, number> & { duplicates: number }> {
-  const { rows } = await getPool().query<{ status: CandidateStatus; count: string; duplicates: string }>(
-    `select status, count(*) as count,
-            count(*) filter (where jsonb_array_length(duplicate_matches) > 0) as duplicates
-       from femicid.candidate_articles group by status`,
+export async function candidateCounts(): Promise<Record<CandidateStatus, number> & { duplicates: number; open: number; weak: number }> {
+  const { rows } = await getPool().query<{ status: CandidateStatus; count: string; duplicates: string; open: string; weak: string }>(
+    `with grouped as (select status, duplicate_matches, ${GROUP_STRONG} as group_strong from femicid.candidate_articles)
+     select status, count(*) as count,
+            count(*) filter (where jsonb_array_length(duplicate_matches) > 0) as duplicates,
+            count(*) filter (where status in ('pending_review', 'needs_verification') and group_strong) as open,
+            count(*) filter (where status = 'pending_review' and not group_strong) as weak
+       from grouped group by status`,
   );
   const counts = {
     queued: 0,
@@ -207,9 +227,13 @@ export async function candidateCounts(): Promise<Record<CandidateStatus, number>
     rejected: 0,
     failed: 0,
     duplicates: 0,
+    open: 0,
+    weak: 0,
   };
   for (const r of rows) {
     counts[r.status] = Number(r.count);
+    counts.open += Number(r.open);
+    counts.weak += Number(r.weak);
     if (["pending_review", "needs_verification", "saved", "likely_irrelevant"].includes(r.status)) counts.duplicates += Number(r.duplicates);
   }
   return counts;
