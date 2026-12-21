@@ -39,6 +39,16 @@ its own switch:
   closed. Approved cases are stored as published and appear when the switch is
   removed (and the site redeployed). Enforced in `src/proxy.ts` before any page
   or cached payload is served; verified on a production build.
+- **Administrator preview:** while the site is private, the dashboard offers
+  "Vezi site-ul public (doar pe acest dispozitiv)". The Server Action checks
+  the session and sets a signed, 8-hour, HttpOnly cookie (`femicid_preview`,
+  path `/`) on that administrator's browser only; the proxy then serves the
+  real pages to that browser with `Cache-Control: private, no-store` and
+  `noindex`. The signing key is derived from `FEMICID_SYNC_SECRET` (no new
+  secret). Public pages never set it; "Închide previzualizarea" removes it.
+  Verified on a local production build: the admin saw the map and archive, an
+  anonymous browser saw the "în pregătire" page, and after closing the
+  preview the admin saw it too.
 
 ## Steps
 

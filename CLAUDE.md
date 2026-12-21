@@ -140,7 +140,8 @@ in English.
 - Demo data must stay obviously fictional: fictional publications, headlines with
   a fictional marker, links only to `/demonstrativ/articol/*`. Unit tests enforce this.
 - No victim photos, addresses, minors' details, or personal profiles. No tracking
-  or analytics (especially on `/ajutor`). Public pages set no cookies; admin
+  or analytics (especially on `/ajutor`). Public pages set no cookies (the only exception is the signed
+  admin preview cookie, set from /admin while the site is private); admin
   cookies are scoped to `/admin`.
 - Never store full article text (only metadata, content hash, verified short quotes,
   extracted facts); never bypass paywalls or robots.txt; never publish a candidate

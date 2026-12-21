@@ -10,7 +10,9 @@ import { WORKFLOW_STATUS_LABELS } from "@/lib/admin/workflow";
 import { WORKFLOW_STATUSES } from "@/lib/admin/validation";
 import { requireAdmin } from "@/lib/auth/session";
 import { getAdminMfaMode } from "@/lib/config/admin-mfa";
+import { PREVIEW_HOURS, previewSecret } from "@/lib/config/preview";
 import { getSiteMode } from "@/lib/config/site-mode";
+import { startSitePreview, stopSitePreview } from "./preview-actions";
 import { formatNumber } from "@/lib/formatting/plural";
 import { formatRomanianDateTime } from "@/lib/formatting/dates";
 import { candidateCounts, ingestionOverview } from "@/lib/ingestion/queries";
@@ -70,6 +72,24 @@ export default async function AdminOverview() {
             Site-ul public este închis (mod privat): vizitatorii văd doar pagina „Platforma este în pregătire”. Colectarea și
             verificarea funcționează normal; cazurile aprobate devin vizibile după deschiderea site-ului.
           </Alert>
+          {previewSecret() && (
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <form action={startSitePreview}>
+                <button type="submit" className={BUTTON.secondary}>
+                  Vezi site-ul public (doar pe acest dispozitiv)
+                </button>
+              </form>
+              <form action={stopSitePreview}>
+                <button type="submit" className={BUTTON.link}>
+                  Închide previzualizarea
+                </button>
+              </form>
+              <p className="w-full text-[0.875rem] text-muted">
+                Previzualizarea arată harta, arhiva și statisticile cu cazurile publicate, doar în acest browser, timp de{" "}
+                {PREVIEW_HOURS} ore. Vizitatorii văd în continuare pagina „în pregătire”.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
