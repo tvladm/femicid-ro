@@ -121,6 +121,44 @@ Claude prepares code and configuration and checks each step.
    police sources were not yet tested from a real server; adjust sources.
    Test a restore once into a second free Supabase project (below).
 
+## Scheduler in Supabase (pg_cron)
+
+GitHub runs scheduled workflows late or not at all on busy days (on 21
+December 2026 the 15-minute schedule ran once in five hours). The reliable,
+free alternative is Supabase's own scheduler: `pg_cron` starts a job every
+15 minutes and `pg_net` sends the request; the secret stays in Supabase Vault.
+Overlapping calls are harmless (runs take a PostgreSQL advisory lock), so the
+GitHub workflow can stay as a backup.
+
+1. Supabase dashboard → Integrations → Cron: enable it (installs `pg_cron`).
+   Database → Extensions: enable `pg_net`.
+2. SQL Editor, replacing the placeholder with the deployment's
+   `FEMICID_SYNC_SECRET` (never commit or paste it elsewhere):
+
+```sql
+select vault.create_secret('PASTE_FEMICID_SYNC_SECRET_HERE', 'femicid_sync_secret');
+
+select cron.schedule(
+  'femicid-sync',
+  '*/15 * * * *',
+  $$
+  select net.http_post(
+    url := 'https://femicid-ro.vercel.app/api/sync',
+    headers := jsonb_build_object(
+      'Authorization',
+      'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'femicid_sync_secret')
+    ),
+    timeout_milliseconds := 300000
+  );
+  $$
+);
+```
+
+3. Check: `select * from cron.job_run_details order by start_time desc limit 5;`
+   (the job ran) and the admin "Jurnal" (the sync ran). To stop it:
+   `select cron.unschedule('femicid-sync');`. If the sync secret changes,
+   update it with `vault.update_secret` as well as in Vercel and GitHub.
+
 ## Restoring a backup
 
 1. Download the artifact from the "Database backup" run (Actions tab) and unzip it.
