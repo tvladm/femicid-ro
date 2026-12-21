@@ -50,6 +50,8 @@ const KILLING = /\b(?:ucis\w*|omor\w*|crima|crimei|injunghiat\w*|strangulat\w*|s
 // Masculine forms ("fiul nostru a fost ucis") do not count, even next to "mama".
 const KILLING_FEM = /\b(?:ucisa|omorata|injunghiata|strangulata|sugrumata|impuscata|asasinata|incendiata|batuta (?:pana )?la moarte|(?:ucis|omorat|injunghiat|strangulat|sugrumat|impuscat|asasinat|batut)-o|crima|crimei|femicid\w*)\b/;
 
+const INTIMATE_MALE = /\b(?:concubinul|sotul|fostul sot|iubitul|fostul iubit|partenerul|fostul partener|fostul concubin)\b/;
+
 /**
  * A sentence about a woman's violent death: a woman or girl and a killing of
  * a female victim in the same sentence, or a death and violence. A death and a
@@ -77,6 +79,8 @@ export function matchesTopic(text: string, mode: TopicFilter = "strict"): boolea
   if (mode === "broad" && KILLING.test(folded)) return true;
   if (STRONG.some((r) => r.test(folded)) || FOUND_DEAD_RE.test(folded)) return true;
   if (splitSentences(folded).some(womanKilledInSentence)) return true;
+  // "Crima din satul X: concubinul, arestat" names the partner, not the woman.
+  if (INTIMATE_MALE.test(folded) && KILLING_FEM.test(folded)) return true;
   return WEAK.some((r) => r.test(folded)) && KILLING.test(folded);
 }
 

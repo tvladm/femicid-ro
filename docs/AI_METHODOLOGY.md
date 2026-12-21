@@ -31,13 +31,15 @@ articles are re-analysed under the new rules only when an editor requeues them.
    indexes), paginated HTML listing pages, and the GDELT DOC 2.0 search API
    (free, no key, roughly the last three months). Entries are kept only if
    their title or summary matches a topic filter (`matchesTopic`). In
-   `strict` mode (the default) it needs a strong femicide phrasing, or a death
-   term together with a female noun, or a domestic-violence term together with
-   a death term; in `broad` mode any killing term is enough. When the only
-   title available is derived from the URL slug (sitemaps without news titles,
-   listing links without text, GDELT results without a title), `broad` is used,
-   because slugs often omit who was killed. The page's own headline replaces
-   the provisional title after fetching. Already seen links (`feed_items_seen`)
+   `strict` mode (the default) it needs a strong femicide phrasing, or a
+   female noun and a killing of a female victim ("ucisă", "a ucis-o",
+   "crimă") in one sentence, or such a killing next to her male partner
+   ("concubinul"), or a domestic-violence term together with a killing term;
+   in `broad` mode any killing term is enough. Titles derived from the URL slug
+   (sitemaps without news titles, listing links without text, GDELT results
+   without a title) use the same filter (since `2026-12-v5`; before, `broad`
+   was used for them and the queue grew faster than runs could fetch it). The
+   page's own headline replaces the provisional title after fetching. Already seen links (`feed_items_seen`)
    are skipped. URLs are normalized (tracking parameters removed) and exact
    duplicates of an existing candidate or published article are never imported.
    **Historical backfill** walks a source's archive for a chosen period
@@ -250,7 +252,12 @@ deleted after 12 months, failed ones after 90 days.
   when the grammar points to a female victim: a feminine participle
   ("ucisă", "înjunghiată"), a feminine object pronoun ("a ucis-o") or the
   nouns "crimă" and "femicid". Masculine forms next to a woman ("fiul nostru a
-  fost ucis", said by his mother) no longer count. The admin review list now
+  fost ucis", said by his mother) no longer count. A killing of a woman
+  ("crimă", "ucisă") next to her male partner ("concubinul", "fostul soț")
+  also passes the discovery filter. Titles derived from a URL (sitemaps,
+  archives) now use the same filter as real headlines instead of "any
+  killing"; queued articles of that kind which the filter would not admit are
+  removed from the queue before they are fetched. The admin review list now
   shows apart ("Semnale slabe") the incident groups whose open articles are
   all `requires_review`. Prompt, schema and validation unchanged.
 

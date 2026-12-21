@@ -338,3 +338,26 @@ describe("coverage start", () => {
     }
   });
 });
+
+describe("queue pruning", () => {
+  it("drops unfetched URL-only articles the strict filter would not queue, keeps the rest", async () => {
+    const { rows: src } = await db.admin.query("select id from femicid.news_sources order by created_at limit 1");
+    const insert = (url: string, title: string, provisional: boolean, attempts = 0) =>
+      db.admin.query(
+        `insert into femicid.candidate_articles (source_id, origin, url, title, provisional_title, publication_name, attempts)
+         values ($1, 'backfill', $2, $3, $4, 'Arhivă fictivă', $5)`,
+        [src[0].id, url, title, provisional, attempts],
+      );
+    await insert("https://arhiva.fictiv.test/barbat-ucis-in-bataie-prune", "Barbat ucis in bataie intr-un sat fictiv", true);
+    await insert("https://arhiva.fictiv.test/femeie-ucisa-de-concubin-prune", "Femeie ucisa de concubin intr-un sat fictiv", true);
+    await insert("https://arhiva.fictiv.test/titlu-real-prune", "Bărbat ucis într-un sat fictiv", false);
+    await insert("https://arhiva.fictiv.test/incercat-deja-prune", "Barbat ucis intr-un oras fictiv", true, 1);
+    await pipeline.runSync({ trigger: "manual", triggeredBy: admin.userId, discover: false });
+    const { rows } = await db.admin.query("select url from femicid.candidate_articles where url like '%-prune'");
+    const urls = rows.map((r) => r.url as string);
+    expect(urls.some((u) => u.includes("barbat-ucis-in-bataie"))).toBe(false);
+    expect(urls.some((u) => u.includes("femeie-ucisa-de-concubin"))).toBe(true);
+    expect(urls.some((u) => u.includes("titlu-real"))).toBe(true);
+    expect(urls.some((u) => u.includes("incercat-deja"))).toBe(true);
+  });
+});

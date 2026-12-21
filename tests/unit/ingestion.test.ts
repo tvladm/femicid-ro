@@ -283,6 +283,9 @@ describe("secrets stay on the server", () => {
     expect(heuristicExtraction(son, null).classification).toBe("not_relevant");
     expect(matchesTopic("Un bărbat fictiv a ucis-o pe fosta lui iubită, o tânără de 25 de ani")).toBe(true);
     expect(matchesTopic("Crimă într-un sat fictiv: o femeie de 60 de ani, găsită de vecini")).toBe(true);
+    // A slug that names the partner but not the woman is kept.
+    expect(matchesTopic("crima din satul luna fictiva concubinul arestat")).toBe(true);
+    expect(matchesTopic("barbat ucis in bataie intr-un sat fictiv")).toBe(false);
   });
 
   it("treats anniversaries and retrospectives without a described femicide as not relevant", () => {

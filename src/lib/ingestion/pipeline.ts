@@ -33,6 +33,7 @@ import { readIngestionSettings, type IngestionSettings } from "./settings";
 import { truncate } from "./text";
 
 const NEW_ARTICLE_NOUN = { one: "articol nou", many: "articole noi" };
+const QUEUED_ARTICLE_NOUN = { one: "articol", many: "articole" };
 
 function isOnSiteUrl(url: string, homepage: string): boolean {
   try {
@@ -310,10 +311,9 @@ async function ingestEntries(
       if (publishedOn && (publishedOn < opts.range.from || publishedOn > opts.range.to)) continue;
       if (entry.lastModified && entry.lastModified.slice(0, 10) < opts.range.from) continue;
     }
-    // A title derived from the URL is lossy (it often omits who was killed): any killing term is enough,
-    // and the page's own headline and text are analysed after fetching.
-    const filter = entry.provisionalTitle ? "broad" : ctx.settings.discoveryFilter;
-    if (!matchesTopic(`${entry.title}\n${entry.summary ?? ""}`, filter)) continue;
+    // Titles derived from the URL use the same filter: with "any killing" they
+    // queued far more articles than a run can fetch, and the queue only grew.
+    if (!matchesTopic(`${entry.title}\n${entry.summary ?? ""}`, ctx.settings.discoveryFilter)) continue;
     if (await urlKnown(db, normalized.url)) continue;
     const { rowCount } = await db.query(
       `insert into femicid.candidate_articles
@@ -336,6 +336,29 @@ async function ingestEntries(
     created += rowCount ?? 0;
   }
   return { seen, created };
+}
+
+/**
+ * Removes from the queue the not-yet-fetched articles, found by URL alone
+ * (sitemaps, archives), that the strict filter would not have queued: an
+ * earlier rule queued every URL with any killing term. Nothing was fetched
+ * or analysed for them, and nothing an editor saw is removed. Their URLs stay
+ * in feed_items_seen, so sitemaps do not queue them again.
+ */
+const PRUNE_LIMIT = 30_000;
+async function pruneQueue(ctx: RunContext): Promise<void> {
+  const { rows } = await ctx.db.query<{ id: string; title: string; summary: string | null }>(
+    `select id, title, summary from femicid.candidate_articles
+      where status = 'queued' and provisional_title and origin in ('feed', 'backfill') and attempts = 0
+      order by discovered_at limit ${PRUNE_LIMIT}`,
+  );
+  const drop = rows.filter((r) => !matchesTopic(`${r.title}\n${r.summary ?? ""}`, "strict")).map((r) => r.id);
+  if (!drop.length) return;
+  const { rowCount } = await ctx.db.query(
+    "delete from femicid.candidate_articles where id = any($1::uuid[]) and status = 'queued' and attempts = 0",
+    [drop],
+  );
+  if (rowCount) ctx.log("info", `Coadă: ${formatQuantity(rowCount, QUEUED_ARTICLE_NOUN)} fără o femeie ucisă în titlu, scoase din coadă.`);
 }
 
 function feedEntries(xml: string): DiscoveredEntry[] {
@@ -919,6 +942,8 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
           await discoverSource(ctx, source);
         }
       }
+
+      if (!options.candidateIds && ctx.settings.discoveryFilter === "strict") await pruneQueue(ctx);
 
       // Historical backfill gets at most 40% of the run, so new reports are always processed.
       if (options.discover !== false && !options.candidateIds && !options.sourceId && settings.maxBackfillStepsPerRun > 0) {
