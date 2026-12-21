@@ -48,6 +48,11 @@ const national: CatalogueEntry[] = [
   ["cotidianul", "Cotidianul", "https://www.cotidianul.ro/"],
   ["newsweek-ro", "Newsweek România", "https://newsweek.ro/"],
   ["click", "Click!", "https://www.click.ro/"],
+  // Added at the owner's request (21 December 2026): investigative and long-form outlets.
+  ["pressone", "PressOne", "https://pressone.ro/"],
+  ["context", "Context.ro", "https://context.ro/"],
+  ["publicrecord", "Public Record", "https://publicrecord.ro/"],
+  ["scena9", "Scena9", "https://www.scena9.ro/"],
 ].map(([key, name, url]) => ({ key, name, url, scope: "national" as const }));
 
 const regional: CatalogueEntry[] = (
