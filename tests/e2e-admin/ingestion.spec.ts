@@ -62,7 +62,10 @@ test("the review queue shows the analysis with evidence, and approving creates a
 });
 
 test("rejecting purges the analysis", async ({ page }) => {
+  // An attempt is a weak signal: it is listed apart from the main review list.
   await page.goto("/admin/candidati");
+  await expect(main(page).getByRole("link", { name: /Femeie înjunghiată de partener/ })).toHaveCount(0);
+  await page.goto("/admin/candidati?statut=weak");
   await main(page).getByRole("link", { name: /Femeie înjunghiată de partener/ }).click();
   const m = main(page);
   await m.getByRole("button", { name: "Respinge articolul" }).click();

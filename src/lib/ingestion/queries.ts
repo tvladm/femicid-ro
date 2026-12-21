@@ -401,14 +401,16 @@ export async function ingestionOverview(): Promise<IngestionOverview> {
 }
 
 /**
- * The next article to review: probably relevant ones, the most recently
- * published first (new reports before historical backfill results).
+ * The next article to review: articles with a clear signal before weak ones,
+ * then the most recently published first (new reports before historical
+ * backfill results).
  */
 export async function nextOpenCandidate(): Promise<string | null> {
   const { rows } = await getPool().query<{ id: string }>(
-    `select id from femicid.candidate_articles
+    `with grouped as (select id, status, priority, published_on, discovered_at, ${GROUP_STRONG} as group_strong from femicid.candidate_articles)
+     select id from grouped
       where status = 'pending_review'
-      order by priority, coalesce(published_on, discovered_at::date) desc, discovered_at, id
+      order by group_strong desc, priority, coalesce(published_on, discovered_at::date) desc, discovered_at, id
       limit 1`,
   );
   return rows[0]?.id ?? null;
