@@ -26,14 +26,14 @@ export function Pagination({ page, pageCount, filters, onPage }: PaginationProps
   };
 
   const base =
-    "inline-flex h-10 min-w-10 items-center justify-center rounded-sm px-2 text-[0.9375rem] tabular transition-colors";
+    "inline-flex h-10 min-w-9 items-center justify-center rounded-sm px-1.5 text-[0.9375rem] tabular transition-colors sm:min-w-10 sm:px-2";
 
   return (
     <nav aria-label="Paginare" className="mt-8 flex flex-wrap items-center justify-between gap-4">
       <p className="text-[0.875rem] text-ink-2">
         Pagina {page} din {pageCount}
       </p>
-      <ul className="flex items-center gap-1">
+      <ul className="flex items-center gap-0.5 max-sm:w-full max-sm:justify-between sm:gap-1">
         <li>
           {page > 1 ? (
             <a href={hrefFor(page - 1)} onClick={handle(page - 1)} className={`${base} gap-1 text-ink hover:bg-wash`} rel="prev">

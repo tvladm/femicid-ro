@@ -182,26 +182,28 @@ function ArchiveCaseItem({ item }: { item: PublicCase }) {
           />
         </ExternalLink>
       </h4>
-      <p className="mt-1.5 text-[0.8125rem] text-ink-2">
-        {item.primarySource.publicationName}
-        {!item.referenceIsIncidentDate && (
-          <span className="text-muted">
-            <span aria-hidden> · </span>
-            <PublishedOn date={item.primarySource.publishedOn} />
-          </span>
+      <div className="mt-1.5 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[0.8125rem]">
+        <p className="text-ink-2">
+          {item.primarySource.publicationName}
+          {!item.referenceIsIncidentDate && (
+            <span className="text-muted">
+              <span aria-hidden> · </span>
+              <PublishedOn date={item.primarySource.publishedOn} />
+            </span>
+          )}
+        </p>
+        {details.length > 0 && (
+          <dl className="flex flex-wrap gap-x-5 gap-y-1">
+            {details.map(([term, value]) => (
+              <div key={term} className="flex gap-1.5">
+                <dt className="text-muted">{term}:</dt>
+                <dd className="text-ink-2">{value}</dd>
+              </div>
+            ))}
+          </dl>
         )}
-      </p>
-      {details.length > 0 && (
-        <dl className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem]">
-          {details.map(([term, value]) => (
-            <div key={term} className="flex gap-1.5">
-              <dt className="text-muted">{term}:</dt>
-              <dd className="text-ink-2">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <OtherSources sources={item.otherSources} className="mt-2.5" />
+      </div>
+      <OtherSources sources={item.otherSources} className="mt-2" />
     </li>
   );
 }

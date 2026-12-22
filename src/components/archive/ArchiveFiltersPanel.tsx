@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { activeFilterCount, isValidDay, type ArchiveFilters } from "@/lib/archive/filters";
 import { AGE_GROUPS, AREAS, RELATIONSHIPS } from "@/lib/classification/categories";
@@ -21,6 +21,16 @@ const ALL = "";
 
 export function ArchiveFiltersPanel({ filters, years, minDate, maxDate, onChange, onReset }: ArchiveFiltersPanelProps) {
   const count = activeFilterCount(filters);
+  const moreId = useId();
+  // The less common filters stay folded away until needed; they open by themselves when one of them comes into use
+  // (for example from a shared link or a statistics page link).
+  const moreCount = [filters.from, filters.to, filters.age, filters.relationship, filters.area].filter((v) => v !== null).length;
+  const [moreShown, setMoreShown] = useState(moreCount > 0);
+  const [seenCount, setSeenCount] = useState(moreCount);
+  if (moreCount !== seenCount) {
+    setSeenCount(moreCount);
+    if (moreCount > seenCount) setMoreShown(true);
+  }
 
   return (
     <div className="border-t border-line pt-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:border-t-0 lg:pt-0">
@@ -78,6 +88,26 @@ export function ArchiveFiltersPanel({ filters, years, minDate, maxDate, onChange
           </FilterSelect>
         </div>
 
+      </div>
+
+      <button
+        type="button"
+        aria-expanded={moreShown}
+        aria-controls={moreId}
+        onClick={() => setMoreShown((v) => !v)}
+        className="mt-5 inline-flex items-center gap-1.5 text-[0.875rem] font-medium text-ink-2 hover:text-ink"
+      >
+        Mai multe filtre
+        {moreCount > 0 && <span className="tabular text-burgundy">({moreCount})</span>}
+        <ChevronDown
+          size={15}
+          strokeWidth={1.75}
+          aria-hidden
+          className={`transition-transform ${moreShown ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      <div id={moreId} hidden={!moreShown} className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
         <fieldset className="sm:col-span-2 lg:col-span-1">
           <legend className="text-[0.875rem] font-medium text-ink">Data incidentului</legend>
           <div className="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-1 lg:gap-2.5">

@@ -5,7 +5,7 @@ import { Container } from "@/components/ui/Container";
 import { isDemoMode } from "@/lib/config/site";
 import { getHomepageData } from "@/lib/data/homepage";
 
-const RECENT_CASES_LIMIT = 8;
+const RECENT_CASES_LIMIT = 6;
 
 export default async function HomePage() {
   const data = await getHomepageData();

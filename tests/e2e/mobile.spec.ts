@@ -48,7 +48,10 @@ test.describe("mobile", () => {
   test("archive filters open on demand and pass axe checks", async ({ page }) => {
     await page.goto("/cazuri?judet=cluj");
     await expect(page.getByLabel("Vârsta victimei")).toBeHidden();
-    await page.getByRole("button", { name: /Filtre/ }).click();
+    await page.getByRole("button", { name: /^Filtre/ }).click();
+    await expect(page.getByLabel("Județ")).toBeVisible();
+    await expect(page.getByLabel("Vârsta victimei")).toBeHidden();
+    await page.getByRole("button", { name: "Mai multe filtre" }).click();
     await expect(page.getByLabel("Vârsta victimei")).toBeVisible();
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);

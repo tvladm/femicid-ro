@@ -123,7 +123,7 @@ test.describe("homepage", () => {
     await page.goto("/");
     const section = page.locator("section[aria-labelledby=recente-titlu]");
     const items = section.locator("ol > li");
-    await expect(items).toHaveCount(8);
+    await expect(items).toHaveCount(6);
     const dates = await section.locator("ol > li time").evaluateAll((els) =>
       els.map((e) => e.getAttribute("datetime")!).filter((d) => d.length === 10),
     );

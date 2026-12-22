@@ -37,6 +37,21 @@ test.describe("cases archive", () => {
     await expect(page.getByLabel("Luna")).toHaveValue("");
   });
 
+  test("less common filters are folded away until needed", async ({ page }) => {
+    await page.goto("/cazuri");
+    const more = page.getByRole("button", { name: "Mai multe filtre" });
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByLabel("Mediu de rezidență")).toBeHidden();
+    await more.click();
+    await page.getByLabel("Mediu de rezidență").selectOption("rural");
+    await expect(page).toHaveURL(/\?mediu=rural$/);
+
+    // A shared link with one of these filters opens the section by itself.
+    await page.goto("/cazuri?mediu=rural");
+    await expect(page.getByRole("button", { name: /Mai multe filtre/ })).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByLabel("Mediu de rezidență")).toHaveValue("rural");
+  });
+
   test("removing a filter tag and resetting filters", async ({ page }) => {
     await page.goto("/cazuri?judet=iasi&an=2025");
     await expect(page.getByLabel("Județ")).toHaveValue("IS");
