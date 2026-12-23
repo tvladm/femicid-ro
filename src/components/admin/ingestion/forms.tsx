@@ -545,6 +545,9 @@ export function BackfillForm({ today, eligible, coverageStart }: { today: string
         <Button type="submit" disabled={pending || eligible === 0}>
           {pending ? "Se pornește…" : `Pornește căutarea în arhivă (surse: ${eligible})`}
         </Button>
+        <p className="mt-2 text-[0.8125rem] text-muted">
+          Sunt numărate doar sursele active cu sitemap, pagini de listă sau GDELT a căror arhivă nu a fost încă parcursă integral.
+        </p>
       </div>
     </form>
   );

@@ -34,8 +34,17 @@ export function validateBackfill(req: BackfillRequest, today: string): void {
   if (!Number.isInteger(req.maxSteps) || req.maxSteps < 1 || req.maxSteps > 20000) throw new AdminError("Între 1 și 20000 de pași.", "maxSteps");
 }
 
-/** Creates one job per eligible, enabled source (skipping sources that already have an active job). */
-export async function createBackfillJobs(admin: AdminUser, req: BackfillRequest, today: string): Promise<{ created: number; skipped: number }> {
+/**
+ * Creates one job per eligible, enabled source. Skips sources that already
+ * have an active job, and sources whose archive was already searched in full
+ * from this start date (a completed job): the days since then come from
+ * regular monitoring, so searching the whole archive again would only repeat work.
+ */
+export async function createBackfillJobs(
+  admin: AdminUser,
+  req: BackfillRequest,
+  today: string,
+): Promise<{ created: number; skipped: number; done: number }> {
   validateBackfill(req, today);
   return withTransaction(async (db) => {
     const { rows: coverage } = await db.query<{ coverage_start: string | null }>(
@@ -45,22 +54,28 @@ export async function createBackfillJobs(admin: AdminUser, req: BackfillRequest,
     if (coverageStart && req.fromDate < coverageStart) {
       throw new AdminError(`Data de început nu poate fi înainte de începutul perioadei acoperite (${formatRomanianDate(coverageStart)}).`, "fromDate");
     }
-    const { rows: sources } = await db.query<{ id: string; name: string; active: boolean }>(
+    const { rows: sources } = await db.query<{ id: string; name: string; active: boolean; done: boolean }>(
       `select s.id, s.name,
-              exists (select 1 from femicid.backfill_jobs j where j.source_id = s.id and j.status in ('queued', 'running')) as active
+              exists (select 1 from femicid.backfill_jobs j where j.source_id = s.id and j.status in ('queued', 'running')) as active,
+              exists (select 1 from femicid.backfill_jobs j where j.source_id = s.id and j.status = 'completed' and j.from_date <= $3::date) as done
          from femicid.news_sources s
         where s.enabled and s.kind = any($1::text[]) and ($2::uuid[] is null or s.id = any($2::uuid[]))
         order by s.name`,
-      [[...BACKFILL_KINDS], req.sourceIds === "all" ? null : req.sourceIds],
+      [[...BACKFILL_KINDS], req.sourceIds === "all" ? null : req.sourceIds, req.fromDate],
     );
     if (!sources.length) {
       throw new AdminError("Nu există surse active care permit căutarea în arhivă (sitemap, pagini de listă sau GDELT).");
     }
     let created = 0;
     let skipped = 0;
+    let done = 0;
     for (const s of sources) {
       if (s.active) {
         skipped++;
+        continue;
+      }
+      if (s.done) {
+        done++;
         continue;
       }
       const { rows } = await db.query<{ id: string }>(
@@ -75,7 +90,7 @@ export async function createBackfillJobs(admin: AdminUser, req: BackfillRequest,
       });
       created++;
     }
-    return { created, skipped };
+    return { created, skipped, done };
   });
 }
 
@@ -159,11 +174,14 @@ export async function listBackfillJobs(limit = 100): Promise<BackfillJobItem[]> 
 }
 
 /** Enabled sources that support backfill and have no active job. */
+/** Sources a new search from the coverage start would cover (see createBackfillJobs for what is skipped). */
 export async function backfillEligibleCount(): Promise<number> {
   const { rows } = await getPool().query<{ n: string }>(
     `select count(*) as n from femicid.news_sources s
       where s.enabled and s.kind = any($1::text[])
-        and not exists (select 1 from femicid.backfill_jobs j where j.source_id = s.id and j.status in ('queued', 'running'))`,
+        and not exists (select 1 from femicid.backfill_jobs j where j.source_id = s.id and j.status in ('queued', 'running'))
+        and not exists (select 1 from femicid.backfill_jobs j where j.source_id = s.id and j.status = 'completed'
+                          and j.from_date <= coalesce((select coverage_start from femicid.dataset_settings limit 1), '2000-01-01'::date))`,
     [[...BACKFILL_KINDS]],
   );
   return Number(rows[0].n);

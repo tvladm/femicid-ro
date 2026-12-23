@@ -118,7 +118,7 @@ describe("historical backfill", () => {
 
   it("walks the sitemap archive for the period, then analyses and groups the reports", async () => {
     const created = await backfill.createBackfillJobs(admin, { sourceIds: "all", fromDate: "2019-01-01", toDate: "2019-12-31", maxSteps: 50 }, isoDay(0));
-    expect(created).toEqual({ created: 1, skipped: 0 }); // only the sitemap source supports backfill
+    expect(created).toEqual({ created: 1, skipped: 0, done: 0 }); // only the sitemap source supports backfill
     expect(await backfill.backfillEligibleCount()).toBe(0);
 
     const run = await pipeline.runSync({ trigger: "manual", triggeredBy: admin.userId });
@@ -130,6 +130,17 @@ describe("historical backfill", () => {
 
     const [job] = await backfill.listBackfillJobs();
     expect(job).toMatchObject({ status: "completed", steps: 3, candidatesCreated: 3, queued: 0 });
+
+    // The archive from that start date has been searched in full: a new search does not repeat it,
+    // while a search reaching further back does.
+    expect(await backfill.createBackfillJobs(admin, { sourceIds: "all", fromDate: "2019-01-01", toDate: "2019-12-31", maxSteps: 50 }, isoDay(0))).toEqual({
+      created: 0,
+      skipped: 0,
+      done: 1,
+    });
+    const earlier = await backfill.createBackfillJobs(admin, { sourceIds: "all", fromDate: "2018-01-01", toDate: "2018-12-31", maxSteps: 50 }, isoDay(0));
+    expect(earlier).toEqual({ created: 1, skipped: 0, done: 0 });
+    await db.admin.query("update femicid.backfill_jobs set status = 'cancelled' where from_date = '2018-01-01'");
 
     const first = await candidate("femeie-ucisa-de-concubin-in-satul-luna-fictiva-1001");
     const second = await candidate("concubinul-arestat-1002");

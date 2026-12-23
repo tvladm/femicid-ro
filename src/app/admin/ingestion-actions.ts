@@ -351,8 +351,10 @@ export async function createBackfillAction(_prev: ActionState, formData: FormDat
     );
     refresh();
     const skipped = result.skipped ? ` Surse cu o căutare deja în desfășurare: ${result.skipped}.` : "";
+    const done = result.done ? ` Surse a căror arhivă a fost deja parcursă integral: ${result.done}.` : "";
+    if (result.created === 0) return { message: `Nu a fost pornită nicio căutare nouă.${skipped}${done}` };
     return {
-      message: `${result.created === 1 ? "A fost pornită o căutare" : `Au fost pornite ${formatQuantity(result.created, { one: "căutare", many: "căutări" })}`} în arhivă. Ele avansează la fiecare sincronizare.${skipped}`,
+      message: `${result.created === 1 ? "A fost pornită o căutare" : `Au fost pornite ${formatQuantity(result.created, { one: "căutare", many: "căutări" })}`} în arhivă. Ele avansează la fiecare sincronizare.${skipped}${done}`,
     };
   } catch (error) {
     return { ...fail(error), values: values(formData) };
