@@ -87,6 +87,11 @@ export type AnthropicResult =
 
 const ZERO_USAGE: TokenUsage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
+/** Models that accept the server-side refusal fallback (`fallbacks: "default"`). */
+export function hasServerSideFallback(model: string): boolean {
+  return /^claude-(?:fable-5-[12]|mythos-5-[12]|opus-5-5|opus-5|sonnet-5-5)$/.test(model);
+}
+
 let client: Anthropic | null = null;
 function getClient(): Anthropic {
   // The SDK reads ANTHROPIC_API_KEY (and ANTHROPIC_BASE_URL, used by tests).
@@ -111,8 +116,8 @@ export async function analyzeWithAnthropic(
       max_tokens: config.maxOutputTokens,
       // Server-side fallback: if the model declines, the request is retried on
       // a fallback model chosen by the API instead of failing.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
+      // Not every model has one (Claude Haiku 5.5 has none; a declined request stays declined).
+      ...(hasServerSideFallback(config.model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
       system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: articlePrompt(source, meta) }],
       output_config: { effort: config.effort, format: OUTPUT_FORMAT },

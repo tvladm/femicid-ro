@@ -5,6 +5,7 @@ import { findDuplicates, scorePair, type IncidentFacts } from "@/lib/ingestion/d
 import { readExtraction, resolveCounty, sanitizeExtraction, type ModelExtraction } from "@/lib/ingestion/extraction";
 import { FeedParseError, parseFeed } from "@/lib/ingestion/feeds";
 import { FetchError, validateFetchUrl } from "@/lib/ingestion/fetcher";
+import { hasServerSideFallback } from "@/lib/ingestion/anthropic";
 import { heuristicExtraction, matchesTopic } from "@/lib/ingestion/heuristic";
 import { extractArticlePage } from "@/lib/ingestion/html";
 import { caseFieldsFromExtraction } from "@/lib/ingestion/labels";
@@ -286,6 +287,12 @@ describe("secrets stay on the server", () => {
     // A slug that names the partner but not the woman is kept.
     expect(matchesTopic("crima din satul luna fictiva concubinul arestat")).toBe(true);
     expect(matchesTopic("barbat ucis in bataie intr-un sat fictiv")).toBe(false);
+  });
+
+  it("asks for the server-side refusal fallback only on models that have one", () => {
+    expect(hasServerSideFallback("claude-opus-5-5")).toBe(true);
+    expect(hasServerSideFallback("claude-sonnet-5-5")).toBe(true);
+    expect(hasServerSideFallback("claude-haiku-5-5")).toBe(false);
   });
 
   it("recognises more words for a woman or girl, but not 'față'", () => {
