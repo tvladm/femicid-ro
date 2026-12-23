@@ -125,6 +125,8 @@ export interface CandidateDetail extends Omit<CandidateListItem, "groupSize"> {
   rejectionReason: string | null;
   reviewedAt: Date | null;
   reviewerName: string | null;
+  /** Rejected by the AI analysis, not by an editor. */
+  decidedByAi: boolean;
   caseId: string | null;
   attempts: number;
   nextAttemptAt: Date | null;
@@ -154,6 +156,7 @@ export async function getCandidate(id: string): Promise<CandidateDetail | null> 
     review_note: string | null;
     rejection_reason: string | null;
     reviewed_at: Date | null;
+    reviewed_by: string | null;
     reviewer_name: string | null;
     case_id: string | null;
     attempts: number;
@@ -200,6 +203,7 @@ export async function getCandidate(id: string): Promise<CandidateDetail | null> 
     rejectionReason: r.rejection_reason,
     reviewedAt: r.reviewed_at,
     reviewerName: r.reviewer_name,
+    decidedByAi: r.status === "rejected" && r.reviewed_by === null,
     caseId: r.case_id,
     attempts: r.attempts,
     nextAttemptAt: r.next_attempt_at,

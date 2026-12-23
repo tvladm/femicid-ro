@@ -152,6 +152,14 @@ article that passes the discovery filter is sent to the LLM while the budget
 lasts, whatever the rules would conclude: possible femicides, weak signals and
 likely irrelevant articles alike.
 
+**The AI's "not relevant" is final (owner's choice, 23 December 2026).** An
+article the LLM classifies as `not_relevant` is rejected automatically, with
+"Respins automat de analiza AI:" and the model's reason as the rejection
+reason, no reviewer, and its extraction kept so the decision can be checked
+under "Respinse". It never reaches the review lists. The rule-based analyser
+alone never rejects anything (its "not relevant" still goes to "Probabil
+irelevante"), and nothing is ever published without an editor's approval.
+
 **Budget.** Before every call the worst-case cost (prompt length plus maximum
 output at the model's price) is compared with the remaining monthly budget; if
 it does not fit, the heuristic is used. The per-run call limit only paces the

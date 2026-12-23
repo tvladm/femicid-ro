@@ -87,6 +87,8 @@ interface RunContext extends AnalysisContext {
   lines: LogLine[];
   targets: DuplicateTarget[] | null;
   backfillSteps: number;
+  /** Articles the AI found not to be about a femicide (rejected automatically). */
+  aiRejected: number;
 }
 
 class TransientError extends Error {}
@@ -790,6 +792,41 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
       await db.query("update femicid.candidate_articles set locked_until = null where id = $1", [row.id]);
       return;
     }
+    if (analysis.method === "anthropic" && analysis.extraction.classification === "not_relevant") {
+      // The AI's "not a femicide" is final (owner's choice): the article is
+      // rejected automatically, with the AI's reason, and never reaches the
+      // review lists. It stays listed under "Respinse" with its analysis.
+      // The rule-based analyser alone never rejects anything.
+      await db.query(
+        `update femicid.candidate_articles set
+           status = 'rejected', rejection_reason = $2, reviewed_by = null, reviewed_at = now(),
+           fetch_status = $3, title = $4, summary = $5, publication_name = $6, published_on = $7,
+           content_hash = $8, extraction = $9, extraction_method = $10, methodology_version = $11, ai_model = $12,
+           analysis_notes = $13, analyzed_at = now(), duplicate_matches = '[]'::jsonb, last_error = null,
+           locked_until = null, next_attempt_at = null, run_id = coalesce($14, run_id), provisional_title = $15
+         where id = $1 and status = 'queued'`,
+        [
+          row.id,
+          truncate(`Respins automat de analiza AI: ${analysis.extraction.classification_reason}`, 500),
+          fetched.status,
+          title,
+          summary,
+          publicationName,
+          publishedOn,
+          hash,
+          JSON.stringify(analysis.extraction),
+          analysis.method,
+          METHODOLOGY_VERSION,
+          analysis.model,
+          analysis.notes ? truncate(analysis.notes, 1000) : null,
+          ctx.runId,
+          provisional,
+        ],
+      );
+      ctx.counters.candidatesAnalyzed++;
+      ctx.aiRejected++;
+      return;
+    }
     ctx.targets ??= await loadTargets(db);
     const duplicates = findDuplicates(
       {
@@ -922,6 +959,7 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
       lines: [],
       targets: null,
       backfillSteps: 0,
+      aiRejected: 0,
       log(level, message) {
         if (this.lines.length < MAX_LOG) this.lines.push({ at: new Date().toISOString(), level, message: truncate(message, 300) });
       },
@@ -970,6 +1008,7 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
         if (options.candidateIds) break;
       }
 
+      if (ctx.aiRejected) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.aiRejected, QUEUED_ARTICLE_NOUN)} fără legătură cu un femicid, respinse automat.`);
       await cleanup(pool);
       if (ctx.counters.failures > 0) status = "partial";
     } catch (error) {

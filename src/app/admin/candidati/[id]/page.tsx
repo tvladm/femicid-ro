@@ -186,7 +186,7 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
         {c.status === "rejected" && <Alert>Respins: {c.rejectionReason}</Alert>}
         {c.reviewedAt && (
           <p className="text-[0.8125rem] text-muted">
-            Ultima decizie: {c.reviewerName ?? "administrator"}, {formatRomanianDateTime(c.reviewedAt)}.
+            Ultima decizie: {c.decidedByAi ? "analiza AI (automat)" : (c.reviewerName ?? "administrator")}, {formatRomanianDateTime(c.reviewedAt)}.
           </p>
         )}
       </div>

@@ -46,6 +46,17 @@ const FAKE_EXTRACTION = {
   contradictions: [],
 };
 
+/** The fake model's answer for an article about a "sat inventat": not a femicide. */
+const NOT_RELEVANT = {
+  ...FAKE_EXTRACTION,
+  is_candidate: false,
+  classification: "not_relevant",
+  victim_count: null,
+  victims: [],
+  classification_reason: "Articolul de test nu descrie uciderea unei femei.",
+  supporting_evidence: [],
+};
+
 async function startFakeAi(): Promise<number> {
   fakeAi = createServer((req, res) => {
     let raw = "";
@@ -58,7 +69,7 @@ async function startFakeAi(): Promise<number> {
           type: "message",
           role: "assistant",
           model: "claude-opus-5-5",
-          content: [{ type: "text", text: JSON.stringify(FAKE_EXTRACTION) }],
+          content: [{ type: "text", text: JSON.stringify(raw.includes("sat inventat") ? NOT_RELEVANT : FAKE_EXTRACTION) }],
           stop_reason: "end_turn",
           stop_sequence: null,
           usage: { input_tokens: 2000, output_tokens: 800, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
@@ -353,6 +364,20 @@ describe("AI for every article", () => {
     const { rows: audit } = await db.admin.query("select details from femicid.audit_logs where action = 'candidate.bulk_requeued'");
     expect(audit).toEqual([{ details: { count: eligible, reason: "ai" } }]);
   });
+
+  it("rejects automatically what the AI finds not to be about a femicide", async () => {
+    await db.admin.query("update femicid.ingestion_settings set ai_monthly_budget_usd = 5, ai_max_calls_per_run = 20");
+    const target = await candidateByUrl("articol-cu-abonament"); // queued again by the bulk re-send
+    expect(target.status).toBe("queued");
+    await pipeline.runSync({ trigger: "manual", triggeredBy: admin.userId, candidateIds: [target.id] });
+    const row = await candidateByUrl("articol-cu-abonament");
+    expect(row).toMatchObject({ status: "rejected", reviewed_by: null, extraction_method: "anthropic" });
+    expect(row.rejection_reason).toBe("Respins automat de analiza AI: Articolul de test nu descrie uciderea unei femei.");
+    expect(row.extraction.classification).toBe("not_relevant");
+    expect((await queries.getCandidate(row.id))!.decidedByAi).toBe(true);
+    // Nothing the AI rejected is listed for review.
+    expect(await review.aiReanalysisCount()).toBe(0);
+  }, 60_000);
 });
 
 describe("sync endpoint", () => {
