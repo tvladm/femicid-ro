@@ -1,6 +1,6 @@
 import "server-only";
 import type pg from "pg";
-import { actorLabel, type AdminUser } from "@/lib/auth/types";
+import { actorLabel, type Actor, type AdminUser } from "@/lib/auth/types";
 import { getPool, withTransaction, type Queryable } from "@/lib/db/pool";
 import type { DatePrecision } from "@/types/case";
 import { writeAudit, type AuditActor } from "./audit";
@@ -27,7 +27,7 @@ export interface MutationResult {
 
 const STALE = "Cazul a fost modificat între timp (de dumneavoastră în altă fereastră sau de alt administrator). Reîncărcați pagina și reluați modificarea.";
 
-function actorOf(admin: AdminUser): AuditActor {
+function actorOf(admin: Actor): AuditActor {
   return { userId: admin.userId, label: actorLabel(admin) };
 }
 
@@ -104,7 +104,7 @@ async function replaceVictims(db: Queryable, caseId: string, ages: (number | nul
   }
 }
 
-async function bumpVersion(db: Queryable, caseId: string, admin: AdminUser) {
+async function bumpVersion(db: Queryable, caseId: string, admin: Actor) {
   await db.query("update femicid.cases set version = version + 1, updated_by = $2 where id = $1", [caseId, admin.userId]);
 }
 
@@ -125,7 +125,7 @@ async function assertUrlAvailable(db: Queryable, url: string, exceptArticleId?: 
   }
 }
 
-async function insertArticle(db: Queryable, caseId: string, article: ArticleFields, admin: AdminUser): Promise<string> {
+async function insertArticle(db: Queryable, caseId: string, article: ArticleFields, admin: Actor): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
     `insert into femicid.articles (url, title, publication_name, published_on, created_by, updated_by)
      values ($1, $2, $3, $4, $5, $5) returning id`,
@@ -162,7 +162,7 @@ export async function createCase(admin: AdminUser, fields: CaseFields, article: 
 /** createCase inside an existing transaction (used when approving a candidate article). */
 export async function createCaseIn(
   db: pg.PoolClient,
-  admin: AdminUser,
+  admin: Actor,
   fields: CaseFields,
   article: ArticleFields,
   auditDetails: Record<string, unknown> = {},
@@ -240,7 +240,7 @@ export async function addArticle(admin: AdminUser, caseId: string, article: Arti
 /** addArticle inside an existing transaction (used when associating a candidate article). */
 export async function addArticleIn(
   db: pg.PoolClient,
-  admin: AdminUser,
+  admin: Actor,
   caseId: string,
   article: ArticleFields,
   makePrimary: boolean,
@@ -364,7 +364,7 @@ export async function transitionCase(
 /** Same as transitionCase, inside the caller's transaction (version null: no check). */
 export async function transitionCaseIn(
   db: pg.PoolClient,
-  admin: AdminUser,
+  admin: Actor,
   caseId: string,
   version: number | null,
   action: WorkflowAction,

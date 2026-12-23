@@ -202,25 +202,29 @@ export default async function AboutPage() {
           se păstrează titlul, publicația, data, legătura și scurte citate care justifică informațiile extrase.
         </p>
         <p>
-          Articolele găsite automat ajung într-o listă internă de verificare. Articolele care par să relateze același incident sunt grupate,
-          pentru a fi verificate împreună; un incident relatat de mai multe publicații devine un singur caz. Niciun articol nu devine caz și
-          nimic nu este publicat fără decizia unei persoane din echipa editorială, care citește sursa originală.
+          Articolele găsite automat sunt analizate, iar cele care par să relateze același incident sunt grupate; un incident relatat de mai
+          multe publicații devine un singur caz. Când analiza cu inteligență artificială stabilește clar că un articol relatează un femicid
+          (o femeie sau o fată ucisă în România, într-un județ precizat), cazul este publicat automat, iar articolele ulterioare despre el
+          sunt adăugate la același caz. Articolele fără legătură cu un femicid sunt respinse automat. Celelalte (cazuri neclare, tentative,
+          relatări care pot privi un caz deja înregistrat) ajung într-o listă internă și sunt decise de o persoană din echipa editorială.
+          Echipa verifică periodic cazurile publicate automat și le corectează sau le retrage pe cele greșite.
         </p>
       </ArticleSection>
 
       <ArticleSection id="inteligenta-artificiala" title="Cum folosim inteligența artificială?">
         <p>
-          Fiecare articol găsit este analizat automat, pentru a propune informațiile de verificat: dacă pare să descrie un femicid, data
-          incidentului, județul, relația cu autorul și dacă același incident a mai fost înregistrat. Analiza implicită folosește reguli
-          fixe, fără inteligență artificială. Echipa editorială poate activa, opțional și în limitele unui buget lunar, analiza cu un model de
-          limbaj (în prezent, de la furnizorul Anthropic); în acest caz, textul articolului este trimis furnizorului pentru analiză.
+          Fiecare articol găsit este analizat automat: dacă descrie un femicid, data incidentului, județul, relația cu autorul și dacă
+          același incident a mai fost înregistrat. În limitele unui buget lunar, analiza este făcută de un model de limbaj (în prezent, de la
+          furnizorul Anthropic); textul articolului este trimis furnizorului pentru analiză. Când bugetul este epuizat sau analiza cu
+          inteligență artificială este oprită, se folosesc reguli fixe, ale căror rezultate sunt doar propuneri: ele nu publică și nu
+          resping nimic singure.
         </p>
         <p>
-          Indiferent de metodă, rezultatul este doar o propunere. Instrumentele automate pot greși: pot interpreta greșit un text, pot
-          confunda persoane sau pot omite nuanțe. De aceea, fiecare informație propusă trebuie însoțită de un citat din articol (citatele care
-          nu pot fi regăsite în text sunt eliminate), informațiile care nu sunt afirmate explicit rămân necunoscute, iar un scor sau o
-          clasificare automată nu este considerată dovadă. Niciun caz nu este publicat fără verificarea și decizia unei persoane. Regulile de
-          analiză au o versiune, iar fiecare propunere păstrează versiunea și metoda folosită.
+          Instrumentele automate pot greși: pot interpreta greșit un text, pot confunda persoane sau pot omite nuanțe. Cazurile publicate
+          automat nu au fost citite de o persoană înainte de publicare și pot conține erori până la verificare. De aceea, fiecare informație
+          propusă trebuie însoțită de un citat din articol (citatele care nu pot fi regăsite în text sunt eliminate), iar informațiile care
+          nu sunt afirmate explicit rămân necunoscute. Regulile de analiză au o versiune, iar fiecare rezultat păstrează versiunea și metoda
+          folosită.
         </p>
       </ArticleSection>
 

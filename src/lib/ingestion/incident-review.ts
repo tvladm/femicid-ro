@@ -4,7 +4,7 @@ import { writeAudit, type AuditActor } from "@/lib/admin/audit";
 import { addArticleIn, createCaseIn, requireIndependentApproval, transitionCaseIn } from "@/lib/admin/cases";
 import { AdminError } from "@/lib/admin/errors";
 import type { ArticleFields, CaseFields } from "@/lib/admin/validation";
-import { actorLabel, type AdminUser } from "@/lib/auth/types";
+import { actorLabel, type Actor, type AdminUser } from "@/lib/auth/types";
 import { getPool, withTransaction, type Queryable } from "@/lib/db/pool";
 import { readExtraction } from "./extraction";
 import { MERGE_FIELD_LABELS, mergeIncident, type IncidentMember, type MergedIncident } from "./incident";
@@ -36,7 +36,7 @@ export interface IncidentView {
 
 const STALE = "Articolele au fost modificate între timp (de exemplu de o sincronizare sau de alt administrator). Reîncărcați pagina.";
 
-function actorOf(admin: AdminUser): AuditActor {
+function actorOf(admin: Actor): AuditActor {
   return { userId: admin.userId, label: actorLabel(admin) };
 }
 
@@ -164,7 +164,7 @@ export interface IncidentApproval {
  * second approval is required). With mode "draft" it becomes a draft for
  * detailed editing.
  */
-export async function approveIncident(admin: AdminUser, candidateId: string, token: string, mode: "publish" | "draft"): Promise<IncidentApproval> {
+export async function approveIncident(admin: Actor, candidateId: string, token: string, mode: "publish" | "draft"): Promise<IncidentApproval> {
   return withTransaction(async (db) => {
     const { rows, members } = await lockIncident(db, candidateId, token);
     const merged = mergeIncident(members);
@@ -219,7 +219,7 @@ export async function approveIncident(admin: AdminUser, candidateId: string, tok
 }
 
 /** Adds the incident's articles to an existing case (e.g. the suggested one). */
-export async function associateIncident(admin: AdminUser, candidateId: string, token: string, caseId: string): Promise<{ caseId: string; attached: number; publicChanged: boolean }> {
+export async function associateIncident(admin: Actor, candidateId: string, token: string, caseId: string): Promise<{ caseId: string; attached: number; publicChanged: boolean }> {
   if (!/^[0-9a-f-]{36}$/i.test(caseId)) throw new AdminError("Identificatorul cazului nu este valid.", "caseId");
   return withTransaction(async (db) => {
     const { members } = await lockIncident(db, candidateId, token);

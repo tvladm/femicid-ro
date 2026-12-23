@@ -2,11 +2,17 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import type pg from "pg";
+import { revalidateTag } from "next/cache";
+import { AdminError } from "@/lib/admin/errors";
+import { AI_ACTOR } from "@/lib/auth/types";
+import { PUBLIC_DATA_TAG } from "@/lib/data/published";
 import { getPool, type Queryable } from "@/lib/db/pool";
 import { todayInBucharest } from "@/lib/formatting/dates";
-import { formatQuantity } from "@/lib/formatting/plural";
+import { CASE_NOUN, formatQuantity } from "@/lib/formatting/plural";
 import { normalizeArticleUrl } from "@/lib/admin/urls";
 import { analyzeMaterial, type AnalysisContext } from "./analyze";
+import { autoDecision, type AutoDecision } from "./auto-publish";
+import { approveIncident, associateIncident, getIncident } from "./incident-review";
 import { findDuplicates, type DuplicateTarget } from "./dedup";
 import {
   DiscoveryParseError,
@@ -89,6 +95,9 @@ interface RunContext extends AnalysisContext {
   backfillSteps: number;
   /** Articles the AI found not to be about a femicide (rejected automatically). */
   aiRejected: number;
+  /** Cases the AI published, and articles it added to existing cases. */
+  autoPublished: number;
+  autoAssociated: number;
 }
 
 class TransientError extends Error {}
@@ -765,6 +774,33 @@ async function fetchPage(ctx: RunContext, row: CandidateRow): Promise<{ status: 
   return { status: "fetched", page };
 }
 
+/**
+ * Publishes the AI's clear "femicide" verdicts, or adds the article to the
+ * case it clearly belongs to (owner's choice; see auto-publish.ts). Whatever
+ * the publication rules refuse stays in "De analizat".
+ */
+async function applyAutoDecision(ctx: RunContext, id: string, title: string, auto: Exclude<AutoDecision, { kind: "none" }>): Promise<void> {
+  try {
+    const view = await getIncident(id);
+    if (!view) return;
+    if (auto.kind === "publish") {
+      const result = await approveIncident(AI_ACTOR, id, view.token, "publish");
+      if (result.published) ctx.autoPublished++;
+      // Later articles about the same incident in this run match the case, not the article.
+      for (const t of ctx.targets ?? []) {
+        if (t.kind === "candidate" && view.members.some((m) => m.id === t.id)) Object.assign(t, { kind: "case", id: result.caseId });
+      }
+    } else {
+      await associateIncident(AI_ACTOR, id, view.token, auto.caseId);
+      ctx.autoAssociated++;
+    }
+  } catch (error) {
+    if (!(error instanceof AdminError)) console.error(error);
+    const why = error instanceof AdminError ? error.message : "eroare neașteptată";
+    ctx.log("warn", `„${truncate(title, 120)}” nu a putut fi publicat automat (${why}); rămâne la „De analizat”.`);
+  }
+}
+
 async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<void> {
   const db = ctx.db;
   try {
@@ -888,6 +924,8 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
     if (strongCandidate && !row.grouping_locked && !row.incident_group) await joinGroup(db, row.id, strongCandidate.id);
     ctx.targets.push(candidateTarget(row.id, title, analysis.extraction));
     ctx.counters.candidatesAnalyzed++;
+    const auto = autoDecision(analysis.extraction, analysis.method, duplicates);
+    if (auto.kind !== "none") await applyAutoDecision(ctx, row.id, title, auto);
   } catch (error) {
     const permanent = error instanceof FetchError && (error.code === "invalid_url" || error.code === "blocked_address");
     const known = error instanceof FetchError || error instanceof TransientError;
@@ -960,6 +998,8 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
       targets: null,
       backfillSteps: 0,
       aiRejected: 0,
+      autoPublished: 0,
+      autoAssociated: 0,
       log(level, message) {
         if (this.lines.length < MAX_LOG) this.lines.push({ at: new Date().toISOString(), level, message: truncate(message, 300) });
       },
@@ -1009,6 +1049,15 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
       }
 
       if (ctx.aiRejected) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.aiRejected, QUEUED_ARTICLE_NOUN)} fără legătură cu un femicid, respinse automat.`);
+      if (ctx.autoPublished) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.autoPublished, CASE_NOUN)} publicate automat.`);
+      if (ctx.autoAssociated) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.autoAssociated, QUEUED_ARTICLE_NOUN)} adăugate automat la cazuri existente.`);
+      if (ctx.autoPublished || ctx.autoAssociated) {
+        try {
+          revalidateTag(PUBLIC_DATA_TAG, "max");
+        } catch {
+          // Outside a Next.js request (tests, scripts): public pages refresh within hours.
+        }
+      }
       await cleanup(pool);
       if (ctx.counters.failures > 0) status = "partial";
     } catch (error) {

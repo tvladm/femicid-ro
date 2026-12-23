@@ -69,7 +69,7 @@ export function publicationBlockers(c: PublicationCheckInput): string[] {
 }
 
 export interface TransitionContext {
-  actorId: string;
+  actorId: string | null;
   reviewRequestedBy: string | null;
   requireIndependentApproval: boolean;
 }

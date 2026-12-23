@@ -297,7 +297,15 @@ work should be Approve/Reject only. Operations, services and costs: `docs/AUTOMA
       `FEMICID_SYNC_URL` / `FEMICID_SYNC_SECRET` — needs the owner's approval (Phase 5).
 - [ ] The owner checks each publisher's terms before enabling sources; record them in
       DATA_SOURCES.md.
-- [ ] Optional AI analysis: the owner creates an Anthropic API key and sets a monthly budget.
+- [x] AI analysis on the deployment (23 December 2026): Anthropic key in Vercel, Claude Haiku
+      5.5, monthly budget set by the owner.
+- [ ] Owner's choice (23 December 2026): the AI publishes its clear femicide verdicts and
+      rejects irrelevant articles on its own. The owner checks the automatically published
+      cases (Candidați → Aprobate, Jurnal) and withdraws wrong ones. Before the public launch:
+      review every automatically published case, and consider a public mark for cases not
+      yet checked by a person.
+- [ ] Public pages: the privacy page no longer claims two-step authentication (it is off in
+      production by the owner's choice); re-check all public claims before launch.
 
 ### Known issues / limitations
 - [~] With the rule-based analyser, reports that omit the county, date or locality are not grouped

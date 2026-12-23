@@ -158,7 +158,23 @@ article the LLM classifies as `not_relevant` is rejected automatically, with
 reason, no reviewer, and its extraction kept so the decision can be checked
 under "Respinse". It never reaches the review lists. The rule-based analyser
 alone never rejects anything (its "not relevant" still goes to "Probabil
-irelevante"), and nothing is ever published without an editor's approval.
+irelevante").
+
+**The AI publishes its clear "femicide" verdicts (owner's choice, 23 December
+2026).** The owner chose that the AI publishes on its own and that the owner
+checks the published cases periodically, withdrawing the wrong ones. An
+AI-analysed article is published automatically (`auto-publish.ts`) only when the
+AI classifies it as `possible_femicide`, a `completed_homicide`, a
+`new_incident`, a single incident, with a known county, and the article has no
+uncertain (non-strong) duplicate match; its strongly grouped articles are
+published with it as one case. A report that strongly matches exactly one
+existing case is added to that case instead, whatever its report type. Anything
+else, and anything the publication checks refuse (for example no publication
+date), stays in "De analizat" for an editor. The audit log records these
+decisions with the actor "Analiza AI (automat)" and no user id; the candidate
+page shows the AI as the author of the decision. The rule-based analyser alone
+never publishes, rejects or merges anything. The public "Despre" page says that
+automatically published cases were not read by a person before publication.
 
 **Budget.** Before every call the worst-case cost (prompt length plus maximum
 output at the model's price) is compared with the remaining monthly budget; if

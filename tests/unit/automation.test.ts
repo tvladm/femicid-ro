@@ -16,6 +16,7 @@ import {
   sitemapMayCover,
   slugTitle,
 } from "@/lib/ingestion/discovery";
+import { autoDecision } from "@/lib/ingestion/auto-publish";
 import type { Extraction } from "@/lib/ingestion/extraction";
 import { matchesTopic } from "@/lib/ingestion/heuristic";
 import { mergeDates, mergeIncident, type IncidentMember } from "@/lib/ingestion/incident";
@@ -286,5 +287,35 @@ describe("source catalogue", () => {
     const police = CATALOGUE.filter((e) => e.scope === "official");
     expect(new Set(police.map((e) => e.county))).toEqual(new Set(COUNTY_CODES));
     expect(CATALOGUE.filter((e) => e.scope === "search")).toHaveLength(1);
+  });
+});
+
+describe("automatic publication of the AI's verdicts", () => {
+  const clear = {
+    is_candidate: true,
+    classification: "possible_femicide",
+    incident_type: "completed_homicide",
+    report_type: "new_incident",
+    multiple_incidents: false,
+    county: "IS",
+  } as unknown as Extraction;
+  const strongCase = { kind: "case" as const, id: "c1", title: "Caz fictiv", score: 0.9, level: "likely" as const, strong: true, reasons: [] };
+  const weak = { ...strongCase, kind: "candidate" as const, id: "a1", score: 0.5, level: "possible" as const, strong: false };
+
+  it("publishes only a clear verdict of the AI", () => {
+    expect(autoDecision(clear, "anthropic", [])).toEqual({ kind: "publish" });
+    expect(autoDecision(clear, "heuristic", []).kind).toBe("none");
+    expect(autoDecision({ ...clear, classification: "requires_review" }, "anthropic", []).kind).toBe("none");
+    expect(autoDecision({ ...clear, incident_type: "attempted_homicide" }, "anthropic", []).kind).toBe("none");
+    expect(autoDecision({ ...clear, multiple_incidents: true }, "anthropic", []).kind).toBe("none");
+    expect(autoDecision({ ...clear, county: null }, "anthropic", []).kind).toBe("none");
+    expect(autoDecision({ ...clear, report_type: "follow_up" }, "anthropic", []).kind).toBe("none");
+  });
+
+  it("adds a report to the one case it clearly matches, and never merges an uncertain duplicate", () => {
+    expect(autoDecision({ ...clear, report_type: "follow_up" }, "anthropic", [strongCase])).toEqual({ kind: "associate", caseId: "c1" });
+    expect(autoDecision(clear, "anthropic", [strongCase, { ...strongCase, id: "c2" }]).kind).toBe("none");
+    expect(autoDecision(clear, "anthropic", [weak]).kind).toBe("none");
+    expect(autoDecision(clear, "anthropic", [{ ...weak, strong: true, level: "likely" }])).toEqual({ kind: "publish" });
   });
 });

@@ -103,8 +103,8 @@ export default function PrivacyPage() {
 
       <ArticleSection id="echipa" title="Echipa editorială">
         <p>
-          Cazurile sunt adăugate și verificate de membri ai echipei editoriale, într-o zonă de administrare separată, accesibilă doar prin
-          invitație și cu autentificare în doi pași. Pentru fiecare cont păstrăm adresa de e-mail, numele afișat și rolul.
+          Cazurile sunt adăugate de membri ai echipei editoriale sau publicate automat de analiza cu inteligență artificială și verificate
+          ulterior de echipă, într-o zonă de administrare separată, accesibilă doar prin invitație și cu autentificare. Pentru fiecare cont păstrăm adresa de e-mail, numele afișat și rolul.
         </p>
         <p>
           La conectare se setează cookie-uri de sesiune, necesare autentificării, valabile doar în zona de administrare; vizitatorii paginilor

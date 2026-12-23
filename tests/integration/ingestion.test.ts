@@ -57,6 +57,25 @@ const NOT_RELEVANT = {
   supporting_evidence: [],
 };
 
+/** A clear verdict with a county: the AI publishes it on its own. */
+const CLEAR_FEMICIDE = {
+  ...FAKE_EXTRACTION,
+  county: "Iași",
+  locality: "Comuna Fictivă",
+  incident_date: "2026-12-05",
+  incident_date_precision: "day",
+  victims: [{ age: 41 }],
+  perpetrator_relationship: "husband",
+  supporting_evidence: [],
+};
+
+function fakeAnswer(raw: string) {
+  if (raw.includes("sat inventat")) return NOT_RELEVANT;
+  // Two fictional pages the fake model "reads" as reports of the same clear femicide.
+  if (raw.includes("câștigat meciul") || raw.includes("Luna Fictivă")) return CLEAR_FEMICIDE;
+  return FAKE_EXTRACTION;
+}
+
 async function startFakeAi(): Promise<number> {
   fakeAi = createServer((req, res) => {
     let raw = "";
@@ -69,7 +88,7 @@ async function startFakeAi(): Promise<number> {
           type: "message",
           role: "assistant",
           model: "claude-opus-5-5",
-          content: [{ type: "text", text: JSON.stringify(raw.includes("sat inventat") ? NOT_RELEVANT : FAKE_EXTRACTION) }],
+          content: [{ type: "text", text: JSON.stringify(fakeAnswer(raw)) }],
           stop_reason: "end_turn",
           stop_sequence: null,
           usage: { input_tokens: 2000, output_tokens: 800, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
@@ -377,6 +396,30 @@ describe("AI for every article", () => {
     expect((await queries.getCandidate(row.id))!.decidedByAi).toBe(true);
     // Nothing the AI rejected is listed for review.
     expect(await review.aiReanalysisCount()).toBe(0);
+  }, 60_000);
+});
+
+describe("AI publishes on its own", () => {
+  it("publishes a clear femicide verdict and adds a later report of it to the case", async () => {
+    await db.admin.query("update femicid.ingestion_settings set ai_monthly_budget_usd = 5, ai_max_calls_per_run = 20");
+    const first = await review.importUrl(admin, "https://stiri.fictiv.test/stiri/meci-fictiv");
+    expect(first.kind).toBe("created");
+    const a = await candidateByUrl("meci-fictiv");
+    expect(a).toMatchObject({ status: "approved", reviewed_by: null });
+    const { rows: cases } = await db.admin.query("select workflow_status, created_by, county_code from femicid.cases where id = $1", [a.case_id]);
+    expect(cases[0]).toEqual({ workflow_status: "published", created_by: null, county_code: "IS" });
+    const { rows: audit } = await db.admin.query(
+      "select actor_id, actor_label from femicid.audit_logs where action = 'incident.published' and case_id = $1",
+      [a.case_id],
+    );
+    expect(audit).toEqual([{ actor_id: null, actor_label: "Analiza AI (automat)" }]);
+    expect((await queries.getCandidate(a.id))!.decidedByAi).toBe(true);
+
+    await review.importUrl(admin, "https://arhiva.fictiv.test/eveniment/femeie-ucisa-de-concubin-in-satul-luna-fictiva-1001.html");
+    const b = await candidateByUrl("luna-fictiva-1001");
+    expect(b).toMatchObject({ status: "associated", reviewed_by: null, case_id: a.case_id });
+    const { rows: links } = await db.admin.query("select count(*)::int as n from femicid.case_articles where case_id = $1", [a.case_id]);
+    expect(links[0].n).toBe(2);
   }, 60_000);
 });
 
