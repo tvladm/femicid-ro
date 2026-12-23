@@ -34,11 +34,17 @@ export function validateBackfill(req: BackfillRequest, today: string): void {
   if (!Number.isInteger(req.maxSteps) || req.maxSteps < 1 || req.maxSteps > 20000) throw new AdminError("Între 1 și 20000 de pași.", "maxSteps");
 }
 
+/** A job that reached the end of the archive (one that stopped at its step limit did not). */
+const SEARCHED_TO_THE_END = "(j.status = 'completed' and j.steps < j.max_steps)";
+
 /**
  * Creates one job per eligible, enabled source. Skips sources that already
- * have an active job, and sources whose archive was already searched in full
- * from this start date (a completed job): the days since then come from
- * regular monitoring, so searching the whole archive again would only repeat work.
+ * have an active job, and sources whose archive was already searched to the
+ * end from this start date (a job that completed before its step limit): the
+ * days since then come from regular monitoring, so searching the whole archive
+ * again would only repeat work. A source whose last search stopped early (it
+ * reached its step limit, or stopped after repeated errors) continues from
+ * where that search stopped instead of starting over.
  */
 export async function createBackfillJobs(
   admin: AdminUser,
@@ -54,10 +60,15 @@ export async function createBackfillJobs(
     if (coverageStart && req.fromDate < coverageStart) {
       throw new AdminError(`Data de început nu poate fi înainte de începutul perioadei acoperite (${formatRomanianDate(coverageStart)}).`, "fromDate");
     }
-    const { rows: sources } = await db.query<{ id: string; name: string; active: boolean; done: boolean }>(
+    const { rows: sources } = await db.query<{ id: string; name: string; active: boolean; done: boolean; resume: unknown }>(
       `select s.id, s.name,
               exists (select 1 from femicid.backfill_jobs j where j.source_id = s.id and j.status in ('queued', 'running')) as active,
-              exists (select 1 from femicid.backfill_jobs j where j.source_id = s.id and j.status = 'completed' and j.from_date <= $3::date) as done
+              exists (select 1 from femicid.backfill_jobs j where j.source_id = s.id and ${SEARCHED_TO_THE_END} and j.from_date <= $3::date) as done,
+              (select case when (last.status = 'failed' or (last.status = 'completed' and last.steps >= last.max_steps))
+                                and last.from_date <= $3::date then last.cursor end
+                 from femicid.backfill_jobs last
+                where last.source_id = s.id and last.status in ('completed', 'failed', 'cancelled')
+                order by last.created_at desc limit 1) as resume
          from femicid.news_sources s
         where s.enabled and s.kind = any($1::text[]) and ($2::uuid[] is null or s.id = any($2::uuid[]))
         order by s.name`,
@@ -79,14 +90,14 @@ export async function createBackfillJobs(
         continue;
       }
       const { rows } = await db.query<{ id: string }>(
-        `insert into femicid.backfill_jobs (source_id, from_date, to_date, max_steps, created_by) values ($1, $2, $3, $4, $5) returning id`,
-        [s.id, req.fromDate, req.toDate, req.maxSteps, admin.userId],
+        `insert into femicid.backfill_jobs (source_id, from_date, to_date, max_steps, created_by, cursor) values ($1, $2, $3, $4, $5, $6) returning id`,
+        [s.id, req.fromDate, req.toDate, req.maxSteps, admin.userId, JSON.stringify(s.resume ?? {})],
       );
       await writeAudit(db, actor(admin), {
         action: "backfill.created",
         entityType: "ingestion",
         entityId: rows[0].id,
-        details: { source: s.name, fromDate: req.fromDate, toDate: req.toDate, maxSteps: req.maxSteps },
+        details: { source: s.name, fromDate: req.fromDate, toDate: req.toDate, maxSteps: req.maxSteps, resumed: s.resume != null },
       });
       created++;
     }
@@ -180,7 +191,7 @@ export async function backfillEligibleCount(): Promise<number> {
     `select count(*) as n from femicid.news_sources s
       where s.enabled and s.kind = any($1::text[])
         and not exists (select 1 from femicid.backfill_jobs j where j.source_id = s.id and j.status in ('queued', 'running'))
-        and not exists (select 1 from femicid.backfill_jobs j where j.source_id = s.id and j.status = 'completed'
+        and not exists (select 1 from femicid.backfill_jobs j where j.source_id = s.id and ${SEARCHED_TO_THE_END}
                           and j.from_date <= coalesce((select coverage_start from femicid.dataset_settings limit 1), '2000-01-01'::date))`,
     [[...BACKFILL_KINDS]],
   );

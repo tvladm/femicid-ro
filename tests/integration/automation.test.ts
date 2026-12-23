@@ -138,6 +138,21 @@ describe("historical backfill", () => {
       skipped: 0,
       done: 1,
     });
+
+    // A search that stopped at its step limit did not reach the end of the archive:
+    // the source is offered again and the new search continues where it stopped.
+    const pending = { started: true, pending: ["https://arhiva.fictiv.test/sitemap-2019-09.xml"] };
+    await db.admin.query("update femicid.backfill_jobs set max_steps = steps, cursor = $1 where from_date = '2019-01-01'", [JSON.stringify(pending)]);
+    expect(await backfill.backfillEligibleCount()).toBe(1);
+    expect(await backfill.createBackfillJobs(admin, { sourceIds: "all", fromDate: "2019-01-01", toDate: "2019-12-31", maxSteps: 50 }, isoDay(0))).toEqual({
+      created: 1,
+      skipped: 0,
+      done: 0,
+    });
+    const { rows: resumed } = await db.admin.query("select cursor from femicid.backfill_jobs where status = 'queued' and from_date = '2019-01-01'");
+    expect(resumed[0].cursor).toEqual(pending);
+    await db.admin.query("update femicid.backfill_jobs set status = 'cancelled' where status = 'queued' and from_date = '2019-01-01'");
+
     const earlier = await backfill.createBackfillJobs(admin, { sourceIds: "all", fromDate: "2018-01-01", toDate: "2018-12-31", maxSteps: 50 }, isoDay(0));
     expect(earlier).toEqual({ created: 1, skipped: 0, done: 0 });
     await db.admin.query("update femicid.backfill_jobs set status = 'cancelled' where from_date = '2018-01-01'");
