@@ -346,7 +346,13 @@ export async function createBackfillAction(_prev: ActionState, formData: FormDat
   try {
     const result = await createBackfillJobs(
       admin,
-      { sourceIds: "all", fromDate: String(formData.get("fromDate") ?? ""), toDate: String(formData.get("toDate") ?? ""), maxSteps },
+      {
+        sourceIds: "all",
+        fromDate: String(formData.get("fromDate") ?? ""),
+        toDate: String(formData.get("toDate") ?? ""),
+        maxSteps,
+        repeat: formData.get("repeat") === "on",
+      },
       todayInBucharest(),
     );
     refresh();

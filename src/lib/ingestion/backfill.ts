@@ -22,6 +22,8 @@ export interface BackfillRequest {
   fromDate: string;
   toDate: string;
   maxSteps: number;
+  /** Search again, from the start, archives already searched to the end (e.g. after a filter change). */
+  repeat?: boolean;
 }
 
 export function validateBackfill(req: BackfillRequest, today: string): void {
@@ -85,19 +87,19 @@ export async function createBackfillJobs(
         skipped++;
         continue;
       }
-      if (s.done) {
+      if (s.done && !req.repeat) {
         done++;
         continue;
       }
       const { rows } = await db.query<{ id: string }>(
         `insert into femicid.backfill_jobs (source_id, from_date, to_date, max_steps, created_by, cursor) values ($1, $2, $3, $4, $5, $6) returning id`,
-        [s.id, req.fromDate, req.toDate, req.maxSteps, admin.userId, JSON.stringify(s.resume ?? {})],
+        [s.id, req.fromDate, req.toDate, req.maxSteps, admin.userId, JSON.stringify((!req.repeat && s.resume) || {})],
       );
       await writeAudit(db, actor(admin), {
         action: "backfill.created",
         entityType: "ingestion",
         entityId: rows[0].id,
-        details: { source: s.name, fromDate: req.fromDate, toDate: req.toDate, maxSteps: req.maxSteps, resumed: s.resume != null },
+        details: { source: s.name, fromDate: req.fromDate, toDate: req.toDate, maxSteps: req.maxSteps, resumed: !req.repeat && s.resume != null, repeat: Boolean(req.repeat) },
       });
       created++;
     }
@@ -185,6 +187,17 @@ export async function listBackfillJobs(limit = 100): Promise<BackfillJobItem[]> 
 }
 
 /** Enabled sources that support backfill and have no active job. */
+/** Enabled sources that support archive search and have no search in progress (a repeated search covers them all). */
+export async function backfillSourceCount(): Promise<number> {
+  const { rows } = await getPool().query<{ n: string }>(
+    `select count(*) as n from femicid.news_sources s
+      where s.enabled and s.kind = any($1::text[])
+        and not exists (select 1 from femicid.backfill_jobs j where j.source_id = s.id and j.status in ('queued', 'running'))`,
+    [[...BACKFILL_KINDS]],
+  );
+  return Number(rows[0].n);
+}
+
 /** Sources a new search from the coverage start would cover (see createBackfillJobs for what is skipped). */
 export async function backfillEligibleCount(): Promise<number> {
   const { rows } = await getPool().query<{ n: string }>(

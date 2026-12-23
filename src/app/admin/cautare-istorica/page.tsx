@@ -5,7 +5,7 @@ import { AdminPage, Alert, BUTTON, PageHeading, Section } from "@/components/adm
 import { getDatasetSettings } from "@/lib/admin/settings";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatRomanianDate, formatRomanianDateTime, todayInBucharest } from "@/lib/formatting/dates";
-import { backfillEligibleCount, listBackfillJobs, type BackfillJobItem } from "@/lib/ingestion/backfill";
+import { backfillEligibleCount, backfillSourceCount, listBackfillJobs, type BackfillJobItem } from "@/lib/ingestion/backfill";
 
 // Session-dependent page: always rendered per request.
 export const instant = false;
@@ -25,7 +25,7 @@ const KIND: Record<string, string> = { sitemap: "Sitemap", listing: "Pagini de l
 export default async function BackfillPage() {
   await requireAdmin("admin");
   const today = todayInBucharest();
-  const [jobs, eligible, settings] = await Promise.all([listBackfillJobs(), backfillEligibleCount(), getDatasetSettings()]);
+  const [jobs, eligible, total, settings] = await Promise.all([listBackfillJobs(), backfillEligibleCount(), backfillSourceCount(), getDatasetSettings()]);
   return (
     <AdminPage>
       <PageHeading
@@ -45,7 +45,8 @@ export default async function BackfillPage() {
           <div className="mb-4">
             <Alert>
               Nu există nicio sursă nouă de căutat: sursele active cu sitemap sau pagini de listă au fost deja parcurse
-              integral sau au o căutare în desfășurare. Pentru alte publicații, activați surse din{" "}
+              integral sau au o căutare în desfășurare. Pentru a le parcurge din nou (de exemplu după ce ați trecut filtrul pe
+              „Larg”), bifați opțiunea de mai jos. Pentru alte publicații, activați surse din{" "}
               <Link href="/admin/surse" className={BUTTON.link}>
                 lista de surse
               </Link>
@@ -53,7 +54,7 @@ export default async function BackfillPage() {
             </Alert>
           </div>
         )}
-        <BackfillForm today={today} eligible={eligible} coverageStart={settings.coverageStart} />
+        <BackfillForm today={today} eligible={eligible} total={total} coverageStart={settings.coverageStart} />
       </Section>
       <Section title="Căutări">
         {jobs.length === 0 ? (

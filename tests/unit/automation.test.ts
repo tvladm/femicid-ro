@@ -149,11 +149,13 @@ describe("discovery: GDELT", () => {
 });
 
 describe("topic filter", () => {
-  it("strict mode needs a killing and a woman; broad mode accepts any killing", () => {
+  it("strict mode needs a killing and a woman; broad mode accepts any killing whose victim is not only a man", () => {
     expect(matchesTopic("Femeie ucisă de concubin într-un sat fictiv")).toBe(true);
     expect(matchesTopic("femeie ucisa de concubin")).toBe(true);
     expect(matchesTopic("Bărbat ucis într-o bătaie")).toBe(false);
-    expect(matchesTopic("Bărbat ucis într-o bătaie", "broad")).toBe(true);
+    expect(matchesTopic("Bărbat ucis într-o bătaie", "broad")).toBe(false);
+    expect(matchesTopic("Crimă într-un sat fictiv", "broad")).toBe(true);
+    expect(matchesTopic("Crimă într-un sat fictiv")).toBe(false);
     expect(matchesTopic("Prețul energiei crește", "broad")).toBe(false);
   });
 });

@@ -14,7 +14,8 @@ import { foldRomanian, sentences } from "./text";
 
 type Relationship = (typeof RELATIONSHIPS)[number];
 
-const FEMALE = String.raw`(?:femeie|femeia|femei|tanara|tinara|batrana|o batrana|mama|mamei|sotia|sotiei|fosta sotie|concubina|partenera|iubita|fosta iubita|fiica|bunica|sora|soacra|eleva|studenta|pensionara)`;
+// Bare "fata" is left out on purpose: folded, it is also "față" ("în fața blocului").
+const FEMALE = String.raw`(?:femeie|femeia|femei|tanara|tinara|batrana|o batrana|mama|mamei|sotia|sotiei|fosta sotie|concubina|partenera|iubita|fosta iubita|fiica|bunica|sora|soacra|eleva|studenta|pensionara|o fata|fetita|fetitei|minora|adolescenta|nepoata|nora|vecina|matusa|cumnata|profesoara|doctorita|politista)`;
 const KILLED_F = String.raw`(?:ucisa|omorata|injunghiata|strangulata|sugrumata|impuscata|asasinata|incendiata|batuta (?:pana )?la moarte)`;
 // A woman found dead: suspicious, but not yet a killing (accident, suicide and illness are possible).
 const FOUND_DEAD_F = String.raw`(?:gasita (?:fara viata|moarta|decedata|in balta de sange))`;
@@ -44,6 +45,10 @@ const HISTORICAL = /\b(?:in urma cu \d+ (?:de )?ani|acum \d+ (?:de )?ani|in anul
 
 // Any killing, whoever the victim ("broad" discovery: the analysis decides).
 const KILLING = /\b(?:ucis\w*|omor\w*|crima|crimei|injunghiat\w*|strangulat\w*|sugrumat\w*|impuscat\w*|asasinat\w*|batut\w* (?:pana )?la moarte|femicid\w*)\b/;
+// A man or boy named as the one killed ("bărbat ucis în bătaie"), with a
+// masculine participle. "Broad" discovery skips such titles when they name no
+// woman; "a ucis-o" and "și-a ucis soția" still pass (a woman is named).
+const MALE_VICTIM = /\b(?:barbat|barbatul|tanar|un tanar|tanarul|batran|un batran|batranul|baiat|baiatul|un adolescent|adolescentul|politist|politistul|sofer|soferul|fiul|tatal|fratele|bunicul|un om)\b[^.!?]{0,40}?\b(?:ucis|omorat|injunghiat|impuscat|strangulat|sugrumat|asasinat|batut)\b(?!-o)/;
 
 // A killing whose grammar points to a female victim: feminine participles
 // ("ucisă"), a feminine object pronoun ("a ucis-o") or nouns ("crimă", "femicid").
@@ -72,11 +77,11 @@ export type TopicFilter = "strict" | "broad";
 /**
  * Fast topical filter for discovered links (title + summary, or a title
  * derived from the URL). "strict" needs a killing and a woman or girl;
- * "broad" accepts any killing.
+ * "broad" accepts any killing, except one whose only named victim is a man.
  */
 export function matchesTopic(text: string, mode: TopicFilter = "strict"): boolean {
   const folded = foldRomanian(text);
-  if (mode === "broad" && KILLING.test(folded)) return true;
+  if (mode === "broad" && KILLING.test(folded) && !(MALE_VICTIM.test(folded) && !FEMALE_RE.test(folded))) return true;
   if (STRONG.some((r) => r.test(folded)) || FOUND_DEAD_RE.test(folded)) return true;
   if (splitSentences(folded).some(womanKilledInSentence)) return true;
   // "Crima din satul X: concubinul, arestat" names the partner, not the woman.

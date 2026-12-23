@@ -1,6 +1,6 @@
 # Article analysis methodology
 
-Current version: **`2026-12-v5`** (`METHODOLOGY_VERSION` in
+Current version: **`2026-12-v6`** (`METHODOLOGY_VERSION` in
 `src/lib/ingestion/extraction.ts`). Every stored extraction records the version
 and the analyser (`heuristic` or `anthropic`) that produced it.
 
@@ -35,7 +35,8 @@ articles are re-analysed under the new rules only when an editor requeues them.
    female noun and a killing of a female victim ("ucisă", "a ucis-o",
    "crimă") in one sentence, or such a killing next to her male partner
    ("concubinul"), or a domestic-violence term together with a killing term;
-   in `broad` mode any killing term is enough. Titles derived from the URL slug
+   in `broad` mode any killing term is enough, unless the only victim the
+   title names is a man ("bărbat ucis în bătaie") and it names no woman. Titles derived from the URL slug
    (sitemaps without news titles, listing links without text, GDELT results
    without a title) use the same filter (since `2026-12-v5`; before, `broad`
    was used for them and the queue grew faster than runs could fetch it). The
@@ -246,6 +247,15 @@ deleted after 12 months, failed ones after 90 days.
 
 ## Changelog
 
+- **2026-12-v6** (23 December 2026, owner's choice: miss fewer cases, even if
+  more articles reach the analysis): more female nouns count as a woman or
+  girl in the discovery filter and the heuristic ("o fată", "fetiță",
+  "minoră", "adolescentă", "nepoată", "noră", "vecină", "mătușă", "cumnată",
+  "profesoară", "doctoriță", "polițistă"; bare "fată" is left out because,
+  without diacritics, it is also "față"). The `broad` discovery filter now
+  skips titles whose only named victim is a man. The archive search can be run
+  again over archives already searched (for example after switching the filter
+  to `broad`). Prompt, schema and validation unchanged.
 - **2026-12-v5** (21 December 2026, after the first overnight collection,
   where most items in the review list were weak signals): in the discovery
   filter and the heuristic, a woman and a killing in one sentence count only

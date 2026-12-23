@@ -288,6 +288,23 @@ describe("secrets stay on the server", () => {
     expect(matchesTopic("barbat ucis in bataie intr-un sat fictiv")).toBe(false);
   });
 
+  it("recognises more words for a woman or girl, but not 'față'", () => {
+    expect(matchesTopic("Fetiță ucisă de tatăl ei într-un sat fictiv")).toBe(true);
+    expect(matchesTopic("minora ucisa de un vecin intr-un oras fictiv")).toBe(true);
+    expect(matchesTopic("Bărbat ucis în fața blocului într-un oraș fictiv")).toBe(false);
+    expect(matchesTopic("Crima din fața unui bar fictiv")).toBe(false);
+  });
+
+  it("broad discovery keeps any killing except one whose only named victim is a man", () => {
+    expect(matchesTopic("Crimă într-un sat fictiv din Vaslui", "broad")).toBe(true);
+    expect(matchesTopic("Un tânăr a fost ucis, iubita lui a fost reținută", "broad")).toBe(true);
+    expect(matchesTopic("Un bărbat și-a ucis soția într-un sat fictiv", "broad")).toBe(true);
+    expect(matchesTopic("barbatul a ucis-o dupa o cearta", "broad")).toBe(true);
+    expect(matchesTopic("barbat ucis in bataie intr-un sat fictiv", "broad")).toBe(false);
+    expect(matchesTopic("Tânăr înjunghiat mortal într-un bar fictiv", "broad")).toBe(false);
+    expect(matchesTopic("Echipa a câștigat meciul", "broad")).toBe(false);
+  });
+
   it("treats anniversaries and retrospectives without a described femicide as not relevant", () => {
     const anniversary = {
       title: "La 37 de ani de la masacrul dintr-un oraș fictiv",

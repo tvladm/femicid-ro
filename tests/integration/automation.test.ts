@@ -153,6 +153,18 @@ describe("historical backfill", () => {
     expect(resumed[0].cursor).toEqual(pending);
     await db.admin.query("update femicid.backfill_jobs set status = 'cancelled' where status = 'queued' and from_date = '2019-01-01'");
 
+    // A repeated search (e.g. after a filter change) reads the archive again from the start.
+    expect(await backfill.backfillSourceCount()).toBe(1);
+    const again = await backfill.createBackfillJobs(
+      admin,
+      { sourceIds: "all", fromDate: "2019-01-01", toDate: "2019-12-31", maxSteps: 50, repeat: true },
+      isoDay(0),
+    );
+    expect(again).toEqual({ created: 1, skipped: 0, done: 0 });
+    const { rows: fresh } = await db.admin.query("select cursor from femicid.backfill_jobs where status = 'queued' and from_date = '2019-01-01'");
+    expect(fresh[0].cursor).toEqual({});
+    await db.admin.query("update femicid.backfill_jobs set status = 'cancelled' where status = 'queued' and from_date = '2019-01-01'");
+
     const earlier = await backfill.createBackfillJobs(admin, { sourceIds: "all", fromDate: "2018-01-01", toDate: "2018-12-31", maxSteps: 50 }, isoDay(0));
     expect(earlier).toEqual({ created: 1, skipped: 0, done: 0 });
     await db.admin.query("update femicid.backfill_jobs set status = 'cancelled' where from_date = '2018-01-01'");

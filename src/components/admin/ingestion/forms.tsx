@@ -513,8 +513,22 @@ export function EnableSourcesForm({ disabled, disabledNational }: { disabled: nu
   );
 }
 
-export function BackfillForm({ today, eligible, coverageStart }: { today: string; eligible: number; coverageStart: string | null }) {
+export function BackfillForm({
+  today,
+  eligible,
+  total,
+  coverageStart,
+}: {
+  today: string;
+  /** Sources not yet searched to the end. */
+  eligible: number;
+  /** Every source a repeated search would cover. */
+  total: number;
+  coverageStart: string | null;
+}) {
   const [state, action, pending] = useActionState<ActionState, FormData>(createBackfillAction, {});
+  const [repeat, setRepeat] = useState(false);
+  const count = repeat ? total : eligible;
   const err = (k: string) => state.fieldErrors?.[k];
   return (
     <form action={action} className="grid gap-5" noValidate>
@@ -541,12 +555,31 @@ export function BackfillForm({ today, eligible, coverageStart }: { today: string
           error={err("maxSteps")}
         />
       </div>
+      <label className="flex items-start gap-2.5 text-[0.9375rem] text-ink">
+        <input
+          type="checkbox"
+          name="repeat"
+          checked={repeat}
+          onChange={(e) => setRepeat(e.target.checked)}
+          className="mt-1 h-4 w-4 accent-burgundy"
+          aria-describedby="repeat-desc"
+        />
+        <span>
+          Caută din nou și în arhivele deja parcurse
+          <span id="repeat-desc" className="block text-[0.8125rem] text-muted">
+            Util după ce ați trecut filtrul articolelor descoperite pe „Larg” (Sincronizare): arhivele sunt citite din nou de la
+            început, iar articolele deja cunoscute nu sunt adăugate a doua oară. Durează câteva zile.
+          </span>
+        </span>
+      </label>
       <div>
-        <Button type="submit" disabled={pending || eligible === 0}>
-          {pending ? "Se pornește…" : `Pornește căutarea în arhivă (surse: ${eligible})`}
+        <Button type="submit" disabled={pending || count === 0}>
+          {pending ? "Se pornește…" : `Pornește căutarea în arhivă (surse: ${count})`}
         </Button>
         <p className="mt-2 text-[0.8125rem] text-muted">
-          Sunt numărate doar sursele active cu sitemap, pagini de listă sau GDELT a căror arhivă nu a fost încă parcursă integral.
+          {repeat
+            ? "Sunt numărate toate sursele active cu sitemap, pagini de listă sau GDELT fără o căutare în desfășurare."
+            : "Sunt numărate doar sursele active cu sitemap, pagini de listă sau GDELT a căror arhivă nu a fost încă parcursă integral."}
         </p>
       </div>
     </form>
@@ -691,7 +724,7 @@ export function IngestionSettingsForm({ initial, aiConfigured }: { initial: Sett
           id="discoveryFilter"
           name="discoveryFilter"
           label="Filtrul articolelor descoperite"
-          hint="Strict: titlul menționează uciderea unei femei. Larg: orice omor (mai multe articole ajung la analiză, care decide)."
+          hint="Strict: titlul menționează uciderea unei femei. Larg: orice omor, în afară de cele în care titlul numește doar o victimă bărbat (mai multe articole ajung la analiză, care decide; se ratează mai puține cazuri)."
           defaultValue={str(state, "discoveryFilter", initial.discoveryFilter)}
         >
           <option value="strict">Strict</option>
