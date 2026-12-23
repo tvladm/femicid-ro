@@ -33,7 +33,21 @@ export const MAX_OUTPUT_TOKENS = 12_000;
 
 /** The configured AI provider (server environment only). */
 export function getAiProvider(env: Record<string, string | undefined> = process.env): "heuristic" | "anthropic" {
-  return env.FEMICID_AI_PROVIDER?.trim() === "anthropic" && Boolean(env.ANTHROPIC_API_KEY?.trim()) ? "anthropic" : "heuristic";
+  return aiSetupState(env) === "ready" ? "anthropic" : "heuristic";
+}
+
+/**
+ * Whether the server is set up for the AI analyser, for the admin status line
+ * (it says which variable is missing, never a value). The provider name is
+ * forgiving about case, spaces and quotes, which are easy to type in a
+ * hosting dashboard.
+ */
+export type AiSetupState = "ready" | "off" | "provider_value" | "missing_key";
+export function aiSetupState(env: Record<string, string | undefined> = process.env): AiSetupState {
+  const provider = (env.FEMICID_AI_PROVIDER ?? "").trim().replace(/^["'\s]+|["'\s]+$/g, "").toLowerCase();
+  const key = Boolean(env.ANTHROPIC_API_KEY?.trim());
+  if (provider === "anthropic") return key ? "ready" : "missing_key";
+  return provider || key ? "provider_value" : "off";
 }
 
 export function getAnthropicConfig(env: Record<string, string | undefined> = process.env): AnthropicConfig {

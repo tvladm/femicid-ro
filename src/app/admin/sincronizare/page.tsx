@@ -3,7 +3,7 @@ import { IngestionSettingsForm, RunSyncButton } from "@/components/admin/ingesti
 import { AdminPage, Alert, PageHeading, Section } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatRomanianDateTime } from "@/lib/formatting/dates";
-import { getAiProvider, getAnthropicConfig } from "@/lib/ingestion/anthropic";
+import { aiSetupState, getAnthropicConfig } from "@/lib/ingestion/anthropic";
 import { priceFor } from "@/lib/ingestion/costs";
 import { RUN_STATUS_LABELS, RUN_TRIGGER_LABELS } from "@/lib/ingestion/labels";
 import { ingestionOverview, listRuns } from "@/lib/ingestion/queries";
@@ -20,15 +20,20 @@ export default async function SyncPage() {
   const admin = await requireAdmin();
   const [overview, runs] = await Promise.all([ingestionOverview(), listRuns(20)]);
   const { settings, spend } = overview;
-  const provider = getAiProvider();
+  const setup = aiSetupState();
+  const provider = setup === "ready" ? "anthropic" : "heuristic";
   const config = getAnthropicConfig();
   const priced = priceFor(config.model) !== null;
   const scheduleReady = (process.env.FEMICID_SYNC_SECRET?.trim().length ?? 0) >= 32;
 
   const aiStatus =
-    provider !== "anthropic"
-      ? "Dezactivată: nu este configurat un furnizor AI pe server. Articolele sunt analizate doar cu reguli automate, fără costuri."
-      : settings.aiMonthlyBudgetUsd <= 0
+    setup === "off"
+      ? "Dezactivată: nu este configurat un furnizor AI pe server. Articolele sunt analizate doar cu reguli automate, fără costuri. Dacă tocmai ați adăugat variabilele în Vercel, publicați din nou site-ul (Redeploy), ca să fie citite."
+      : setup === "provider_value"
+        ? "Dezactivată: variabila FEMICID_AI_PROVIDER lipsește pe server sau nu are valoarea „anthropic”. Corectați-o în Vercel și publicați din nou site-ul (Redeploy)."
+        : setup === "missing_key"
+          ? "Dezactivată: FEMICID_AI_PROVIDER este „anthropic”, dar variabila ANTHROPIC_API_KEY lipsește pe server sau este goală. Adăugați cheia în Vercel și publicați din nou site-ul (Redeploy)."
+          : settings.aiMonthlyBudgetUsd <= 0
         ? `Furnizor configurat (${config.model}), dar bugetul lunar este 0, deci analiza AI este oprită.`
         : !priced
           ? `Furnizor configurat (${config.model}), dar prețul modelului nu este cunoscut, deci analiza AI nu poate respecta bugetul și este omisă.`
