@@ -35,6 +35,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "candidate.saved": "a salvat un articol pentru mai târziu",
   "candidate.pending_review": "a readus un articol la analiză",
   "candidate.requeued": "a cerut reanalizarea unui articol",
+  "candidate.bulk_requeued": "a trimis articolele la reanaliză cu AI",
   "source.created": "a adăugat o sursă monitorizată",
   "source.updated": "a modificat o sursă monitorizată",
   "source.deleted": "a șters o sursă monitorizată",

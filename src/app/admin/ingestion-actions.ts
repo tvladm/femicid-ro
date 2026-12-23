@@ -16,6 +16,7 @@ import {
   associateCandidate,
   importBatch,
   importUrl,
+  requeueAllForAi,
   rejectCandidate,
   requeueCandidate,
   setCandidateStatus,
@@ -36,6 +37,8 @@ import {
   type SourceScope,
 } from "@/lib/ingestion/sources";
 import { formatQuantity, SOURCE_NOUN } from "@/lib/formatting/plural";
+
+const ARTICLE_NOUN = { one: "articol", many: "articole" };
 import { isCountyCode } from "@/lib/geography/counties";
 
 /**
@@ -240,6 +243,21 @@ export async function runSyncAction(_prev: ActionState, formData: FormData): Pro
     if (run.status === "skipped") return { error: run.message };
     return {
       message: `${run.message} Surse verificate: ${run.sourcesChecked}; articole noi în coadă: ${run.candidatesCreated}; articole analizate: ${run.candidatesAnalyzed}; erori: ${run.failures}.`,
+    };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+export async function requeueAllForAiAction(): Promise<ActionState> {
+  const admin = await requireAdmin("admin");
+  try {
+    const count = await requeueAllForAi(admin);
+    refresh();
+    return {
+      message: count
+        ? `Au fost trimise la analiza AI ${formatQuantity(count, ARTICLE_NOUN)}. Vor fi analizate în următoarele rulări, după articolele noi.`
+        : "Nu există articole de trimis la analiza AI.",
     };
   } catch (error) {
     return fail(error);

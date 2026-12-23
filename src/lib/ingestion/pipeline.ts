@@ -6,7 +6,7 @@ import { getPool, type Queryable } from "@/lib/db/pool";
 import { todayInBucharest } from "@/lib/formatting/dates";
 import { formatQuantity } from "@/lib/formatting/plural";
 import { normalizeArticleUrl } from "@/lib/admin/urls";
-import { analyzeMaterial, type AnalysisContext } from "./analyze";
+import { aiConfigured, analyzeMaterial, type AnalysisContext } from "./analyze";
 import { findDuplicates, type DuplicateTarget } from "./dedup";
 import {
   DiscoveryParseError,
@@ -349,13 +349,13 @@ const PRUNE_LIMIT = 30_000;
 async function pruneQueue(ctx: RunContext): Promise<void> {
   const { rows } = await ctx.db.query<{ id: string; title: string; summary: string | null }>(
     `select id, title, summary from femicid.candidate_articles
-      where status = 'queued' and provisional_title and origin in ('feed', 'backfill') and attempts = 0
+      where status = 'queued' and provisional_title and origin in ('feed', 'backfill') and attempts = 0 and analyzed_at is null
       order by discovered_at limit ${PRUNE_LIMIT}`,
   );
   const drop = rows.filter((r) => !matchesTopic(`${r.title}\n${r.summary ?? ""}`, "strict")).map((r) => r.id);
   if (!drop.length) return;
   const { rowCount } = await ctx.db.query(
-    "delete from femicid.candidate_articles where id = any($1::uuid[]) and status = 'queued' and attempts = 0",
+    "delete from femicid.candidate_articles where id = any($1::uuid[]) and status = 'queued' and attempts = 0 and analyzed_at is null",
     [drop],
   );
   if (rowCount) ctx.log("info", `Coadă: ${formatQuantity(rowCount, QUEUED_ARTICLE_NOUN)} fără o femeie ucisă în titlu, scoase din coadă.`);
@@ -951,11 +951,15 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
         if (ctx.backfillSteps) ctx.log("info", `Arhivă istorică: ${ctx.backfillSteps} pași efectuați.`);
       }
 
-      while (ctx.fetches < settings.maxFetchesPerRun && Date.now() < ctx.deadline) {
+      // When the AI is on, the per-run limit on AI calls postpones the remaining
+      // articles to the next run instead of handing them to the rule-based
+      // analyser, so every article gets the AI analysis while the budget lasts.
+      const aiRunFull = () => aiConfigured(settings) && settings.aiMaxCallsPerRun > 0 && ctx.aiCalls >= settings.aiMaxCallsPerRun;
+      while (ctx.fetches < settings.maxFetchesPerRun && Date.now() < ctx.deadline && !aiRunFull()) {
         const batch = await claimCandidates(pool, Math.min(10, settings.maxFetchesPerRun - ctx.fetches), options.candidateIds ?? null);
         if (!batch.length) break;
         for (const row of batch) {
-          if (Date.now() > ctx.deadline || ctx.fetches >= settings.maxFetchesPerRun) {
+          if (Date.now() > ctx.deadline || ctx.fetches >= settings.maxFetchesPerRun || aiRunFull()) {
             await pool.query("update femicid.candidate_articles set locked_until = null where id = $1", [row.id]);
             continue;
           }
@@ -965,6 +969,7 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
         if (options.candidateIds) break;
       }
 
+      if (aiRunFull()) ctx.log("info", "S-a atins numărul maxim de apeluri AI pe rulare; articolele rămase vor fi analizate la rularea următoare.");
       await cleanup(pool);
       if (ctx.counters.failures > 0) status = "partial";
     } catch (error) {

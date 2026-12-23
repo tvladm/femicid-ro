@@ -184,6 +184,35 @@ export async function requeueCandidate(admin: AdminUser, id: string, version: st
   });
 }
 
+/**
+ * Articles the AI has not analysed yet that only the automatic analysis has
+ * sorted ("De analizat", "Semnale slabe", "Probabil irelevante"). Articles an
+ * editor has marked (verification, saved) or decided on are left alone.
+ */
+const AI_REANALYSIS_WHERE = "status in ('pending_review', 'likely_irrelevant') and extraction_method is distinct from 'anthropic'";
+
+export async function aiReanalysisCount(): Promise<number> {
+  const { rows } = await getPool().query<{ n: string }>(`select count(*) as n from femicid.candidate_articles where ${AI_REANALYSIS_WHERE}`);
+  return Number(rows[0]?.n ?? 0);
+}
+
+/**
+ * Queues those articles again so the AI analyses them, behind new reports
+ * (low priority). Returns how many were queued.
+ */
+export async function requeueAllForAi(admin: AdminUser): Promise<number> {
+  return withTransaction(async (db) => {
+    const { rowCount } = await db.query(
+      `update femicid.candidate_articles
+          set status = 'queued', priority = 1, attempts = 0, next_attempt_at = null, locked_until = null, last_error = null
+        where ${AI_REANALYSIS_WHERE}`,
+    );
+    const count = rowCount ?? 0;
+    if (count) await writeAudit(db, actorOf(admin), { action: "candidate.bulk_requeued", entityType: "ingestion", details: { count, reason: "ai" } });
+    return count;
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Manual import
 // ---------------------------------------------------------------------------

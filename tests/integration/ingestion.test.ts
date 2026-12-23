@@ -326,6 +326,37 @@ describe("optional AI analysis", () => {
   }, 60_000);
 });
 
+describe("AI for every article", () => {
+  it("postpones articles past the per-run AI limit; rule-based results can be sent to the AI in bulk", async () => {
+    await db.admin.query("update femicid.ingestion_settings set ai_monthly_budget_usd = 5, ai_max_calls_per_run = 1");
+    const { rows: picked } = await db.admin.query<{ id: string }>(
+      `select id from femicid.candidate_articles
+        where status in ('pending_review', 'likely_irrelevant') and extraction_method is distinct from 'anthropic' and fetch_status = 'fetched'
+        order by discovered_at limit 2`,
+    );
+    expect(picked).toHaveLength(2);
+    const ids = picked.map((r) => r.id);
+
+    const eligible = await review.aiReanalysisCount();
+    expect(await review.requeueAllForAi(admin)).toBe(eligible);
+    expect(await review.aiReanalysisCount()).toBe(0);
+    const { rows: audit } = await db.admin.query("select details from femicid.audit_logs where action = 'candidate.bulk_requeued'");
+    expect(audit).toEqual([{ details: { count: eligible, reason: "ai" } }]);
+
+    const sent = aiRequests.length;
+    await pipeline.runSync({ trigger: "manual", triggeredBy: admin.userId, candidateIds: ids });
+    expect(aiRequests.length).toBe(sent + 1);
+    const { rows } = await db.admin.query<{ status: string; extraction_method: string | null }>(
+      "select status, extraction_method from femicid.candidate_articles where id = any($1::uuid[])",
+      [ids],
+    );
+    // One article got the AI analysis; the other waits for the next run instead of the rule-based analyser.
+    expect(rows.filter((r) => r.extraction_method === "anthropic")).toHaveLength(1);
+    expect(rows.filter((r) => r.status === "queued")).toHaveLength(1);
+    await db.admin.query("update femicid.ingestion_settings set ai_max_calls_per_run = 20");
+  }, 60_000);
+});
+
 describe("sync endpoint", () => {
   it("requires the shared secret", async () => {
     const { GET } = await import("@/app/api/sync/route");

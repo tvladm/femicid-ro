@@ -15,6 +15,7 @@ import {
   importCatalogueAction,
   importUrlAction,
   incidentDecisionAction,
+  requeueAllForAiAction,
   runSyncAction,
   saveIngestionSettingsAction,
   saveSourceAction,
@@ -642,6 +643,20 @@ export function RunSyncButton({ sourceId, label = "Sincronizează acum" }: { sou
   );
 }
 
+export function RequeueForAiButton({ count }: { count: number }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(requeueAllForAiAction, {});
+  return (
+    <form action={action} className="grid gap-3">
+      <div>
+        <Button type="submit" variant="secondary" disabled={pending || count === 0}>
+          {pending ? "Se trimit…" : `Trimite la analiza AI (${count.toLocaleString("ro-RO")})`}
+        </Button>
+      </div>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
 export interface SettingsFormValues {
   scheduleEnabled: boolean;
   aiMonthlyBudgetUsd: number;
@@ -690,6 +705,7 @@ export function IngestionSettingsForm({ initial, aiConfigured }: { initial: Sett
           id="aiMaxCallsPerRun"
           name="aiMaxCallsPerRun"
           label="Apeluri AI pe rulare (maxim)"
+          hint="Limitează cât de repede se cheltuie bugetul. Articolele peste limită așteaptă rularea următoare, ca să fie analizate tot de AI."
           inputMode="numeric"
           defaultValue={str(state, "aiMaxCallsPerRun", String(initial.aiMaxCallsPerRun))}
           error={err("aiMaxCallsPerRun")}

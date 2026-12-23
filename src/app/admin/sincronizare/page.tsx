@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IngestionSettingsForm, RunSyncButton } from "@/components/admin/ingestion/forms";
+import { IngestionSettingsForm, RequeueForAiButton, RunSyncButton } from "@/components/admin/ingestion/forms";
 import { AdminPage, Alert, PageHeading, Section } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatRomanianDateTime } from "@/lib/formatting/dates";
@@ -7,6 +7,7 @@ import { aiSetupState, getAnthropicConfig } from "@/lib/ingestion/anthropic";
 import { priceFor } from "@/lib/ingestion/costs";
 import { RUN_STATUS_LABELS, RUN_TRIGGER_LABELS } from "@/lib/ingestion/labels";
 import { ingestionOverview, listRuns } from "@/lib/ingestion/queries";
+import { aiReanalysisCount } from "@/lib/ingestion/review";
 
 // Session-dependent page: always rendered per request.
 export const instant = false;
@@ -18,7 +19,7 @@ const usd = (value: number) =>
 
 export default async function SyncPage() {
   const admin = await requireAdmin();
-  const [overview, runs] = await Promise.all([ingestionOverview(), listRuns(20)]);
+  const [overview, runs, reanalysable] = await Promise.all([ingestionOverview(), listRuns(20), aiReanalysisCount()]);
   const { settings, spend } = overview;
   const setup = aiSetupState();
   const provider = setup === "ready" ? "anthropic" : "heuristic";
@@ -38,6 +39,9 @@ export default async function SyncPage() {
         : !priced
           ? `Furnizor configurat (${config.model}), dar prețul modelului nu este cunoscut, deci analiza AI nu poate respecta bugetul și este omisă.`
           : `Activă: ${config.model}, efort ${config.effort}. Buget lunar ${usd(settings.aiMonthlyBudgetUsd)}, cel mult ${settings.aiMaxCallsPerRun} apeluri pe rulare.`;
+
+  const aiActive = setup === "ready" && settings.aiMonthlyBudgetUsd > 0 && priced;
+  const perCall = spend.calls > 0 ? spend.usd / spend.calls : null;
 
   return (
     <AdminPage narrow>
@@ -77,6 +81,17 @@ export default async function SyncPage() {
       <Section title="Sincronizare manuală" description="Verifică sursele care au ajuns la termen și analizează articolele din coadă, în limitele de mai jos.">
         <RunSyncButton />
       </Section>
+
+      {admin.role === "admin" && aiActive && (
+        <Section
+          title="Analiză AI pentru articolele existente"
+          description={`Articolele sortate înainte doar de analiza pe bază de reguli („De analizat”, „Semnale slabe”, „Probabil irelevante”) sunt trimise din nou în coadă și analizate de AI, după articolele noi. Cele marcate de un editor nu sunt atinse.${
+            perCall ? ` Cost estimat: aproximativ ${usd(perCall * reanalysable)} (media apelurilor de luna aceasta), în limita bugetului lunar.` : " Costul rămâne în limita bugetului lunar."
+          }`}
+        >
+          <RequeueForAiButton count={reanalysable} />
+        </Section>
+      )}
 
       {admin.role === "admin" ? (
         <Section title="Limite de procesare">

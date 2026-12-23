@@ -22,7 +22,11 @@ the validation in `sanitizeExtraction` must:
 3. keep or update the unit tests in `tests/unit/ingestion.test.ts`.
 
 Bumping the version also invalidates the LLM cache (see below), so unchanged
-articles are re-analysed under the new rules only when an editor requeues them.
+articles are re-analysed under the new rules only when an editor requeues them
+(one by one, or all at once with "Trimite la analiza AI" in
+`/admin/sincronizare`, which requeues every article sorted only by the
+automatic analysis, behind new reports; articles an editor marked are left
+alone).
 
 ## Pipeline
 
@@ -144,8 +148,11 @@ was already analysed by the model is not sent again; the stored extraction is
 reused. Requeuing an unchanged article therefore costs nothing.
 
 **Budget.** Before every call the worst-case cost (prompt length plus maximum
-output at the model's price) is compared with the remaining monthly budget and
-the per-run call limit; if it does not fit, the heuristic is used. Actual usage
+output at the model's price) is compared with the remaining monthly budget; if
+it does not fit, the heuristic is used. The per-run call limit only paces the
+spending: once a run has made that many calls, the remaining articles stay
+queued for the next run, so every article gets the AI analysis while the
+budget lasts (a limit of 0 means the heuristic for every article). Actual usage
 (tokens, estimated cost, model) is recorded in the append-only `ai_usage`
 table and shown in `/admin/sincronizare`. The month is the calendar month in
 Europe/Bucharest.
