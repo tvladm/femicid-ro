@@ -11,10 +11,9 @@ import { aiSpendThisMonth, type IngestionSettings } from "./settings";
  * - an identical article (same content hash and methodology) that was
  *   already analysed by the preferred method is reused, so unchanged
  *   content is never sent to the LLM twice;
- * - the LLM is used only when configured, only for an article the rules see
- *   as a possible femicide (those that reach "De analizat"), and only when
- *   the budget allows it; past the per-run call limit the article is
- *   "deferred" to the next run;
+ * - the LLM is used for every article when configured and the budget
+ *   allows it; past the per-run call limit the article is "deferred" to the
+ *   next run, so it still gets the AI analysis;
  * - otherwise (or when the LLM fails) the free rule-based analyser is used.
  */
 
@@ -53,11 +52,6 @@ export async function analyzeMaterial(
   });
 
   if (!aiConfigured(ctx.settings)) return heuristic(null);
-
-  // The AI analyses only the articles the rules send to "De analizat" (a
-  // possible femicide); everything else keeps the free rule-based result.
-  const rules = heuristic(null);
-  if (rules.extraction.classification !== "possible_femicide") return rules;
 
   // Cache: same content, same methodology, already analysed by the LLM.
   const { rows: cached } = await ctx.db.query<{ extraction: unknown; ai_model: string | null }>(

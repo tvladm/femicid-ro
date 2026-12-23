@@ -705,7 +705,7 @@ export function IngestionSettingsForm({ initial, aiConfigured }: { initial: Sett
           id="aiMaxCallsPerRun"
           name="aiMaxCallsPerRun"
           label="Apeluri AI pe rulare (maxim)"
-          hint="AI-ul analizează doar articolele care ajung la „De analizat”. Peste limită, acestea așteaptă rularea următoare, ca să fie analizate tot de AI."
+          hint="Limitează cât de repede se cheltuie bugetul. Articolele peste limită așteaptă rularea următoare, ca să fie analizate tot de AI."
           inputMode="numeric"
           defaultValue={str(state, "aiMaxCallsPerRun", String(initial.aiMaxCallsPerRun))}
           error={err("aiMaxCallsPerRun")}

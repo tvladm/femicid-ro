@@ -185,12 +185,11 @@ export async function requeueCandidate(admin: AdminUser, id: string, version: st
 }
 
 /**
- * Articles in "De analizat" (the rules found a possible femicide) that the AI
- * has not analysed yet. Weak signals, likely irrelevant articles and articles
- * an editor has marked or decided on are left alone.
+ * Articles the AI has not analysed yet that only the automatic analysis has
+ * sorted ("De analizat", "Semnale slabe", "Probabil irelevante"). Articles an
+ * editor has marked (verification, saved) or decided on are left alone.
  */
-const AI_REANALYSIS_WHERE =
-  "status = 'pending_review' and extraction->>'classification' = 'possible_femicide' and extraction_method is distinct from 'anthropic'";
+const AI_REANALYSIS_WHERE = "status in ('pending_review', 'likely_irrelevant') and extraction_method is distinct from 'anthropic'";
 
 export async function aiReanalysisCount(): Promise<number> {
   const { rows } = await getPool().query<{ n: string }>(`select count(*) as n from femicid.candidate_articles where ${AI_REANALYSIS_WHERE}`);

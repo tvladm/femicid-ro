@@ -85,7 +85,7 @@ export default async function SyncPage() {
       {admin.role === "admin" && aiActive && (
         <Section
           title="Analiză AI pentru articolele existente"
-          description={`AI-ul analizează doar articolele care ajung la „De analizat”. Cele care erau deja acolo înainte, analizate doar cu reguli, pot fi trimise din nou în coadă ca să le analizeze AI-ul, după articolele noi. Semnalele slabe, articolele probabil irelevante și cele marcate de un editor nu sunt atinse.${
+          description={`Articolele noi sunt analizate toate de AI. Cele sortate înainte doar cu reguli („De analizat”, „Semnale slabe”, „Probabil irelevante”) pot fi trimise din nou în coadă ca să le analizeze AI-ul, după articolele noi. Cele marcate de un editor nu sunt atinse.${
             perCall ? ` Cost estimat: aproximativ ${usd(perCall * reanalysable)} (media apelurilor de luna aceasta), în limita bugetului lunar.` : " Costul rămâne în limita bugetului lunar."
           }`}
         >

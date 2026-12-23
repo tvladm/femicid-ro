@@ -314,64 +314,42 @@ describe("optional AI analysis", () => {
     expect((await candidateByUrl("articol-interzis")).extraction_method).toBe("anthropic");
   }, 60_000);
 
-  it("sends to the AI only the articles the rules see as a possible femicide", async () => {
+  it("falls back to the rule-based analyser when the budget would be exceeded", async () => {
+    await db.admin.query("update femicid.ingestion_settings set ai_monthly_budget_usd = 0.05");
     const target = await queries.getCandidate((await candidateByUrl("articol-cu-abonament")).id);
     await review.requeueCandidate(admin, target!.id, target!.version);
     await pipeline.runSync({ trigger: "manual", triggeredBy: admin.userId, candidateIds: [target!.id] });
-    expect(aiRequests).toHaveLength(1); // a killing with no woman named stays with the rules
-    const row = await candidateByUrl("articol-cu-abonament");
-    expect(row.extraction_method).toBe("heuristic");
-    expect(row.extraction.classification).not.toBe("possible_femicide");
-  }, 60_000);
-
-  it("falls back to the rule-based analyser when the budget would be exceeded", async () => {
-    await db.admin.query("update femicid.ingestion_settings set ai_monthly_budget_usd = 0.05");
-    // Forget the cached AI result, so the article would need a new call.
-    await db.admin.query("update femicid.candidate_articles set extraction_method = 'heuristic' where url like '%articol-interzis'");
-    const target = await queries.getCandidate((await candidateByUrl("articol-interzis")).id);
-    await review.requeueCandidate(admin, target!.id, target!.version);
-    await pipeline.runSync({ trigger: "manual", triggeredBy: admin.userId, candidateIds: [target!.id] });
     expect(aiRequests).toHaveLength(1);
-    const row = await candidateByUrl("articol-interzis");
+    const row = await candidateByUrl("articol-cu-abonament");
     expect(row.extraction_method).toBe("heuristic");
     expect(row.analysis_notes).toMatch(/Bugetul lunar/);
   }, 60_000);
 });
 
-describe("AI only for articles headed for review", () => {
-  it("postpones possible femicides past the per-run AI limit instead of skipping the AI", async () => {
+describe("AI for every article", () => {
+  it("sends weak signals to the AI too, and postpones articles past the per-run limit", async () => {
     const { analyzeMaterial } = await import("@/lib/ingestion/analyze");
     const { readIngestionSettings } = await import("@/lib/ingestion/settings");
     const settings = { ...(await readIngestionSettings(pool.getPool())), aiMonthlyBudgetUsd: 5, aiMaxCallsPerRun: 1 };
     const ctx = { db: pool.getPool(), runId: null, settings, today: "2026-12-20", aiCalls: 0, aiCostUsd: 0, log: () => {} };
     const candidate = { id: (await candidateByUrl("articol-cu-abonament")).id, url: "https://stiri.fictiv.test/x", publicationName: null, publishedOn: null };
-    const woman = (n: number) => ({
-      title: `Știre fictivă ${n}: O femeie a fost ucisă de soțul ei în comuna Fictivă, județul Iași`,
-      summary: null,
-      text: `O femeie de 40 de ani a fost ucisă de soțul ei în comuna Fictivă, județul Iași. Bărbatul a fost reținut. (${n})`,
-    });
 
     const sent = aiRequests.length;
-    const first = await analyzeMaterial(ctx, candidate, woman(1), "test-hash-1");
-    expect(first !== "deferred" && first.method).toBe("anthropic");
+    const weak = await analyzeMaterial(ctx, candidate, { title: "Știre fictivă: Crimă într-un sat inventat", summary: null, text: "Anchetă fictivă." }, "test-hash-1");
+    expect(weak !== "deferred" && weak.method).toBe("anthropic");
     expect(aiRequests.length).toBe(sent + 1);
-    expect(await analyzeMaterial(ctx, candidate, woman(2), "test-hash-2")).toBe("deferred");
-    const other = await analyzeMaterial(ctx, candidate, { title: "Știre fictivă: Echipa a câștigat meciul", summary: null, text: "Meci fictiv." }, "test-hash-3");
-    expect(other !== "deferred" && other.method).toBe("heuristic");
+    const next = { title: "Știre fictivă: O femeie a fost ucisă în comuna Fictivă", summary: null, text: "Text fictiv." };
+    expect(await analyzeMaterial(ctx, candidate, next, "test-hash-2")).toBe("deferred");
     expect(aiRequests.length).toBe(sent + 1);
   }, 60_000);
 
-  it("re-sends to the AI only the old articles in \"De analizat\"", async () => {
-    const { rows: weak } = await db.admin.query<{ id: string }>(
-      "select id from femicid.candidate_articles where url like '%articol-cu-abonament'",
-    );
+  it("re-sends to the AI the old articles that only the rules sorted", async () => {
     const eligible = await review.aiReanalysisCount();
-    expect(eligible).toBeGreaterThanOrEqual(1); // articol-interzis, analysed by the rules after the budget ran out
+    expect(eligible).toBeGreaterThanOrEqual(1); // articol-cu-abonament, analysed by the rules after the budget ran out
     expect(await review.requeueAllForAi(admin)).toBe(eligible);
     expect(await review.aiReanalysisCount()).toBe(0);
-    expect((await candidateByUrl("articol-interzis")).status).toBe("queued");
-    const { rows: untouched } = await db.admin.query("select status from femicid.candidate_articles where id = $1", [weak[0].id]);
-    expect(untouched[0].status).not.toBe("queued");
+    expect((await candidateByUrl("articol-cu-abonament")).status).toBe("queued");
+    expect((await candidateByUrl("articol-interzis")).status).not.toBe("queued"); // already analysed by the AI
     const { rows: audit } = await db.admin.query("select details from femicid.audit_logs where action = 'candidate.bulk_requeued'");
     expect(audit).toEqual([{ details: { count: eligible, reason: "ai" } }]);
   });
