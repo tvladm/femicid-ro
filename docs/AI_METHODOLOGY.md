@@ -24,9 +24,9 @@ the validation in `sanitizeExtraction` must:
 Bumping the version also invalidates the LLM cache (see below), so unchanged
 articles are re-analysed under the new rules only when an editor requeues them
 (one by one, or all at once with "Trimite la analiza AI" in
-`/admin/sincronizare`, which requeues every article sorted only by the
-automatic analysis, behind new reports; articles an editor marked are left
-alone).
+`/admin/sincronizare`, which requeues the articles in "De analizat" that only
+the rules have analysed, behind new reports; weak signals, likely irrelevant
+articles and articles an editor marked are left alone).
 
 ## Pipeline
 
@@ -146,6 +146,13 @@ rules, which mirror SPEC §22:
 **Cache.** An article with the same content hash and methodology version that
 was already analysed by the model is not sent again; the stored extraction is
 reused. Requeuing an unchanged article therefore costs nothing.
+
+**Which articles go to the AI (owner's choice, 23 December 2026).** Every
+article is first analysed by the rules. Only an article the rules classify as
+a possible femicide, the ones that would appear in "De analizat", is then sent
+to the LLM, whose result replaces the rule-based one. Weak signals and likely
+irrelevant articles keep the free rule-based result, so the AI budget is spent
+only on the articles an editor will read.
 
 **Budget.** Before every call the worst-case cost (prompt length plus maximum
 output at the model's price) is compared with the remaining monthly budget; if

@@ -6,7 +6,7 @@ import { getPool, type Queryable } from "@/lib/db/pool";
 import { todayInBucharest } from "@/lib/formatting/dates";
 import { formatQuantity } from "@/lib/formatting/plural";
 import { normalizeArticleUrl } from "@/lib/admin/urls";
-import { aiConfigured, analyzeMaterial, type AnalysisContext } from "./analyze";
+import { analyzeMaterial, type AnalysisContext } from "./analyze";
 import { findDuplicates, type DuplicateTarget } from "./dedup";
 import {
   DiscoveryParseError,
@@ -785,6 +785,11 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
     const hash = contentHash(material);
 
     const analysis = await analyzeMaterial(ctx, { id: row.id, url: row.url, publicationName, publishedOn }, material, hash);
+    if (analysis === "deferred") {
+      // Headed for the AI, but this run used its AI calls: the next run analyses it.
+      await db.query("update femicid.candidate_articles set locked_until = null where id = $1", [row.id]);
+      return;
+    }
     ctx.targets ??= await loadTargets(db);
     const duplicates = findDuplicates(
       {
@@ -951,15 +956,11 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
         if (ctx.backfillSteps) ctx.log("info", `Arhivă istorică: ${ctx.backfillSteps} pași efectuați.`);
       }
 
-      // When the AI is on, the per-run limit on AI calls postpones the remaining
-      // articles to the next run instead of handing them to the rule-based
-      // analyser, so every article gets the AI analysis while the budget lasts.
-      const aiRunFull = () => aiConfigured(settings) && settings.aiMaxCallsPerRun > 0 && ctx.aiCalls >= settings.aiMaxCallsPerRun;
-      while (ctx.fetches < settings.maxFetchesPerRun && Date.now() < ctx.deadline && !aiRunFull()) {
+      while (ctx.fetches < settings.maxFetchesPerRun && Date.now() < ctx.deadline) {
         const batch = await claimCandidates(pool, Math.min(10, settings.maxFetchesPerRun - ctx.fetches), options.candidateIds ?? null);
         if (!batch.length) break;
         for (const row of batch) {
-          if (Date.now() > ctx.deadline || ctx.fetches >= settings.maxFetchesPerRun || aiRunFull()) {
+          if (Date.now() > ctx.deadline || ctx.fetches >= settings.maxFetchesPerRun) {
             await pool.query("update femicid.candidate_articles set locked_until = null where id = $1", [row.id]);
             continue;
           }
@@ -969,7 +970,6 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
         if (options.candidateIds) break;
       }
 
-      if (aiRunFull()) ctx.log("info", "S-a atins numărul maxim de apeluri AI pe rulare; articolele rămase vor fi analizate la rularea următoare.");
       await cleanup(pool);
       if (ctx.counters.failures > 0) status = "partial";
     } catch (error) {
