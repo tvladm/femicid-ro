@@ -357,7 +357,16 @@ encrypted backups, private stage first).
       active jobs are clamped (or stopped if they end before it) at each sync, and the form
       defaults to the coverage start (production jobs had been created from 2015); integration test
 - [ ] Limit Vercel variables to Production or disable preview deployments
-- [ ] Schedule secrets, backups, sources and backfill (plan steps 7–11)
+- [x] Schedule secrets, backups, sources and backfill (plan steps 7–11): sync secret in Vercel,
+      GitHub and Supabase Vault; encrypted backups; national press only; backfill from 2025-01-01;
+      sync every 15 minutes from Supabase pg_cron (GitHub schedule kept as a fallback)
+- [x] Owner deleted the Agerpres source with the off-site feed; re-detection found no own feed
+- [x] Archive search does not repeat archives searched to the end, and continues searches that
+      stopped at their step limit or after repeated errors (integration test)
+- [ ] Owner: rotate `FEMICID_SYNC_SECRET` (it was pasted in a chat): Vercel + redeploy, GitHub
+      secret, Supabase Vault (`vault.update_secret`)
+- [ ] Owner: stop the Adevărul archive search and disable "Adevărul (arhivă)" (owner's decision:
+      too slow; the Adevărul feed keeps monitoring new articles)
 
 ## Phase 5 — Production readiness (not started)
 - [ ] Configure real news sources, the AI provider (optional), scheduled processing and historical
