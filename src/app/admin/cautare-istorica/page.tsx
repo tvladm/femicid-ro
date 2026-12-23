@@ -44,11 +44,12 @@ export default async function BackfillPage() {
         {eligible === 0 && (
           <div className="mb-4">
             <Alert>
-              Nicio sursă disponibilă: activați surse de tip sitemap sau pagini de listă din{" "}
+              Nu există nicio sursă nouă de căutat: sursele active cu sitemap sau pagini de listă au fost deja parcurse
+              integral sau au o căutare în desfășurare. Pentru alte publicații, activați surse din{" "}
               <Link href="/admin/surse" className={BUTTON.link}>
                 lista de surse
-              </Link>{" "}
-              (sursele cu o căutare în desfășurare nu sunt incluse).
+              </Link>
+              .
             </Alert>
           </div>
         )}
