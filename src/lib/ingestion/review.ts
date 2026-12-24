@@ -7,6 +7,7 @@ import { normalizeArticleUrl } from "@/lib/admin/urls";
 import type { ArticleFields, CaseFields } from "@/lib/admin/validation";
 import { actorLabel, type AdminUser } from "@/lib/auth/types";
 import { getPool, withTransaction } from "@/lib/db/pool";
+import { AI_REANALYSIS_WHERE } from "./analyze";
 import { placeholderTitle, runSync, type RunSummary } from "./pipeline";
 
 /**
@@ -189,7 +190,6 @@ export async function requeueCandidate(admin: AdminUser, id: string, version: st
  * sorted ("De analizat", "Semnale slabe", "Probabil irelevante"). Articles an
  * editor has marked (verification, saved) or decided on are left alone.
  */
-const AI_REANALYSIS_WHERE = "status in ('pending_review', 'likely_irrelevant') and extraction_method is distinct from 'anthropic'";
 
 export async function aiReanalysisCount(): Promise<number> {
   const { rows } = await getPool().query<{ n: string }>(`select count(*) as n from femicid.candidate_articles where ${AI_REANALYSIS_WHERE}`);

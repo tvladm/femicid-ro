@@ -299,11 +299,13 @@ work should be Approve/Reject only. Operations, services and costs: `docs/AUTOMA
       DATA_SOURCES.md.
 - [x] AI analysis on the deployment (23 December 2026): Anthropic key in Vercel, Claude Haiku
       5.5, monthly budget set by the owner.
-- [ ] Owner's choice (23 December 2026): the AI publishes its clear femicide verdicts and
-      rejects irrelevant articles on its own. The owner checks the automatically published
-      cases (Candidați → Aprobate, Jurnal) and withdraws wrong ones. Before the public launch:
-      review every automatically published case, and consider a public mark for cases not
-      yet checked by a person.
+- [ ] Owner's choice (23–24 December 2026): the AI's decision is final. It publishes the
+      femicides it finds, adds later reports to their case (asking the AI about uncertain
+      resemblances) and rejects everything else; nobody sorts articles by hand. The owner
+      checks the automatically published cases (Candidați → Aprobate, Jurnal) and withdraws
+      wrong ones. Before the public launch: review every automatically published case
+      (including those with an unknown county), check a sample of automatic rejections, and
+      consider a public mark for cases not yet checked by a person.
 - [ ] Public pages: the privacy page no longer claims two-step authentication (it is off in
       production by the owner's choice); re-check all public claims before launch.
 

@@ -2,37 +2,67 @@ import type { DuplicateMatch } from "./dedup";
 import type { Extraction } from "./extraction";
 
 /**
- * Automatic decisions on the AI's "femicide" verdict (owner's choice, 23
- * December 2026): the AI publishes on its own, the owner checks the published
- * cases periodically and withdraws the wrong ones.
+ * The AI's decision is final (owner's choice, 23–24 December 2026): it
+ * publishes the femicides it finds, adds later reports to their case, and
+ * rejects everything else; the owner checks the published cases periodically
+ * and withdraws the wrong ones. Only the rule-based analyser's results (AI
+ * off, unavailable or declining) are left to an editor.
  *
- * Only a clear verdict is acted on. Everything else stays in "De analizat"
- * for an editor: the rule-based analyser's results, attempts and unclear
- * outcomes, follow-ups and older cases without a matching case, articles
- * about several incidents, an unknown county, and any uncertain duplicate
- * (a weak match is never merged automatically).
+ * For a femicide verdict:
+ * - a report that clearly matches exactly one recorded case is added to it;
+ * - any other resemblance to recorded cases is settled by asking the AI
+ *   whether it is the same incident ("compare"); a weak score alone never
+ *   merges anything;
+ * - with no matching case, a new incident is published, as is a follow-up
+ *   whose incident date falls in the covered period; a follow-up or older
+ *   report about a case outside the period (or with no date) is rejected.
  */
 
 export type AutoDecision =
   | { kind: "publish" }
   | { kind: "associate"; caseId: string }
+  | { kind: "reject"; reason: string }
+  | { kind: "compare"; caseIds: string[] }
   | { kind: "none"; reason: string };
 
-export function autoDecision(extraction: Extraction, method: "heuristic" | "anthropic", duplicates: DuplicateMatch[]): AutoDecision {
+/** Last day of a stored incident date (YYYY, YYYY-MM or YYYY-MM-DD). */
+function periodEnd(date: string): string {
+  if (/^\d{4}$/.test(date)) return `${date}-12-31`;
+  if (/^\d{4}-\d{2}$/.test(date)) return `${date}-31`;
+  return date;
+}
+
+export function autoDecision(
+  extraction: Extraction,
+  method: "heuristic" | "anthropic",
+  duplicates: DuplicateMatch[],
+  coverageStart: string | null,
+): AutoDecision {
   if (method !== "anthropic") return { kind: "none", reason: "analiza nu a fost făcută de AI" };
-  if (extraction.classification !== "possible_femicide") return { kind: "none", reason: "AI-ul nu este sigur că este un femicid" };
-  if (extraction.incident_type !== "completed_homicide") return { kind: "none", reason: "nu este un omor consumat" };
-  if (extraction.multiple_incidents) return { kind: "none", reason: "articolul relatează mai multe incidente" };
-  if (!extraction.county) return { kind: "none", reason: "județul nu este cunoscut" };
+  if (extraction.classification === "not_relevant") return { kind: "reject", reason: extraction.classification_reason };
+  // Older AI results (before its decision became final) are analysed again instead.
+  if (extraction.classification !== "possible_femicide") return { kind: "none", reason: "AI-ul nu a dat un verdict final" };
+  if (extraction.incident_type === "attempted_homicide") {
+    return { kind: "reject", reason: "Tentativă de omor: victima a supraviețuit. Arhiva documentează femicidele (omoruri consumate)." };
+  }
 
-  // An article about a case already recorded is added to it, whatever its report type.
-  const strongCases = duplicates.filter((d) => d.kind === "case" && d.strong);
-  if (strongCases.length === 1) return { kind: "associate", caseId: strongCases[0].id };
-  if (strongCases.length > 1) return { kind: "none", reason: "seamănă cu mai multe cazuri existente" };
+  const cases = duplicates.filter((d) => d.kind === "case");
+  const strongCases = cases.filter((d) => d.strong);
+  if (strongCases.length === 1 && cases.length === 1) return { kind: "associate", caseId: strongCases[0].id };
+  if (cases.length) return { kind: "compare", caseIds: cases.map((d) => d.id) };
+  return noCaseDecision(extraction, coverageStart);
+}
 
-  if (extraction.report_type !== "new_incident") return { kind: "none", reason: "relatare ulterioară sau despre un caz mai vechi" };
-  // Strong matches with other articles are grouped and published together; a
-  // weaker resemblance to anything is left to an editor.
-  if (duplicates.some((d) => !d.strong)) return { kind: "none", reason: "posibil duplicat" };
-  return { kind: "publish" };
+/** A femicide verdict that matches no recorded case. */
+export function noCaseDecision(extraction: Extraction, coverageStart: string | null): AutoDecision {
+  const date = extraction.incident_date;
+  if (date && coverageStart && periodEnd(date) < coverageStart) {
+    return { kind: "reject", reason: "Incidentul a avut loc înainte de perioada acoperită de arhivă." };
+  }
+  if (extraction.report_type === "new_incident" || extraction.report_type === "unclear") return { kind: "publish" };
+  if (date) return { kind: "publish" };
+  return {
+    kind: "reject",
+    reason: "Relatare ulterioară despre un caz care nu este în arhivă și fără data incidentului: probabil un caz anterior perioadei acoperite.",
+  };
 }

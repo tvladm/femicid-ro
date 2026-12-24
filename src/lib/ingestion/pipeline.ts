@@ -10,8 +10,9 @@ import { getPool, type Queryable } from "@/lib/db/pool";
 import { todayInBucharest } from "@/lib/formatting/dates";
 import { CASE_NOUN, formatQuantity } from "@/lib/formatting/plural";
 import { normalizeArticleUrl } from "@/lib/admin/urls";
-import { analyzeMaterial, type AnalysisContext } from "./analyze";
-import { autoDecision, type AutoDecision } from "./auto-publish";
+import { AI_REANALYSIS_WHERE, aiConfigured, analyzeMaterial, compareIncident, type AnalysisContext } from "./analyze";
+import type { IncidentSummary } from "./anthropic";
+import { autoDecision, noCaseDecision, type AutoDecision } from "./auto-publish";
 import { approveIncident, associateIncident, getIncident } from "./incident-review";
 import { findDuplicates, type DuplicateTarget } from "./dedup";
 import {
@@ -35,7 +36,7 @@ import { matchesTopic } from "./heuristic";
 import { HostPolicy } from "./host-policy";
 import { extractArticlePage, type ArticlePage } from "./html";
 import { isAllowedByRobots } from "./robots";
-import { readIngestionSettings, type IngestionSettings } from "./settings";
+import { aiSpendThisMonth, readIngestionSettings, type IngestionSettings } from "./settings";
 import { truncate } from "./text";
 
 const NEW_ARTICLE_NOUN = { one: "articol nou", many: "articole noi" };
@@ -98,6 +99,8 @@ interface RunContext extends AnalysisContext {
   /** Cases the AI published, and articles it added to existing cases. */
   autoPublished: number;
   autoAssociated: number;
+  /** Start of the covered period (incident dates), from dataset_settings. */
+  coverageStart: string | null;
 }
 
 class TransientError extends Error {}
@@ -779,7 +782,28 @@ async function fetchPage(ctx: RunContext, row: CandidateRow): Promise<{ status: 
  * case it clearly belongs to (owner's choice; see auto-publish.ts). Whatever
  * the publication rules refuse stays in "De analizat".
  */
-async function applyAutoDecision(ctx: RunContext, id: string, title: string, auto: Exclude<AutoDecision, { kind: "none" }>): Promise<void> {
+/**
+ * The AI's decision is final, so articles only the rules sorted (AI paused,
+ * budget spent earlier, older methodology) go back to the AI on their own as
+ * soon as it can be used again; nobody has to sort them by hand.
+ */
+async function requeueForAi(ctx: RunContext): Promise<void> {
+  if (!aiConfigured(ctx.settings) || ctx.settings.aiMaxCallsPerRun <= 0) return;
+  const spent = await aiSpendThisMonth(ctx.db);
+  const { rows } = await ctx.db.query<{ failing: boolean }>(
+    "select exists (select 1 from femicid.ai_usage where outcome = 'error' and occurred_at > now() - interval '6 hours') as failing",
+  );
+  // Leave a margin of about a hundred analyses; the API failing recently means wait.
+  if (rows[0].failing || spent.usd + 0.1 > ctx.settings.aiMonthlyBudgetUsd) return;
+  const { rowCount } = await ctx.db.query(
+    `update femicid.candidate_articles
+        set status = 'queued', priority = 1, attempts = 0, next_attempt_at = null, locked_until = null, last_error = null
+      where ${AI_REANALYSIS_WHERE} and (locked_until is null or locked_until < now())`,
+  );
+  if (rowCount) ctx.log("info", `${formatQuantity(rowCount, QUEUED_ARTICLE_NOUN)} sortate fără AI au fost trimise la analiza AI.`);
+}
+
+async function applyAutoDecision(ctx: RunContext, id: string, title: string, auto: Extract<AutoDecision, { kind: "publish" | "associate" }>): Promise<void> {
   try {
     const view = await getIncident(id);
     if (!view) return;
@@ -801,8 +825,17 @@ async function applyAutoDecision(ctx: RunContext, id: string, title: string, aut
   }
 }
 
+function incidentSummary(t: DuplicateTarget): IncidentSummary {
+  return { id: t.id, title: t.title, county: t.countyCode, incidentDate: t.incidentDate, locality: t.locality, ages: t.ages, relationship: t.relationship };
+}
+
 async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<void> {
   const db = ctx.db;
+  if (ctx.aiPaused) {
+    // The AI cannot be used for the rest of this run: the article waits.
+    await db.query("update femicid.candidate_articles set locked_until = null where id = $1", [row.id]);
+    return;
+  }
   try {
     const fetched = await fetchPage(ctx, row);
     if (fetched.status === "deferred" && "seconds" in fetched) {
@@ -828,10 +861,29 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
       await db.query("update femicid.candidate_articles set locked_until = null where id = $1", [row.id]);
       return;
     }
-    if (analysis.method === "anthropic" && analysis.extraction.classification === "not_relevant") {
-      // The AI's "not a femicide" is final (owner's choice): the article is
-      // rejected automatically, with the AI's reason, and never reaches the
-      // review lists. It stays listed under "Respinse" with its analysis.
+    ctx.targets ??= await loadTargets(db);
+    const facts = {
+      title,
+      countyCode: analysis.extraction.county,
+      incidentDate: analysis.extraction.incident_date,
+      locality: analysis.extraction.locality,
+      ages: analysis.extraction.victims.map((v) => v.age),
+      relationship: analysis.extraction.perpetrator_relationship,
+    };
+    const duplicates = findDuplicates(facts, ctx.targets.filter((t) => !(t.kind === "candidate" && t.id === row.id)));
+    let auto = autoDecision(analysis.extraction, analysis.method, duplicates, ctx.coverageStart);
+    if (auto.kind === "compare") {
+      // The AI decides whether the report is about a recorded case it resembles.
+      const ids = new Set(auto.caseIds);
+      const records = ctx.targets.filter((t) => t.kind === "case" && ids.has(t.id)).slice(0, 5).map(incidentSummary);
+      const answer = await compareIncident(ctx, row.id, incidentSummary({ ...facts, kind: "candidate", id: row.id }), records);
+      // Without an answer nothing is merged: the report is treated as a new incident.
+      auto = typeof answer === "string" && answer !== "failed" ? { kind: "associate", caseId: answer } : noCaseDecision(analysis.extraction, ctx.coverageStart);
+    }
+    if (auto.kind === "reject") {
+      // The AI's decision is final (owner's choice): the article is rejected
+      // automatically, with the AI's reason, and never reaches the review
+      // lists. It stays listed under "Respinse" with its analysis.
       // The rule-based analyser alone never rejects anything.
       await db.query(
         `update femicid.candidate_articles set
@@ -843,7 +895,7 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
          where id = $1 and status = 'queued'`,
         [
           row.id,
-          truncate(`Respins automat de analiza AI: ${analysis.extraction.classification_reason}`, 500),
+          truncate(`Respins automat de analiza AI: ${auto.reason}`, 500),
           fetched.status,
           title,
           summary,
@@ -863,18 +915,6 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
       ctx.aiRejected++;
       return;
     }
-    ctx.targets ??= await loadTargets(db);
-    const duplicates = findDuplicates(
-      {
-        title,
-        countyCode: analysis.extraction.county,
-        incidentDate: analysis.extraction.incident_date,
-        locality: analysis.extraction.locality,
-        ages: analysis.extraction.victims.map((v) => v.age),
-        relationship: analysis.extraction.perpetrator_relationship,
-      },
-      ctx.targets.filter((t) => !(t.kind === "candidate" && t.id === row.id)),
-    );
     const status = analysis.extraction.classification === "not_relevant" ? "likely_irrelevant" : "pending_review";
     const strongCase = duplicates.find((d) => d.kind === "case" && d.strong)?.id ?? null;
     await db.query(
@@ -924,8 +964,7 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
     if (strongCandidate && !row.grouping_locked && !row.incident_group) await joinGroup(db, row.id, strongCandidate.id);
     ctx.targets.push(candidateTarget(row.id, title, analysis.extraction));
     ctx.counters.candidatesAnalyzed++;
-    const auto = autoDecision(analysis.extraction, analysis.method, duplicates);
-    if (auto.kind !== "none") await applyAutoDecision(ctx, row.id, title, auto);
+    if (auto.kind === "publish" || auto.kind === "associate") await applyAutoDecision(ctx, row.id, title, auto);
   } catch (error) {
     const permanent = error instanceof FetchError && (error.code === "invalid_url" || error.code === "blocked_address");
     const known = error instanceof FetchError || error instanceof TransientError;
@@ -1000,6 +1039,9 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
       aiRejected: 0,
       autoPublished: 0,
       autoAssociated: 0,
+      coverageStart: null,
+      manual: Boolean(options.candidateIds),
+      aiPaused: null,
       log(level, message) {
         if (this.lines.length < MAX_LOG) this.lines.push({ at: new Date().toISOString(), level, message: truncate(message, 300) });
       },
@@ -1034,7 +1076,13 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
         if (ctx.backfillSteps) ctx.log("info", `Arhivă istorică: ${ctx.backfillSteps} pași efectuați.`);
       }
 
-      while (ctx.fetches < settings.maxFetchesPerRun && Date.now() < ctx.deadline) {
+      const { rows: coverage } = await pool.query<{ coverage_start: string | null }>(
+        "select coverage_start::text as coverage_start from femicid.dataset_settings limit 1",
+      );
+      ctx.coverageStart = coverage[0]?.coverage_start ?? null;
+      if (!options.candidateIds) await requeueForAi(ctx);
+
+      while (ctx.fetches < settings.maxFetchesPerRun && Date.now() < ctx.deadline && !ctx.aiPaused) {
         const batch = await claimCandidates(pool, Math.min(10, settings.maxFetchesPerRun - ctx.fetches), options.candidateIds ?? null);
         if (!batch.length) break;
         for (const row of batch) {
@@ -1047,6 +1095,7 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
         // Deferred rows stay queued; stop when nothing in this batch could advance.
         if (options.candidateIds) break;
       }
+      if (ctx.aiPaused) ctx.log("warn", `Analiza AI este în pauză până la rularea următoare: ${ctx.aiPaused} Articolele rămân în coadă.`);
 
       if (ctx.aiRejected) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.aiRejected, QUEUED_ARTICLE_NOUN)} fără legătură cu un femicid, respinse automat.`);
       if (ctx.autoPublished) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.autoPublished, CASE_NOUN)} publicate automat.`);

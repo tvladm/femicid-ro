@@ -695,7 +695,7 @@ export function IngestionSettingsForm({ initial, aiConfigured }: { initial: Sett
           inputMode="decimal"
           hint={
             aiConfigured
-              ? "0 oprește analiza AI. Costul este estimat din prețurile de listă; factura furnizorului este cea care contează."
+              ? "0 oprește analiza AI. Când bugetul lunar se termină, analiza se oprește, iar articolele așteaptă în coadă până luna viitoare sau până măriți bugetul. Costul este estimat din prețurile de listă; factura furnizorului este cea care contează."
               : "Furnizorul AI nu este configurat pe server, deci se folosește doar analiza pe bază de reguli, fără costuri."
           }
           defaultValue={str(state, "aiMonthlyBudgetUsd", String(initial.aiMonthlyBudgetUsd))}

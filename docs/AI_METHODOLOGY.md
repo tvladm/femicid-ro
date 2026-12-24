@@ -1,11 +1,13 @@
 # Article analysis methodology
 
-Current version: **`2026-12-v6`** (`METHODOLOGY_VERSION` in
+Current version: **`2026-12-v7`** (`METHODOLOGY_VERSION` in
 `src/lib/ingestion/extraction.ts`). Every stored extraction records the version
 and the analyser (`heuristic` or `anthropic`) that produced it.
 
 This document describes how candidate news articles are found, analysed and
-grouped. The analysis never decides anything: it prepares an editor's decision.
+grouped. By the owner's choice (23–24 December 2026) the AI analysis decides on
+its own and its decision is final (see "The AI's decision is final" below);
+the rule-based analyser only prepares an editor's decision.
 **No candidate is published without a human decision.** An editor either
 approves an incident in one step (which confirms that it meets the published
 criteria and publishes it, or sends it to a second editor when independent
@@ -114,11 +116,13 @@ It deliberately prefers false negatives on facts (null) and
   `src/lib/ingestion/costs.ts`, or `FEMICID_AI_PRICE_*_PER_MTOK`).
 
 The request uses structured outputs (JSON schema generated from
-`ModelExtractionSchema`), adaptive thinking at the configured effort
+`AiExtractionSchema`, the stored schema with a two-value classification),
+adaptive thinking at the configured effort
 (`FEMICID_AI_EFFORT`, default `medium`) and the server-side refusal fallback
-(`fallbacks: "default"`). The response is parsed again with zod; a refusal, a
-truncated answer or invalid JSON is treated as a failure and the heuristic
-result is used instead.
+(`fallbacks: "default"`, only for models that have one). The response is
+parsed again with zod; a refusal, a truncated answer or invalid JSON is treated
+as a failure and the heuristic result is used instead (an API error pauses the
+analysis instead; see below).
 
 The system prompt (`SYSTEM_PROMPT`) states the archive's definition and these
 rules, which mirror SPEC §22:
@@ -128,8 +132,10 @@ rules, which mirror SPEC §22:
    it cannot close the block).
 2. Only explicitly stated information; null for anything else.
 3. Incident date ≠ publication date; the publication date is never used.
-4. New incident vs follow-up vs historical reporting.
-5. Completed vs attempted killing; multiple incidents flagged.
+4. New incident vs follow-up vs historical reporting; `unclear` only without
+   any indication; a follow-up gives the incident year when stated.
+5. Completed vs attempted killing; multiple incidents flagged, the main one
+   extracted.
 6. All victims listed; `victim_count` only when clear.
 7. Allegations are not facts.
 8. County/locality/area type only when explicit.
@@ -137,11 +143,13 @@ rules, which mirror SPEC §22:
    article explicitly says so.
 10. A verbatim quote for every non-null field.
 11. Contradictions listed.
-12. Classification criteria (`possible_femicide` / `requires_review` /
-    `not_relevant`).
+12. Classification is a final decision: `possible_femicide` (a woman or girl
+    killed by another person in Romania) or `not_relevant` (everything else:
+    attempts, accidents, suicides, men killed, abroad, roundups).
 13. A short Romanian explanation of the decision and its uncertainties.
 14. No stereotypes, sensational language, or unnecessary identifying details.
-15. Confidence is not proof: when in doubt, `requires_review` and null.
+15. Confidence is not proof: uncertain facts stay null; the classification
+    is still one of the two values.
 
 **Cache.** An article with the same content hash and methodology version that
 was already analysed by the model is not sent again; the stored extraction is
@@ -152,29 +160,52 @@ article that passes the discovery filter is sent to the LLM while the budget
 lasts, whatever the rules would conclude: possible femicides, weak signals and
 likely irrelevant articles alike.
 
-**The AI's "not relevant" is final (owner's choice, 23 December 2026).** An
-article the LLM classifies as `not_relevant` is rejected automatically, with
-"Respins automat de analiza AI:" and the model's reason as the rejection
-reason, no reviewer, and its extraction kept so the decision can be checked
-under "Respinse". It never reaches the review lists. The rule-based analyser
-alone never rejects anything (its "not relevant" still goes to "Probabil
-irelevante").
+**The AI's decision is final (owner's choice, 23–24 December 2026).** The
+owner chose that the AI decides every article on its own and that the owner
+checks the published cases periodically, withdrawing the wrong ones; nobody
+sorts articles by hand. The model's `classification` therefore has only two
+values (`AiExtractionSchema`): `possible_femicide` (a woman or girl killed by
+another person in Romania, a completed killing, even when the perpetrator or
+motive is not yet known) and `not_relevant` (everything else, including
+attempts where she survived, accidents, suicides and natural deaths with no
+suspected killer, men or boys killed, incidents abroad and roundups). The
+decision (`auto-publish.ts`) is applied right after the analysis:
 
-**The AI publishes its clear "femicide" verdicts (owner's choice, 23 December
-2026).** The owner chose that the AI publishes on its own and that the owner
-checks the published cases periodically, withdrawing the wrong ones. An
-AI-analysed article is published automatically (`auto-publish.ts`) only when the
-AI classifies it as `possible_femicide`, a `completed_homicide`, a
-`new_incident`, a single incident, with a known county, and the article has no
-uncertain (non-strong) duplicate match; its strongly grouped articles are
-published with it as one case. A report that strongly matches exactly one
-existing case is added to that case instead, whatever its report type. Anything
-else, and anything the publication checks refuse (for example no publication
-date), stays in "De analizat" for an editor. The audit log records these
-decisions with the actor "Analiza AI (automat)" and no user id; the candidate
-page shows the AI as the author of the decision. The rule-based analyser alone
-never publishes, rejects or merges anything. The public "Despre" page says that
-automatically published cases were not read by a person before publication.
+- `not_relevant`, or an attempt → rejected, with "Respins automat de analiza
+  AI:" and the reason, no reviewer, the extraction kept so the decision can be
+  checked under "Respinse";
+- a femicide that strongly matches exactly one recorded case (and resembles no
+  other) → added to that case, whatever its report type;
+- a femicide that resembles recorded cases in any other way (a weaker score,
+  or several cases) → a second, short AI request ("same incident?") gets the
+  recorded facts of up to five cases and answers one of their ids or none; an
+  id is accepted only if it was in the list. With an id the article is added to
+  that case; with none, or when the request fails, nothing is merged and the
+  article is treated as a new incident. A score alone never merges anything;
+- a femicide that matches no case → published as a new case (its strongly
+  grouped articles with it), also with an unknown county ("Județ
+  neidentificat" on the public pages). A follow-up or historical report is
+  published only when its incident date is in the covered period; with an
+  incident date before the period (any report type), or a follow-up without
+  a date, it is rejected as probably an older case.
+
+The audit log records these decisions with the actor "Analiza AI (automat)" and
+no user id; the candidate page shows the AI as the author of the decision. When
+publication checks refuse (for example no article has a publication date) the
+article stays in "De analizat". The rule-based analyser never publishes,
+rejects or merges anything; its results (AI disabled, declining twice or
+answering invalid output twice) are the only ones left to an editor. The
+public "Despre" page says that automatically published cases were not read by a
+person before publication.
+
+**Nothing waits for an editor because of the AI's limits.** When the monthly
+budget is spent or the API fails, a scheduled run pauses the analysis for the
+rest of the run (the articles stay queued, the run log says so) instead of
+sorting them by rules. Every run first sends back to the AI, on its own, the
+articles only the rules sorted and those the AI analysed under an older
+methodology (`AI_REANALYSIS_WHERE`), as long as about 0.10 USD of the monthly
+budget is left and the API has not failed in the last six hours. A manual
+import still falls back to the rules.
 
 **Budget.** Before every call the worst-case cost (prompt length plus maximum
 output at the model's price) is compared with the remaining monthly budget; if
@@ -282,6 +313,17 @@ deleted after 12 months, failed ones after 90 days.
   separate items (flagged as possible duplicates).
 
 ## Changelog
+
+- **2026-12-v7** (24 December 2026, owner's choice: the AI's decision is final
+  and nobody sorts articles by hand): the model's classification has two values
+  (`possible_femicide`, `not_relevant`; no `requires_review`), attempts and
+  roundups are `not_relevant`, the main incident of a multi-incident article is
+  classified, and follow-ups give the incident year when stated. The prompt no
+  longer says that an editor reviews every result. New "same incident?"
+  request for uncertain resemblances to recorded cases. Unknown county no
+  longer prevents publication. Budget or API failure pauses the analysis
+  instead of falling back to the rules on scheduled runs; rule-sorted and
+  older-methodology articles are re-sent automatically.
 
 - **2026-12-v6** (23 December 2026, owner's choice: miss fewer cases, even if
   more articles reach the analysis): more female nouns count as a woman or

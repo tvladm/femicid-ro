@@ -16,7 +16,7 @@ import {
   sitemapMayCover,
   slugTitle,
 } from "@/lib/ingestion/discovery";
-import { autoDecision } from "@/lib/ingestion/auto-publish";
+import { autoDecision, noCaseDecision } from "@/lib/ingestion/auto-publish";
 import type { Extraction } from "@/lib/ingestion/extraction";
 import { matchesTopic } from "@/lib/ingestion/heuristic";
 import { mergeDates, mergeIncident, type IncidentMember } from "@/lib/ingestion/incident";
@@ -290,32 +290,52 @@ describe("source catalogue", () => {
   });
 });
 
-describe("automatic publication of the AI's verdicts", () => {
+describe("the AI's final decisions", () => {
   const clear = {
     is_candidate: true,
     classification: "possible_femicide",
+    classification_reason: "Motiv fictiv.",
     incident_type: "completed_homicide",
     report_type: "new_incident",
     multiple_incidents: false,
+    incident_date: null,
     county: "IS",
   } as unknown as Extraction;
+  const start = "2025-01-01";
   const strongCase = { kind: "case" as const, id: "c1", title: "Caz fictiv", score: 0.9, level: "likely" as const, strong: true, reasons: [] };
-  const weak = { ...strongCase, kind: "candidate" as const, id: "a1", score: 0.5, level: "possible" as const, strong: false };
+  const weakCase = { ...strongCase, id: "c2", score: 0.5, level: "possible" as const, strong: false };
+  const weakCandidate = { ...weakCase, kind: "candidate" as const, id: "a1" };
+  const decide = (e: Partial<Extraction>, d: Parameters<typeof autoDecision>[2] = []) => autoDecision({ ...clear, ...e } as Extraction, "anthropic", d, start);
 
-  it("publishes only a clear verdict of the AI", () => {
-    expect(autoDecision(clear, "anthropic", [])).toEqual({ kind: "publish" });
-    expect(autoDecision(clear, "heuristic", []).kind).toBe("none");
-    expect(autoDecision({ ...clear, classification: "requires_review" }, "anthropic", []).kind).toBe("none");
-    expect(autoDecision({ ...clear, incident_type: "attempted_homicide" }, "anthropic", []).kind).toBe("none");
-    expect(autoDecision({ ...clear, multiple_incidents: true }, "anthropic", []).kind).toBe("none");
-    expect(autoDecision({ ...clear, county: null }, "anthropic", []).kind).toBe("none");
-    expect(autoDecision({ ...clear, report_type: "follow_up" }, "anthropic", []).kind).toBe("none");
+  it("publishes a femicide, also with an unknown county, and rejects what is not one", () => {
+    expect(decide({})).toEqual({ kind: "publish" });
+    expect(decide({ county: null })).toEqual({ kind: "publish" });
+    expect(decide({ multiple_incidents: true })).toEqual({ kind: "publish" });
+    expect(decide({ classification: "not_relevant" })).toEqual({ kind: "reject", reason: "Motiv fictiv." });
+    expect(decide({ incident_type: "attempted_homicide" }).kind).toBe("reject");
+    // Only the AI decides: rule-based results and older unclear AI results are left alone.
+    expect(autoDecision(clear, "heuristic", [], start).kind).toBe("none");
+    expect(decide({ classification: "requires_review" }).kind).toBe("none");
   });
 
-  it("adds a report to the one case it clearly matches, and never merges an uncertain duplicate", () => {
-    expect(autoDecision({ ...clear, report_type: "follow_up" }, "anthropic", [strongCase])).toEqual({ kind: "associate", caseId: "c1" });
-    expect(autoDecision(clear, "anthropic", [strongCase, { ...strongCase, id: "c2" }]).kind).toBe("none");
-    expect(autoDecision(clear, "anthropic", [weak]).kind).toBe("none");
-    expect(autoDecision(clear, "anthropic", [{ ...weak, strong: true, level: "likely" }])).toEqual({ kind: "publish" });
+  it("adds a report to the one case it clearly matches, and asks the AI about any other resemblance", () => {
+    expect(decide({ report_type: "follow_up" }, [strongCase])).toEqual({ kind: "associate", caseId: "c1" });
+    expect(decide({}, [strongCase, { ...strongCase, id: "c3" }])).toEqual({ kind: "compare", caseIds: ["c1", "c3"] });
+    expect(decide({}, [weakCase])).toEqual({ kind: "compare", caseIds: ["c2"] });
+    expect(decide({}, [strongCase, weakCase])).toEqual({ kind: "compare", caseIds: ["c1", "c2"] });
+    // Resembling an article that is not a case does not hold anything back.
+    expect(decide({}, [weakCandidate])).toEqual({ kind: "publish" });
+  });
+
+  it("keeps to the covered period for reports about cases not in the archive", () => {
+    expect(decide({ incident_date: "2024-11-03" }).kind).toBe("reject");
+    expect(decide({ incident_date: "2024" }).kind).toBe("reject");
+    expect(decide({ incident_date: "2025" })).toEqual({ kind: "publish" });
+    expect(decide({ incident_date: "2025-01" })).toEqual({ kind: "publish" });
+    expect(decide({ report_type: "follow_up", incident_date: "2025-06-02" })).toEqual({ kind: "publish" });
+    expect(decide({ report_type: "follow_up" }).kind).toBe("reject");
+    expect(decide({ report_type: "historical" }).kind).toBe("reject");
+    expect(decide({ report_type: "unclear" })).toEqual({ kind: "publish" });
+    expect(noCaseDecision({ ...clear, report_type: "follow_up" } as Extraction, null).kind).toBe("reject");
   });
 });

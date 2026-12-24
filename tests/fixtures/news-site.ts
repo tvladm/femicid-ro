@@ -105,6 +105,14 @@ export const ARTICLES: Record<string, Record<string, { status?: number; html?: s
         body: ["Un meci fictiv, fără nicio legătură cu subiectul platformei, folosit pentru a testa filtrul de subiect."],
       }),
     },
+    "/stiri/campionat-fictiv": {
+      html: PAGE({
+        title: "Știre fictivă: Echipa Fictivă a câștigat campionatul",
+        site: "Gazeta Fictivă",
+        published: "2026-12-07T18:00:00+02:00",
+        body: ["Un alt text fictiv, folosit pentru a testa întrebarea adresată AI-ului: este același incident?"],
+      }),
+    },
     "/stiri/sters": { status: 404, html: "Nu există" },
     "/stiri/eroare-temporara": { status: 503, html: "Indisponibil" },
     "/feed.xml": {

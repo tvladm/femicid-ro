@@ -145,12 +145,13 @@ in English.
   cookies are scoped to `/admin`.
 - Never store full article text (only metadata, content hash, verified short quotes,
   extracted facts); never bypass paywalls or robots.txt; never merge uncertain
-  duplicates automatically. Publication: the owner chose on 23 December 2026 that
-  the AI analysis publishes its clear "femicide" verdicts and rejects its "not
-  relevant" ones on its own, and the owner checks them afterwards
-  (`src/lib/ingestion/auto-publish.ts`, `docs/AI_METHODOLOGY.md`); the rule-based
-  analyser never publishes or rejects anything, and every other candidate needs an
-  editor's decision.
+  duplicates on a score alone. Publication: the owner chose on 23–24 December
+  2026 that the AI analysis decides on its own and its decision is final: it
+  publishes femicides, adds later reports to their case (asking the AI whether an
+  uncertain resemblance is the same incident), and rejects everything else; the
+  owner checks the published cases afterwards (`src/lib/ingestion/auto-publish.ts`,
+  `docs/AI_METHODOLOGY.md`). The rule-based analyser never publishes, rejects or
+  merges anything; its results (AI off or declining) need an editor's decision.
 - Never expose moderation fields (internal notes, workflow, reviewer data) in
   public views or the browser; internal notes are never copied into the audit log.
 - The Supabase secret key is for CLI scripts only, never the web app.

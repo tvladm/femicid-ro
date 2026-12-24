@@ -16,7 +16,7 @@ import { quoteKey, truncate } from "./text";
  * Changing these rules or the prompt means bumping METHODOLOGY_VERSION and
  * documenting the change in docs/AI_METHODOLOGY.md.
  */
-export const METHODOLOGY_VERSION = "2026-12-v6";
+export const METHODOLOGY_VERSION = "2026-12-v7";
 
 export const EVIDENCE_FIELDS = [
   "classification",
@@ -58,6 +58,15 @@ export const ModelExtractionSchema = z.object({
   contradictions: z.array(z.string()),
 });
 export type ModelExtraction = z.infer<typeof ModelExtractionSchema>;
+
+/**
+ * What the AI must answer: its classification is a final decision (owner's
+ * choice, 24 December 2026), so it has no "requires_review". The stored
+ * form keeps the three values, which the rule-based analyser still uses.
+ */
+export const AiExtractionSchema = ModelExtractionSchema.extend({
+  classification: z.enum(["possible_femicide", "not_relevant"]),
+});
 
 /** Stored form (candidate_articles.extraction). */
 export interface Extraction extends Omit<ModelExtraction, "county"> {

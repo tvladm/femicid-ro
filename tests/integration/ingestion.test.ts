@@ -69,7 +69,18 @@ const CLEAR_FEMICIDE = {
   supporting_evidence: [],
 };
 
+/** Same county as CLEAR_FEMICIDE, nothing else known: resembles its case only weakly. */
+const VAGUE_FEMICIDE = { ...CLEAR_FEMICIDE, incident_date: null, incident_date_precision: null, locality: null, victims: [{ age: null }], perpetrator_relationship: null };
+
 function fakeAnswer(raw: string) {
+  const body = JSON.parse(raw);
+  if (JSON.stringify(body.system).includes("one record per incident")) {
+    // Same-incident question: the "campionatul" report is about the first record listed.
+    const prompt: string = body.messages[0].content;
+    const first = /<records>\nid: ([^;]+);/.exec(prompt)?.[1] ?? null;
+    return { same_incident_id: prompt.includes("campionatul") ? first : null, reason: "Răspuns simulat." };
+  }
+  if (raw.includes("câștigat campionatul")) return VAGUE_FEMICIDE;
   if (raw.includes("sat inventat")) return NOT_RELEVANT;
   // Two fictional pages the fake model "reads" as reports of the same clear femicide.
   if (raw.includes("câștigat meciul") || raw.includes("Luna Fictivă")) return CLEAR_FEMICIDE;
@@ -336,12 +347,17 @@ describe("optional AI analysis", () => {
     const { rows: usage } = await db.admin.query("select outcome, estimated_cost_usd::float as cost from femicid.ai_usage");
     expect(usage).toEqual([{ outcome: "ok", cost: 0.024 }]); // 2000 × $4 + 800 × $20 per million tokens
 
+    // The AI's verdict is final: a femicide is published (here with an unknown county).
+    expect(row).toMatchObject({ status: "approved", reviewed_by: null });
+
     // Unchanged content is not sent again.
-    const again = await queries.getCandidate(target!.id);
-    await review.requeueCandidate(admin, again!.id, again!.version);
-    await pipeline.runSync({ trigger: "manual", triggeredBy: admin.userId, candidateIds: [target!.id] });
+    const { analyzeMaterial } = await import("@/lib/ingestion/analyze");
+    const { readIngestionSettings } = await import("@/lib/ingestion/settings");
+    const ctx = { db: pool.getPool(), runId: null, settings: await readIngestionSettings(pool.getPool()), today: "2026-12-20", aiCalls: 0, aiCostUsd: 0, log: () => {} };
+    const material = { title: "Alt titlu", summary: null, text: "Același conținut, după hash." };
+    const reused = await analyzeMaterial(ctx, { id: row.id, url: row.url, publicationName: null, publishedOn: null }, material, row.content_hash);
+    expect(reused !== "deferred" && reused.method).toBe("anthropic");
     expect(aiRequests).toHaveLength(1);
-    expect((await candidateByUrl("articol-interzis")).extraction_method).toBe("anthropic");
   }, 60_000);
 
   it("falls back to the rule-based analyser when the budget would be exceeded", async () => {
@@ -384,6 +400,16 @@ describe("AI for every article", () => {
     expect(audit).toEqual([{ details: { count: eligible, reason: "ai" } }]);
   });
 
+  it("pauses a scheduled analysis when the monthly budget is spent, instead of sorting by rules", async () => {
+    await db.admin.query("update femicid.ingestion_settings set ai_monthly_budget_usd = 0.05, ai_max_calls_per_run = 20");
+    const sent = aiRequests.length;
+    const summary = await pipeline.runSync({ trigger: "manual", triggeredBy: admin.userId, discover: false });
+    expect(aiRequests.length).toBe(sent);
+    expect((await candidateByUrl("articol-cu-abonament")).status).toBe("queued");
+    const { rows } = await db.admin.query("select log from femicid.ingestion_runs where id = $1", [summary.runId]);
+    expect(JSON.stringify(rows[0].log)).toContain("Analiza AI este în pauză");
+  }, 60_000);
+
   it("rejects automatically what the AI finds not to be about a femicide", async () => {
     await db.admin.query("update femicid.ingestion_settings set ai_monthly_budget_usd = 5, ai_max_calls_per_run = 20");
     const target = await candidateByUrl("articol-cu-abonament"); // queued again by the bulk re-send
@@ -420,7 +446,28 @@ describe("AI publishes on its own", () => {
     expect(b).toMatchObject({ status: "associated", reviewed_by: null, case_id: a.case_id });
     const { rows: links } = await db.admin.query("select count(*)::int as n from femicid.case_articles where case_id = $1", [a.case_id]);
     expect(links[0].n).toBe(2);
+
+    // A report that resembles the case only weakly: the AI is asked, and says it is the same incident.
+    const sent = aiRequests.length;
+    await review.importUrl(admin, "https://stiri.fictiv.test/stiri/campionat-fictiv");
+    expect(aiRequests.length).toBe(sent + 2);
+    expect(JSON.stringify(aiRequests.at(-1)!.body.system)).toContain("one record per incident");
+    expect(await candidateByUrl("campionat-fictiv")).toMatchObject({ status: "associated", reviewed_by: null, case_id: a.case_id });
   }, 60_000);
+
+  it("sends the articles only the rules sorted back to the AI on its own", async () => {
+    await db.admin.query("update femicid.ingestion_settings set ai_monthly_budget_usd = 5, ai_max_calls_per_run = 20");
+    await db.admin.query(
+      "update femicid.candidate_articles set status = 'pending_review', extraction_method = 'heuristic', case_id = null where url like '%tentativa-oras-fictiv%'",
+    );
+    const summary = await pipeline.runSync({ trigger: "manual", triggeredBy: admin.userId, discover: false });
+    const row = await candidateByUrl("tentativa-oras-fictiv");
+    expect(row.extraction_method).toBe("anthropic");
+    expect(["approved", "associated", "rejected"]).toContain(row.status);
+    const { rows } = await db.admin.query("select log from femicid.ingestion_runs where id = $1", [summary.runId]);
+    expect(JSON.stringify(rows[0].log)).toContain("trimise la analiza AI");
+    expect(await review.aiReanalysisCount()).toBe(0);
+  }, 120_000);
 });
 
 describe("sync endpoint", () => {
