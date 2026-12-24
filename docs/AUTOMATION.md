@@ -108,6 +108,21 @@ minutes that is at most about 2,900 a day, so a large backfill is worked
 through over days or weeks. Raise "fetches per run" carefully and keep the
 per-site interval polite.
 
+Since 24 December 2026 a run fetches and analyses up to three articles at the
+same time (`FEMICID_SYNC_CONCURRENCY`, 1–8), one site per lane, so the
+per-site interval still holds; AI calls take seconds each, so lanes multiply
+what a run can do. Decisions (duplicate detection, the AI's "same incident?"
+question, publication) run one at a time, so two reports of one new incident
+analysed together still become one case (an integration test checks this).
+Reaching "AI calls per run" ends the run's analysis (the rest waits for the
+next run) instead of fetching articles it cannot analyse. To work through a
+backlog faster, raise "fetches per run" and "AI calls per run" (for example
+to 150) and, temporarily, run the Supabase job every 5 minutes:
+`select cron.alter_job((select jobid from cron.job where jobname = 'femicid-sync'), schedule := '*/5 * * * *');`
+(back to `'*/15 * * * *'` once the queue is empty). Anthropic's rate limits
+for the account apply; a rate-limit error pauses the run's analysis and the
+next run continues.
+
 ## Cost estimates for AI analysis
 
 The rule-based analyser is free and is the default. The language model is used

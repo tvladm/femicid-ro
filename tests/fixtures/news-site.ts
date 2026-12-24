@@ -113,6 +113,14 @@ export const ARTICLES: Record<string, Record<string, { status?: number; html?: s
         body: ["Un alt text fictiv, folosit pentru a testa întrebarea adresată AI-ului: este același incident?"],
       }),
     },
+    "/stiri/paralel-satul-nou": {
+      html: PAGE({
+        title: "Știre fictivă: Femeie ucisă în Satul Fictiv Nou",
+        site: "Gazeta Fictivă",
+        published: "2026-12-11T10:00:00+02:00",
+        body: ["Text fictiv despre dosarul paralel fictiv, pentru testarea analizei în paralel."],
+      }),
+    },
     "/stiri/sters": { status: 404, html: "Nu există" },
     "/stiri/eroare-temporara": { status: 503, html: "Indisponibil" },
     "/feed.xml": {
@@ -146,6 +154,14 @@ export const ARTICLES: Record<string, Record<string, { status?: number; html?: s
           "Relatare fictivă pentru teste: o femeie de 34 de ani a fost ucisă de fostul soț în comuna Valea Fictivă, județul Suceava.",
           "Crima a avut loc pe 3 decembrie 2026. Femeia avea un ordin de protecție împotriva agresorului.",
         ],
+      }),
+    },
+    "/actualitate/paralel-satul-nou": {
+      html: PAGE({
+        title: "Știre fictivă: Crimă în Satul Fictiv Nou, femeie ucisă",
+        site: "Ziarul Fictiv",
+        published: "2026-12-11T12:00:00+02:00",
+        body: ["Altă relatare fictivă despre dosarul paralel fictiv."],
       }),
     },
     "/rss": {

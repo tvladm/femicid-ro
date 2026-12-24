@@ -64,6 +64,8 @@ export const AI_REANALYSIS_WHERE = `status in ('pending_review', 'likely_irrelev
                   where candidate_id is not null and outcome in ('refused', 'invalid_output')
                   group by candidate_id having count(*) >= 2)`;
 
+export const AI_RUN_LIMIT_REASON = "S-a atins limita de apeluri AI pe rulare.";
+
 export function aiConfigured(settings: IngestionSettings): boolean {
   return getAiProvider() === "anthropic" && settings.aiMonthlyBudgetUsd > 0;
 }
@@ -99,8 +101,11 @@ export async function analyzeMaterial(
     ctx.log("warn", `Prețul modelului ${config.model} nu este cunoscut; analiza AI a fost omisă.`);
     return heuristic("Analiza AI a fost omisă: prețul modelului configurat nu este cunoscut, deci bugetul nu poate fi respectat.");
   }
-  // The per-run limit paces spending: the article waits for the next run.
-  if (ctx.settings.aiMaxCallsPerRun > 0 && ctx.aiCalls >= ctx.settings.aiMaxCallsPerRun) return "deferred";
+  // The per-run limit paces spending: the article (and the rest of the run) waits for the next run.
+  if (ctx.settings.aiMaxCallsPerRun > 0 && ctx.aiCalls >= ctx.settings.aiMaxCallsPerRun) {
+    ctx.aiPaused ??= AI_RUN_LIMIT_REASON;
+    return "deferred";
+  }
   const spent = await aiSpendThisMonth(ctx.db);
   const decision = budgetDecision({
     monthlyBudgetUsd: ctx.settings.aiMonthlyBudgetUsd,

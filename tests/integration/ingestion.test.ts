@@ -69,6 +69,16 @@ const CLEAR_FEMICIDE = {
   supporting_evidence: [],
 };
 
+/** Another incident, reported by two fictional publications. */
+const PARALLEL_FEMICIDE = {
+  ...CLEAR_FEMICIDE,
+  county: "Cluj",
+  locality: "Satul Fictiv Nou",
+  incident_date: "2026-12-10",
+  victims: [{ age: 30 }],
+  perpetrator_relationship: "partner",
+};
+
 /** Same county as CLEAR_FEMICIDE, nothing else known: resembles its case only weakly. */
 const VAGUE_FEMICIDE = { ...CLEAR_FEMICIDE, incident_date: null, incident_date_precision: null, locality: null, victims: [{ age: null }], perpetrator_relationship: null };
 
@@ -81,11 +91,14 @@ function fakeAnswer(raw: string) {
     return { same_incident_id: prompt.includes("campionatul") ? first : null, reason: "Răspuns simulat." };
   }
   if (raw.includes("câștigat campionatul")) return VAGUE_FEMICIDE;
+  if (raw.includes("dosarul paralel")) return PARALLEL_FEMICIDE;
   if (raw.includes("sat inventat")) return NOT_RELEVANT;
   // Two fictional pages the fake model "reads" as reports of the same clear femicide.
   if (raw.includes("câștigat meciul") || raw.includes("Luna Fictivă")) return CLEAR_FEMICIDE;
   return FAKE_EXTRACTION;
 }
+
+const parallelWaiting: (() => void)[] = [];
 
 async function startFakeAi(): Promise<number> {
   fakeAi = createServer((req, res) => {
@@ -93,7 +106,7 @@ async function startFakeAi(): Promise<number> {
     req.on("data", (c) => (raw += c));
     req.on("end", () => {
       aiRequests.push({ headers: req.headers, body: JSON.parse(raw) });
-      res.writeHead(200, { "content-type": "application/json" }).end(
+      const respond = () => res.writeHead(200, { "content-type": "application/json" }).end(
         JSON.stringify({
           id: "msg_test",
           type: "message",
@@ -105,6 +118,13 @@ async function startFakeAi(): Promise<number> {
           usage: { input_tokens: 2000, output_tokens: 800, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
         }),
       );
+      // The two "dosarul paralel" analyses are answered together, so their
+      // decisions would overlap if the pipeline did not serialize them.
+      if (raw.includes("dosarul paralel") && !JSON.stringify(JSON.parse(raw).system).includes("one record per incident")) {
+        parallelWaiting.push(respond);
+        if (parallelWaiting.length === 2) parallelWaiting.splice(0).forEach((r) => r());
+        else setTimeout(() => parallelWaiting.splice(0).forEach((r) => r()), 5_000);
+      } else respond();
     });
   });
   await new Promise<void>((r) => fakeAi.listen(0, "127.0.0.1", r));
@@ -467,6 +487,20 @@ describe("AI publishes on its own", () => {
     const { rows } = await db.admin.query("select log from femicid.ingestion_runs where id = $1", [summary.runId]);
     expect(JSON.stringify(rows[0].log)).toContain("trimise la analiza AI");
     expect(await review.aiReanalysisCount()).toBe(0);
+  }, 120_000);
+
+  it("analyses in parallel but turns two reports of one new incident into one case", async () => {
+    for (const url of ["https://stiri.fictiv.test/stiri/paralel-satul-nou", "https://ziar.fictiv.test/actualitate/paralel-satul-nou"]) {
+      await db.admin.query("insert into femicid.candidate_articles (origin, url, title) values ('manual', $1, $1)", [url]);
+    }
+    await pipeline.runSync({ trigger: "manual", triggeredBy: admin.userId, discover: false });
+    const { rows } = await db.admin.query(
+      "select status, case_id from femicid.candidate_articles where url like '%paralel-satul-nou%' order by status",
+    );
+    expect(rows.map((r) => r.status)).toEqual(["approved", "associated"]);
+    expect(rows[0].case_id).toBe(rows[1].case_id);
+    const { rows: cases } = await db.admin.query("select count(*)::int as n from femicid.cases where county_code = 'CJ' and locality = 'Satul Fictiv Nou'");
+    expect(cases[0].n).toBe(1);
   }, 120_000);
 });
 

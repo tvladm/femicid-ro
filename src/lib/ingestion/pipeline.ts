@@ -10,7 +10,7 @@ import { getPool, type Queryable } from "@/lib/db/pool";
 import { todayInBucharest } from "@/lib/formatting/dates";
 import { CASE_NOUN, formatQuantity } from "@/lib/formatting/plural";
 import { normalizeArticleUrl } from "@/lib/admin/urls";
-import { AI_REANALYSIS_WHERE, aiConfigured, analyzeMaterial, compareIncident, type AnalysisContext } from "./analyze";
+import { AI_REANALYSIS_WHERE, AI_RUN_LIMIT_REASON, aiConfigured, analyzeMaterial, compareIncident, type AnalysisContext } from "./analyze";
 import type { IncidentSummary } from "./anthropic";
 import { autoDecision, noCaseDecision, type AutoDecision } from "./auto-publish";
 import { approveIncident, associateIncident, getIncident } from "./incident-review";
@@ -101,6 +101,27 @@ interface RunContext extends AnalysisContext {
   autoAssociated: number;
   /** Start of the covered period (incident dates), from dataset_settings. */
   coverageStart: string | null;
+  /** Runs one step at a time: decisions (duplicates, publication) never overlap. */
+  serial: <T>(fn: () => Promise<T>) => Promise<T>;
+}
+
+function makeSerial(): RunContext["serial"] {
+  let chain: Promise<unknown> = Promise.resolve();
+  return <T,>(fn: () => Promise<T>): Promise<T> => {
+    const run = chain.then(fn);
+    chain = run.catch(() => undefined);
+    return run;
+  };
+}
+
+/**
+ * How many articles are fetched and analysed at the same time (one host per
+ * lane, so per-host pauses still hold). FEMICID_SYNC_CONCURRENCY, 1–8,
+ * default 3: AI calls take seconds each, so lanes multiply what one run does.
+ */
+function analysisLanes(): number {
+  const n = Number(process.env.FEMICID_SYNC_CONCURRENCY ?? 3);
+  return Number.isInteger(n) && n >= 1 ? Math.min(n, 8) : 3;
 }
 
 class TransientError extends Error {}
@@ -861,41 +882,76 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
       await db.query("update femicid.candidate_articles set locked_until = null where id = $1", [row.id]);
       return;
     }
-    ctx.targets ??= await loadTargets(db);
-    const facts = {
-      title,
-      countyCode: analysis.extraction.county,
-      incidentDate: analysis.extraction.incident_date,
-      locality: analysis.extraction.locality,
-      ages: analysis.extraction.victims.map((v) => v.age),
-      relationship: analysis.extraction.perpetrator_relationship,
-    };
-    const duplicates = findDuplicates(facts, ctx.targets.filter((t) => !(t.kind === "candidate" && t.id === row.id)));
-    let auto = autoDecision(analysis.extraction, analysis.method, duplicates, ctx.coverageStart);
-    if (auto.kind === "compare") {
-      // The AI decides whether the report is about a recorded case it resembles.
-      const ids = new Set(auto.caseIds);
-      const records = ctx.targets.filter((t) => t.kind === "case" && ids.has(t.id)).slice(0, 5).map(incidentSummary);
-      const answer = await compareIncident(ctx, row.id, incidentSummary({ ...facts, kind: "candidate", id: row.id }), records);
-      // Without an answer nothing is merged: the report is treated as a new incident.
-      auto = typeof answer === "string" && answer !== "failed" ? { kind: "associate", caseId: answer } : noCaseDecision(analysis.extraction, ctx.coverageStart);
-    }
-    if (auto.kind === "reject") {
-      // The AI's decision is final (owner's choice): the article is rejected
-      // automatically, with the AI's reason, and never reaches the review
-      // lists. It stays listed under "Respinse" with its analysis.
-      // The rule-based analyser alone never rejects anything.
+    // Fetching and analysis run in parallel lanes; decisions run one at a
+    // time, so two reports of the same new incident never become two cases.
+    await ctx.serial(async () => {
+      ctx.targets ??= await loadTargets(db);
+      const facts = {
+        title,
+        countyCode: analysis.extraction.county,
+        incidentDate: analysis.extraction.incident_date,
+        locality: analysis.extraction.locality,
+        ages: analysis.extraction.victims.map((v) => v.age),
+        relationship: analysis.extraction.perpetrator_relationship,
+      };
+      const duplicates = findDuplicates(facts, ctx.targets.filter((t) => !(t.kind === "candidate" && t.id === row.id)));
+      let auto = autoDecision(analysis.extraction, analysis.method, duplicates, ctx.coverageStart);
+      if (auto.kind === "compare") {
+        // The AI decides whether the report is about a recorded case it resembles.
+        const ids = new Set(auto.caseIds);
+        const records = ctx.targets.filter((t) => t.kind === "case" && ids.has(t.id)).slice(0, 5).map(incidentSummary);
+        const answer = await compareIncident(ctx, row.id, incidentSummary({ ...facts, kind: "candidate", id: row.id }), records);
+        // Without an answer nothing is merged: the report is treated as a new incident.
+        auto = typeof answer === "string" && answer !== "failed" ? { kind: "associate", caseId: answer } : noCaseDecision(analysis.extraction, ctx.coverageStart);
+      }
+      if (auto.kind === "reject") {
+        // The AI's decision is final (owner's choice): the article is rejected
+        // automatically, with the AI's reason, and never reaches the review
+        // lists. It stays listed under "Respinse" with its analysis.
+        // The rule-based analyser alone never rejects anything.
+        await db.query(
+          `update femicid.candidate_articles set
+             status = 'rejected', rejection_reason = $2, reviewed_by = null, reviewed_at = now(),
+             fetch_status = $3, title = $4, summary = $5, publication_name = $6, published_on = $7,
+             content_hash = $8, extraction = $9, extraction_method = $10, methodology_version = $11, ai_model = $12,
+             analysis_notes = $13, analyzed_at = now(), duplicate_matches = '[]'::jsonb, last_error = null,
+             locked_until = null, next_attempt_at = null, run_id = coalesce($14, run_id), provisional_title = $15
+           where id = $1 and status = 'queued'`,
+          [
+            row.id,
+            truncate(`Respins automat de analiza AI: ${auto.reason}`, 500),
+            fetched.status,
+            title,
+            summary,
+            publicationName,
+            publishedOn,
+            hash,
+            JSON.stringify(analysis.extraction),
+            analysis.method,
+            METHODOLOGY_VERSION,
+            analysis.model,
+            analysis.notes ? truncate(analysis.notes, 1000) : null,
+            ctx.runId,
+            provisional,
+          ],
+        );
+        ctx.counters.candidatesAnalyzed++;
+        ctx.aiRejected++;
+        return;
+      }
+      const status = analysis.extraction.classification === "not_relevant" ? "likely_irrelevant" : "pending_review";
+      const strongCase = duplicates.find((d) => d.kind === "case" && d.strong)?.id ?? null;
       await db.query(
         `update femicid.candidate_articles set
-           status = 'rejected', rejection_reason = $2, reviewed_by = null, reviewed_at = now(),
-           fetch_status = $3, title = $4, summary = $5, publication_name = $6, published_on = $7,
+           status = $2, fetch_status = $3, title = $4, summary = $5, publication_name = $6, published_on = $7,
            content_hash = $8, extraction = $9, extraction_method = $10, methodology_version = $11, ai_model = $12,
-           analysis_notes = $13, analyzed_at = now(), duplicate_matches = '[]'::jsonb, last_error = null,
-           locked_until = null, next_attempt_at = null, run_id = coalesce($14, run_id), provisional_title = $15
+           analysis_notes = $13, analyzed_at = now(), duplicate_matches = $14, last_error = null,
+           locked_until = null, next_attempt_at = null, run_id = coalesce($15, run_id),
+           provisional_title = $16, suggested_case_id = $17
          where id = $1 and status = 'queued'`,
         [
           row.id,
-          truncate(`Respins automat de analiza AI: ${auto.reason}`, 500),
+          status,
           fetched.status,
           title,
           summary,
@@ -907,64 +963,33 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
           METHODOLOGY_VERSION,
           analysis.model,
           analysis.notes ? truncate(analysis.notes, 1000) : null,
+          JSON.stringify(duplicates),
           ctx.runId,
           provisional,
+          strongCase,
         ],
       );
+      // Show the match on the other article too (it was analysed earlier).
+      for (const d of duplicates.filter((m) => m.kind === "candidate")) {
+        const reverse = { ...d, kind: "candidate" as const, id: row.id, title: truncate(title, 300) };
+        await db.query(
+          `update femicid.candidate_articles
+              set duplicate_matches = (
+                select coalesce(jsonb_agg(m order by (m->>'score')::numeric desc), '[]'::jsonb)
+                  from (select $3::jsonb as m
+                        union all select m from jsonb_array_elements(duplicate_matches) m where m->>'id' <> $2
+                        limit 5) x)
+            where id = $1 and status = any($4::text[])`,
+          [d.id, row.id, JSON.stringify(reverse), REVIEWABLE_STATUSES],
+        );
+      }
+      // Strong matches about the same incident are grouped for a single review.
+      const strongCandidate = duplicates.find((d) => d.kind === "candidate" && d.strong);
+      if (strongCandidate && !row.grouping_locked && !row.incident_group) await joinGroup(db, row.id, strongCandidate.id);
+      ctx.targets.push(candidateTarget(row.id, title, analysis.extraction));
       ctx.counters.candidatesAnalyzed++;
-      ctx.aiRejected++;
-      return;
-    }
-    const status = analysis.extraction.classification === "not_relevant" ? "likely_irrelevant" : "pending_review";
-    const strongCase = duplicates.find((d) => d.kind === "case" && d.strong)?.id ?? null;
-    await db.query(
-      `update femicid.candidate_articles set
-         status = $2, fetch_status = $3, title = $4, summary = $5, publication_name = $6, published_on = $7,
-         content_hash = $8, extraction = $9, extraction_method = $10, methodology_version = $11, ai_model = $12,
-         analysis_notes = $13, analyzed_at = now(), duplicate_matches = $14, last_error = null,
-         locked_until = null, next_attempt_at = null, run_id = coalesce($15, run_id),
-         provisional_title = $16, suggested_case_id = $17
-       where id = $1 and status = 'queued'`,
-      [
-        row.id,
-        status,
-        fetched.status,
-        title,
-        summary,
-        publicationName,
-        publishedOn,
-        hash,
-        JSON.stringify(analysis.extraction),
-        analysis.method,
-        METHODOLOGY_VERSION,
-        analysis.model,
-        analysis.notes ? truncate(analysis.notes, 1000) : null,
-        JSON.stringify(duplicates),
-        ctx.runId,
-        provisional,
-        strongCase,
-      ],
-    );
-    // Show the match on the other article too (it was analysed earlier).
-    for (const d of duplicates.filter((m) => m.kind === "candidate")) {
-      const reverse = { ...d, kind: "candidate" as const, id: row.id, title: truncate(title, 300) };
-      await db.query(
-        `update femicid.candidate_articles
-            set duplicate_matches = (
-              select coalesce(jsonb_agg(m order by (m->>'score')::numeric desc), '[]'::jsonb)
-                from (select $3::jsonb as m
-                      union all select m from jsonb_array_elements(duplicate_matches) m where m->>'id' <> $2
-                      limit 5) x)
-          where id = $1 and status = any($4::text[])`,
-        [d.id, row.id, JSON.stringify(reverse), REVIEWABLE_STATUSES],
-      );
-    }
-    // Strong matches about the same incident are grouped for a single review.
-    const strongCandidate = duplicates.find((d) => d.kind === "candidate" && d.strong);
-    if (strongCandidate && !row.grouping_locked && !row.incident_group) await joinGroup(db, row.id, strongCandidate.id);
-    ctx.targets.push(candidateTarget(row.id, title, analysis.extraction));
-    ctx.counters.candidatesAnalyzed++;
-    if (auto.kind === "publish" || auto.kind === "associate") await applyAutoDecision(ctx, row.id, title, auto);
+      if (auto.kind === "publish" || auto.kind === "associate") await applyAutoDecision(ctx, row.id, title, auto);
+    });
   } catch (error) {
     const permanent = error instanceof FetchError && (error.code === "invalid_url" || error.code === "blocked_address");
     const known = error instanceof FetchError || error instanceof TransientError;
@@ -982,6 +1007,33 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
       [row.id, attempts, truncate(message, 1000), failed, retryDelayMinutes(attempts)],
     );
   }
+}
+
+/** Processes a claimed batch in parallel lanes, one lane per host. */
+async function processBatch(ctx: RunContext, batch: CandidateRow[]): Promise<void> {
+  const byHost = new Map<string, CandidateRow[]>();
+  for (const row of batch) {
+    let host = row.url;
+    try {
+      host = new URL(row.url).host;
+    } catch {
+      // An invalid URL fails in fetchPage; it gets a lane of its own.
+    }
+    byHost.set(host, [...(byHost.get(host) ?? []), row]);
+  }
+  const lanes = [...byHost.values()];
+  const worker = async () => {
+    for (let lane = lanes.shift(); lane; lane = lanes.shift()) {
+      for (const row of lane) {
+        if (Date.now() > ctx.deadline || ctx.fetches >= ctx.settings.maxFetchesPerRun) {
+          await ctx.db.query("update femicid.candidate_articles set locked_until = null where id = $1", [row.id]);
+          continue;
+        }
+        await processCandidate(ctx, row);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(analysisLanes(), lanes.length) }, worker));
 }
 
 // ---------------------------------------------------------------------------
@@ -1042,6 +1094,7 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
       coverageStart: null,
       manual: Boolean(options.candidateIds),
       aiPaused: null,
+      serial: makeSerial(),
       log(level, message) {
         if (this.lines.length < MAX_LOG) this.lines.push({ at: new Date().toISOString(), level, message: truncate(message, 300) });
       },
@@ -1083,19 +1136,15 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
       if (!options.candidateIds) await requeueForAi(ctx);
 
       while (ctx.fetches < settings.maxFetchesPerRun && Date.now() < ctx.deadline && !ctx.aiPaused) {
-        const batch = await claimCandidates(pool, Math.min(10, settings.maxFetchesPerRun - ctx.fetches), options.candidateIds ?? null);
+        const batch = await claimCandidates(pool, Math.min(20, settings.maxFetchesPerRun - ctx.fetches), options.candidateIds ?? null);
         if (!batch.length) break;
-        for (const row of batch) {
-          if (Date.now() > ctx.deadline || ctx.fetches >= settings.maxFetchesPerRun) {
-            await pool.query("update femicid.candidate_articles set locked_until = null where id = $1", [row.id]);
-            continue;
-          }
-          await processCandidate(ctx, row);
-        }
+        await processBatch(ctx, batch);
         // Deferred rows stay queued; stop when nothing in this batch could advance.
         if (options.candidateIds) break;
       }
-      if (ctx.aiPaused) ctx.log("warn", `Analiza AI este în pauză până la rularea următoare: ${ctx.aiPaused} Articolele rămân în coadă.`);
+      if (ctx.aiPaused) {
+        ctx.log(ctx.aiPaused === AI_RUN_LIMIT_REASON ? "info" : "warn", `Analiza AI este în pauză până la rularea următoare: ${ctx.aiPaused} Articolele rămân în coadă.`);
+      }
 
       if (ctx.aiRejected) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.aiRejected, QUEUED_ARTICLE_NOUN)} fără legătură cu un femicid, respinse automat.`);
       if (ctx.autoPublished) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.autoPublished, CASE_NOUN)} publicate automat.`);
