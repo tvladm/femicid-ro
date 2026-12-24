@@ -57,7 +57,7 @@ export default async function CandidatesPage({ searchParams }: PageProps<"/admin
     <AdminPage>
       <PageHeading
         title="Articole descoperite"
-        lead="Articole găsite automat sau importate, analizate automat și neverificate. Nimic de aici nu apare pe site fără decizia unui editor."
+        lead="Articole găsite automat sau importate. Analiza AI decide singură: publică femicidele, adaugă relatările ulterioare la cazul lor și respinge restul. Verificați periodic cazurile din „Aprobate”."
         actions={
           <Link href="/admin/import" className={BUTTON.secondary}>
             Importă un articol
