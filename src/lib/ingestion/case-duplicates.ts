@@ -340,7 +340,11 @@ export async function checkPublishedDuplicates(admin: AdminUser, options: { maxM
       checkedCount || unchanged
         ? `Am verificat ${formatQuantity(checkedCount, GROUP_NOUN)} de cazuri${unchanged ? ` (${unchanged} fără schimbări de la ultima verificare au fost sărite)` : ""}.`
         : "Nu există cel puțin două cazuri publicate în același județ, deci nu există ce compara.",
-      casesMerged ? `${formatQuantity(casesMerged, CASE_NOUN)} duplicate au fost unite cu cazul lor.` : "Nu am găsit duplicate.",
+      casesMerged === 1
+        ? "Un caz duplicat a fost unit cu cazul păstrat."
+        : casesMerged
+          ? `${formatQuantity(casesMerged, CASE_NOUN)} duplicate au fost unite cu cazurile păstrate.`
+          : "Nu am găsit duplicate.",
       primariesChanged ? `Sursa afișată a fost schimbată la ${formatQuantity(primariesChanged, CASE_NOUN)}.` : "",
       left ? `Mai sunt ${formatQuantity(left, GROUP_NOUN)} neverificate: apăsați din nou.` : "",
       stopReason ? `Oprire: ${stopReason}` : "",
