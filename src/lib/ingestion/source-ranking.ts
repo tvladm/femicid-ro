@@ -3,14 +3,14 @@
  * a case shows one publication, the best-ranked one among its articles.
  * Matched on the article's web address (the site, with or without "www.").
  * Publications not listed come after every listed one; ties go to the
- * earliest article. The owner named the first two; the rest is a proposal.
+ * earliest article. The owner set the first three; the rest is a proposal.
  * FEMICID_SOURCE_RANKING (comma-separated sites, most trusted first) replaces
  * the whole list without a code change.
  */
 export const SOURCE_RANKING: readonly string[] = [
   "stirileprotv.ro",
-  "antena3.ro",
   "digi24.ro",
+  "antena3.ro",
   "observatornews.ro",
   "agerpres.ro",
   "tvrinfo.ro",

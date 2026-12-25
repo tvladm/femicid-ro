@@ -277,8 +277,8 @@ The facts extracted from the articles of an incident are combined as follows:
 ### One publication per case
 
 The owner chose on 25 December 2026 that a case shows a single publication.
-`src/lib/ingestion/source-ranking.ts` orders the sites by trust (the owner named
-the first two, Știrile ProTV and Antena 3; the rest is a proposal;
+`src/lib/ingestion/source-ranking.ts` orders the sites by trust (the owner set
+the first three, Știrile ProTV, Digi24 and Antena 3; the rest is a proposal;
 `FEMICID_SOURCE_RANKING` replaces the list). The case's primary article is the
 best-ranked one with a real headline (never one guessed from the web address).
 When a report from a strictly more trusted publication is added to a case, it

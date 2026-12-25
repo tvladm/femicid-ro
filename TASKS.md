@@ -375,7 +375,7 @@ encrypted backups, private stage first).
       stopped at their step limit or after repeated errors (integration test)
 - [x] One publication per case, the most trusted one (owner's decision, 25 December 2026)
 - [x] AI duplicate check among published cases, started from Sincronizare (integration tests)
-- [ ] Owner: confirm the order of publications after ProTV and Antena 3 (`source-ranking.ts`)
+- [x] Owner set the order of publications: ProTV, Digi24, Antena 3, then as listed in `source-ranking.ts`
 - [ ] Owner: press "Caută duplicate cu AI" once the queue is empty, then read the run log
 - [ ] Undo for a merged case (today a wrong merge can only be repaired by hand)
 - [ ] Owner: rotate `FEMICID_SYNC_SECRET` (it was pasted in a chat): Vercel + redeploy, GitHub

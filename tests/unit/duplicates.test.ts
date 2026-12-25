@@ -30,9 +30,10 @@ const unknownFacts: FillableFacts = {
 
 describe("publication ranking", () => {
   it("follows the owner's order, with unlisted sites last", () => {
-    expect(SOURCE_RANKING.slice(0, 2)).toEqual(["stirileprotv.ro", "antena3.ro"]);
+    expect(SOURCE_RANKING.slice(0, 3)).toEqual(["stirileprotv.ro", "digi24.ro", "antena3.ro"]);
     expect(sourceRank("https://stirileprotv.ro/x")).toBe(0);
-    expect(sourceRank("https://www.antena3.ro/x")).toBe(1);
+    expect(sourceRank("https://www.digi24.ro/x")).toBe(1);
+    expect(sourceRank("https://www.antena3.ro/x")).toBe(2);
     expect(sourceRank("https://alt.fictiv.test/x")).toBe(SOURCE_RANKING.length);
     // Another site that merely ends the same way is not the listed one.
     expect(sourceRank("https://fals-antena3.ro/x")).toBe(SOURCE_RANKING.length);
