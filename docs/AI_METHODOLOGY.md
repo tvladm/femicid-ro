@@ -1,6 +1,6 @@
 # Article analysis methodology
 
-Current version: **`2026-12-v8`** (`METHODOLOGY_VERSION` in
+Current version: **`2026-12-v9`** (`METHODOLOGY_VERSION` in
 `src/lib/ingestion/extraction.ts`). Every stored extraction records the version
 and the analyser (`heuristic` or `anthropic`) that produced it.
 
@@ -265,13 +265,46 @@ The facts extracted from the articles of an incident are combined as follows:
   conflict);
 - the victim count is the stated count (or the number of victims listed); one
   victim when no article states a count; ages are matched by position;
-- the primary source is the earliest dated article whose page could be read;
-  the public title is that article's original headline;
+- the primary source is an article whose page could be read, from the most
+  trusted publication (see "One publication per case"), the earliest one when
+  several rank the same; the public title is that article's original headline;
 - articles without a publication date are not attached (a source needs one);
   they stay in the queue, suggested for the new case;
 - warnings are shown for attempts, several incidents in one article, an
   unknown county (possibly outside Romania), contradictions found by the
   analyser, and articles judged irrelevant by the analyser.
+
+### One publication per case
+
+The owner chose on 25 December 2026 that a case shows a single publication.
+`src/lib/ingestion/source-ranking.ts` orders the sites by trust (the owner named
+the first two, Știrile ProTV and Antena 3; the rest is a proposal;
+`FEMICID_SOURCE_RANKING` replaces the list). The case's primary article is the
+best-ranked one with a real headline (never one guessed from the web address).
+When a report from a strictly more trusted publication is added to a case, it
+takes over as the source and title. The other articles stay linked in the database,
+visible to editors only, so they are not collected again as new incidents.
+
+### Duplicates among published cases (`case-duplicates.ts`)
+
+An administrator starts this check ("Caută duplicate cu AI" in
+`/admin/sincronizare`), meant for when the queue is empty. The model gets the
+published cases of one county at a time, over the whole period (headline,
+incident date, locality, victim ages, relationship, publication date; no
+article text and no database ids), and answers with groups of records about the
+same killing. Cases without a county are compared with all cases of the same
+years. It is told to leave records out when unsure; ids that are not in the
+list are ignored.
+
+For each group one case is kept, the one with the most trusted publication.
+The others become `merged`: off the site, but kept in the database and the
+audit log with the model's reason. A fact the kept case does not know is filled
+in only when the merged cases that state it agree (a locality only from the
+same county). A merge has no undo button, so the owner reviews the run log.
+
+Counties in which no case changed since their last check are skipped. The
+check respects the monthly budget, never overlaps a synchronization, and stops
+after four minutes; pressing the button again continues with what is left.
 
 ## Review decisions
 
@@ -313,6 +346,11 @@ deleted after 12 months, failed ones after 90 days.
   separate items (flagged as possible duplicates).
 
 ## Changelog
+
+- **2026-12-v9** (25 December 2026, owner's choice): new request that groups
+  duplicates among published cases, started by an administrator; a case shows
+  one publication, chosen by a ranking of sites. The article prompt, its schema
+  and the discovery rules are unchanged.
 
 - **2026-12-v8** (24 December 2026, owner's choice: back to the `strict`
   discovery filter to keep AI costs down, but missing fewer cases): `strict`

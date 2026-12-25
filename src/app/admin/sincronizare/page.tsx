@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
-import { IngestionSettingsForm, RequeueForAiButton, RunSyncButton } from "@/components/admin/ingestion/forms";
+import { CheckDuplicatesButton, IngestionSettingsForm, RequeueForAiButton, RunSyncButton } from "@/components/admin/ingestion/forms";
 import { AdminPage, Alert, PageHeading, Section } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatRomanianDateTime } from "@/lib/formatting/dates";
 import { aiSetupState, getAnthropicConfig } from "@/lib/ingestion/anthropic";
 import { priceFor } from "@/lib/ingestion/costs";
 import { RUN_STATUS_LABELS, RUN_TRIGGER_LABELS } from "@/lib/ingestion/labels";
-import { ingestionOverview, listRuns } from "@/lib/ingestion/queries";
+import { ingestionOverview, listRuns, queuedCount } from "@/lib/ingestion/queries";
 import { aiReanalysisCount } from "@/lib/ingestion/review";
 
 // Session-dependent page: always rendered per request.
 export const instant = false;
+// The duplicate check (a Server Action of this page) may take up to four minutes.
+export const maxDuration = 300;
 
 export const metadata: Metadata = { title: "Sincronizare" };
 
@@ -19,7 +21,7 @@ const usd = (value: number) =>
 
 export default async function SyncPage() {
   const admin = await requireAdmin();
-  const [overview, runs, reanalysable] = await Promise.all([ingestionOverview(), listRuns(20), aiReanalysisCount()]);
+  const [overview, runs, reanalysable, queued] = await Promise.all([ingestionOverview(), listRuns(20), aiReanalysisCount(), queuedCount()]);
   const { settings, spend } = overview;
   const setup = aiSetupState();
   const provider = setup === "ready" ? "anthropic" : "heuristic";
@@ -90,6 +92,21 @@ export default async function SyncPage() {
           }`}
         >
           <RequeueForAiButton count={reanalysable} />
+        </Section>
+      )}
+
+      {admin.role === "admin" && aiActive && (
+        <Section
+          title="Duplicate între cazurile publicate"
+          description="AI-ul compară cazurile publicate din fiecare județ, pe toată perioada, iar pe cele fără județ cu toate cazurile din aceiași ani. Pentru fiecare incident găsit de mai multe ori rămâne un singur caz, cu articolul publicației celei mai de încredere; celelalte sunt unite cu el și nu mai apar pe site (rămân în baza de date și în jurnal). Județele în care nu s-a schimbat nimic de la ultima verificare sunt sărite. Costă câțiva cenți, în limita bugetului lunar."
+        >
+          {queued > 0 && (
+            <p className="mb-3 text-[0.9375rem] text-ink-2">
+              Mai sunt {queued.toLocaleString("ro-RO")} articole în coadă. Cazurile lor nu sunt încă publicate, așa că rulați verificarea (din nou) după ce
+              coada se golește.
+            </p>
+          )}
+          <CheckDuplicatesButton />
         </Section>
       )}
 

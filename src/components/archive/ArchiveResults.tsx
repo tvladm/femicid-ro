@@ -3,7 +3,6 @@
 import { forwardRef, useId } from "react";
 import { ArrowUpRight, ChevronDown, X } from "lucide-react";
 import { CaseDate, PublishedOn } from "@/components/cases/CaseDate";
-import { OtherSources } from "@/components/cases/CaseSources";
 import { ExternalLink } from "@/components/cases/ExternalLink";
 import { activeFilterTags, monthGroupLabel } from "@/lib/archive/describe";
 import { activeFilterCount, type ArchiveFilters, type Page } from "@/lib/archive/filters";
@@ -203,7 +202,6 @@ function ArchiveCaseItem({ item }: { item: PublicCase }) {
           </dl>
         )}
       </div>
-      <OtherSources sources={item.otherSources} className="mt-2" />
     </li>
   );
 }

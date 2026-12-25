@@ -60,7 +60,7 @@ function isOnSiteUrl(url: string, homepage: string): boolean {
  * nothing here creates or publishes a case.
  */
 
-const LOCK_KEY = 4_120_261_221; // arbitrary constant for pg_try_advisory_lock
+export const LOCK_KEY = 4_120_261_221; // arbitrary constant for pg_try_advisory_lock
 export const MAX_ATTEMPTS = 5;
 const MAX_LOG = 200;
 

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { forwardRef } from "react";
 import { ArrowRight, ArrowUpRight, X } from "lucide-react";
 import { CaseDate, PublishedOn } from "@/components/cases/CaseDate";
-import { OtherSources } from "@/components/cases/CaseSources";
 import { ExternalLink } from "@/components/cases/ExternalLink";
 import type { PublicCase } from "@/lib/data/public-case";
 import type { County } from "@/lib/geography/counties";
@@ -112,7 +111,6 @@ function CaseListItem({ item }: { item: PublicCase }) {
           className="ml-1 inline-block -translate-y-px text-muted transition-colors group-hover:text-burgundy"
         />
       </ExternalLink>
-      <OtherSources sources={item.otherSources} className="mt-2" />
     </li>
   );
 }

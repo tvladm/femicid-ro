@@ -119,8 +119,9 @@ export default async function AboutPage() {
           neutru, când originalul conține detalii de identificare sau formulări senzaționale).
         </p>
         <p>
-          Un incident relatat de mai multe publicații este înregistrat o singură dată, cu toate sursele atașate. Informațiile pe care sursele nu
-          le precizează rămân marcate ca necunoscute: nu sunt deduse și nu sunt completate prin presupuneri.
+          Un incident relatat de mai multe publicații este înregistrat o singură dată. Arhiva trimite către un singur articol pentru fiecare
+          caz, al publicației considerate cea mai de încredere dintre cele care au relatat incidentul. Informațiile pe care sursele nu le
+          precizează rămân marcate ca necunoscute: nu sunt deduse și nu sunt completate prin presupuneri.
         </p>
         <p>
           Platforma nu publică fotografii ale victimelor, adrese, nume ale suspecților sau detalii despre minori și nu creează profiluri ale
@@ -206,7 +207,8 @@ export default async function AboutPage() {
           că un articol relatează un femicid (o femeie sau o fată ucisă în România), cazul este publicat; când articolul privește un caz deja
           înregistrat, este adăugat la acel caz, astfel încât un incident relatat de mai multe publicații rămâne un singur caz. Articolele
           fără legătură cu un femicid, tentativele (victima a supraviețuit) și relatările despre cazuri anterioare perioadei acoperite sunt
-          respinse automat. Doar articolele pe care analiza cu inteligență artificială nu le poate evalua ajung la o persoană din echipa
+          respinse automat. La cererea echipei, analiza compară și cazurile deja publicate între ele și le unește pe cele care descriu
+          același incident. Doar articolele pe care analiza cu inteligență artificială nu le poate evalua ajung la o persoană din echipa
           editorială. Echipa verifică periodic cazurile publicate automat și le corectează sau le retrage pe cele greșite.
         </p>
       </ArticleSection>
@@ -276,7 +278,7 @@ export default async function AboutPage() {
             </a>
             . Aprobat de Comisia de Statistică a ONU în martie 2022.
           </li>
-          <li>Sursele fiecărui caz sunt indicate direct în arhivă, prin legături către articolele originale.</li>
+          <li>Sursa fiecărui caz este indicată direct în arhivă, printr-o legătură către articolul original.</li>
           <li>Limitele județelor de pe hartă: Natural Earth (domeniu public).</li>
         </ul>
       </ArticleSection>

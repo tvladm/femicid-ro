@@ -1,7 +1,7 @@
 import "server-only";
 import type pg from "pg";
 import { writeAudit, type AuditActor } from "@/lib/admin/audit";
-import { addArticleIn, createCaseIn, requireIndependentApproval, transitionCaseIn } from "@/lib/admin/cases";
+import { addArticleIn, createCaseIn, lockCaseIn, rankPrimaryArticleIn, requireIndependentApproval, transitionCaseIn } from "@/lib/admin/cases";
 import { AdminError } from "@/lib/admin/errors";
 import type { ArticleFields, CaseFields } from "@/lib/admin/validation";
 import { actorLabel, type Actor, type AdminUser } from "@/lib/auth/types";
@@ -236,6 +236,9 @@ export async function associateIncident(admin: Actor, candidateId: string, token
       `update femicid.candidate_articles set status = 'associated', case_id = $2, reviewed_by = $3, reviewed_at = now() where id = any($1::uuid[])`,
       [dated.map((m) => m.id), caseId, admin.userId],
     );
+    // One publication per case: a report from a more trusted publication becomes the case's source.
+    const row = await lockCaseIn(db, caseId);
+    if (row && row.workflow_status !== "merged" && (await rankPrimaryArticleIn(db, admin, row))) publicChanged ||= row.workflow_status === "published";
     await releaseUndated(
       db,
       members.filter((m) => !m.publishedOn).map((m) => m.id),

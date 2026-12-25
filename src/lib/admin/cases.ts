@@ -4,6 +4,7 @@ import { actorLabel, type Actor, type AdminUser } from "@/lib/auth/types";
 import { getPool, withTransaction, type Queryable } from "@/lib/db/pool";
 import type { DatePrecision } from "@/types/case";
 import { writeAudit, type AuditActor } from "./audit";
+import { compareSources, isMoreTrusted } from "@/lib/ingestion/source-ranking";
 import { AdminError } from "./errors";
 
 export { AdminError };
@@ -39,7 +40,7 @@ async function touchPublicData(db: Queryable) {
   await db.query("update femicid.dataset_settings set public_data_changed_at = now()");
 }
 
-interface CaseRow {
+export interface CaseRow {
   id: string;
   workflow_status: WorkflowStatus;
   classification_status: ClassificationStatus;
@@ -323,24 +324,87 @@ export async function removeArticle(admin: AdminUser, caseId: string, articleId:
 }
 
 export async function setPrimaryArticle(admin: AdminUser, caseId: string, articleId: string): Promise<MutationResult> {
-  return withTransaction(async (db) => {
-    const row = await lockCase(db, caseId);
-    if (row.workflow_status === "merged") throw new AdminError("Un caz unit cu alt caz nu mai poate fi modificat.");
-    await assertLinked(db, caseId, articleId);
-    if (row.primary_article_id === articleId) return { caseId, publicChanged: false };
-    await db.query("update femicid.cases set primary_article_id = $2 where id = $1", [caseId, articleId]);
-    await bumpVersion(db, caseId, admin);
-    const published = row.workflow_status === "published";
-    if (published) await touchPublicData(db);
-    await writeAudit(db, actorOf(admin), {
-      action: "case.primary_article_changed",
-      entityType: "case",
-      entityId: caseId,
-      caseId,
-      details: { changes: { primaryArticleId: { from: row.primary_article_id, to: articleId } } },
-    });
-    return { caseId, publicChanged: published };
+  return withTransaction(async (db) => setPrimaryArticleIn(db, admin, await lockCase(db, caseId), articleId));
+}
+
+/** Makes a linked article the case's primary one; the case row must already be locked. */
+export async function setPrimaryArticleIn(
+  db: pg.PoolClient,
+  admin: Actor,
+  row: { id: string; workflow_status: WorkflowStatus; primary_article_id: string | null },
+  articleId: string,
+  context: Record<string, unknown> = {},
+): Promise<MutationResult> {
+  const caseId = row.id;
+  if (row.workflow_status === "merged") throw new AdminError("Un caz unit cu alt caz nu mai poate fi modificat.");
+  await assertLinked(db, caseId, articleId);
+  if (row.primary_article_id === articleId) return { caseId, publicChanged: false };
+  await db.query("update femicid.cases set primary_article_id = $2 where id = $1", [caseId, articleId]);
+  await bumpVersion(db, caseId, admin);
+  const published = row.workflow_status === "published";
+  if (published) await touchPublicData(db);
+  await writeAudit(db, actorOf(admin), {
+    action: "case.primary_article_changed",
+    entityType: "case",
+    entityId: caseId,
+    caseId,
+    details: { changes: { primaryArticleId: { from: row.primary_article_id, to: articleId } }, ...context },
   });
+  return { caseId, publicChanged: published };
+}
+
+export interface RankedArticle {
+  id: string;
+  caseId: string;
+  url: string;
+  title: string;
+  publishedOn: string | null;
+  provisional: boolean;
+}
+
+/** The articles of the given cases, most trusted publication first (source-ranking.ts). */
+export async function rankedArticlesOf(db: Queryable, caseIds: string[]): Promise<RankedArticle[]> {
+  const { rows } = await db.query<{ id: string; case_id: string; url: string; title: string; published_on: string | null; provisional: boolean }>(
+    `select a.id, ca.case_id, a.url, a.title, a.published_on::text as published_on,
+            exists (select 1 from femicid.candidate_articles k where k.url = a.url and k.provisional_title) as provisional
+       from femicid.case_articles ca join femicid.articles a on a.id = ca.article_id
+      where ca.case_id = any($1::uuid[])`,
+    [caseIds],
+  );
+  return rows
+    .map((r) => ({ id: r.id, caseId: r.case_id, url: r.url, title: r.title, publishedOn: r.published_on, provisional: r.provisional }))
+    .sort(compareSources);
+}
+
+/** The article that should replace the case's primary one, given its articles in ranked order; null to keep it. */
+export function betterPrimary(ranked: RankedArticle[], currentId: string | null): RankedArticle | null {
+  const best = ranked[0];
+  if (!best || best.id === currentId) return null;
+  const current = ranked.find((a) => a.id === currentId);
+  return !current || isMoreTrusted(best, current) ? best : null;
+}
+
+/**
+ * A case shows one publication (owner's choice, 25 December 2026): makes the
+ * article of the most trusted publication (SOURCE_RANKING) its primary,
+ * public one, unless the current one is trusted as much. The case row must
+ * already be locked. True when it changed.
+ */
+export async function rankPrimaryArticleIn(
+  db: pg.PoolClient,
+  admin: Actor,
+  row: { id: string; workflow_status: WorkflowStatus; primary_article_id: string | null },
+  context: Record<string, unknown> = {},
+): Promise<boolean> {
+  const best = betterPrimary(await rankedArticlesOf(db, [row.id]), row.primary_article_id);
+  if (!best) return false;
+  await setPrimaryArticleIn(db, admin, row, best.id, { rule: "source_ranking", ...context });
+  return true;
+}
+
+/** Locks a case row for the rest of the caller's transaction (null when it does not exist). */
+export async function lockCaseIn(db: pg.PoolClient, id: string): Promise<CaseRow | null> {
+  return lockCase(db, id).catch(() => null);
 }
 
 const TRANSITION_AUDIT: Record<WorkflowAction, string> = {
@@ -433,48 +497,65 @@ export async function mergeCase(admin: AdminUser, sourceId: string, version: num
     if (!source) throw new AdminError("Cazul nu există sau a fost șters.");
     if (!target) throw new AdminError("Cazul țintă nu există. Verificați identificatorul.", "targetId");
     if (source.version !== version) throw new AdminError(STALE);
-    if (source.workflow_status === "merged") throw new AdminError("Cazul este deja unit cu alt caz.");
-    if (target.workflow_status === "merged") throw new AdminError("Cazul țintă este el însuși unit cu alt caz. Alegeți cazul final.", "targetId");
-
-    const { rows: moved } = await db.query<{ article_id: string }>(
-      "select article_id from femicid.case_articles where case_id = $1 order by added_at",
-      [sourceId],
-    );
-    await db.query(
-      "update femicid.cases set primary_article_id = null, workflow_status = 'merged', merged_into_id = $2, version = version + 1, updated_by = $3 where id = $1",
-      [sourceId, targetId, admin.userId],
-    );
-    for (const { article_id } of moved) {
-      await db.query("delete from femicid.case_articles where case_id = $1 and article_id = $2", [sourceId, article_id]);
-      await db.query(
-        "insert into femicid.case_articles (case_id, article_id, added_by) values ($1, $2, $3) on conflict do nothing",
-        [targetId, article_id, admin.userId],
-      );
-    }
-    if (!target.primary_article_id && moved[0]) {
-      await db.query("update femicid.cases set primary_article_id = $2 where id = $1", [targetId, moved[0].article_id]);
-    }
-    await bumpVersion(db, targetId, admin);
-
-    const publicChanged = source.workflow_status === "published" || target.workflow_status === "published";
-    if (publicChanged) await touchPublicData(db);
-    const articleIds = moved.map((m) => m.article_id);
-    await writeAudit(db, actorOf(admin), {
-      action: "case.merged",
-      entityType: "case",
-      entityId: sourceId,
-      caseId: sourceId,
-      details: { into: targetId, previousStatus: source.workflow_status, movedArticles: articleIds },
-    });
-    await writeAudit(db, actorOf(admin), {
-      action: "case.merge_received",
-      entityType: "case",
-      entityId: targetId,
-      caseId: targetId,
-      details: { from: sourceId, movedArticles: articleIds },
-    });
-    return { caseId: targetId, publicChanged };
+    return mergeLockedCases(db, admin, source, target);
   });
+}
+
+/**
+ * Merges one case into another inside the caller's transaction. Both rows
+ * must already be locked (`for update`). The source becomes "merged" and its
+ * articles move to the target.
+ */
+export async function mergeLockedCases(
+  db: pg.PoolClient,
+  admin: Actor,
+  source: { id: string; workflow_status: WorkflowStatus },
+  target: { id: string; workflow_status: WorkflowStatus; primary_article_id: string | null },
+  context: Record<string, unknown> = {},
+): Promise<MutationResult> {
+  const sourceId = source.id;
+  const targetId = target.id;
+  if (source.workflow_status === "merged") throw new AdminError("Cazul este deja unit cu alt caz.");
+  if (target.workflow_status === "merged") throw new AdminError("Cazul țintă este el însuși unit cu alt caz. Alegeți cazul final.", "targetId");
+
+  const { rows: moved } = await db.query<{ article_id: string }>(
+    "select article_id from femicid.case_articles where case_id = $1 order by added_at",
+    [sourceId],
+  );
+  await db.query(
+    "update femicid.cases set primary_article_id = null, workflow_status = 'merged', merged_into_id = $2, version = version + 1, updated_by = $3 where id = $1",
+    [sourceId, targetId, admin.userId],
+  );
+  for (const { article_id } of moved) {
+    await db.query("delete from femicid.case_articles where case_id = $1 and article_id = $2", [sourceId, article_id]);
+    await db.query(
+      "insert into femicid.case_articles (case_id, article_id, added_by) values ($1, $2, $3) on conflict do nothing",
+      [targetId, article_id, admin.userId],
+    );
+  }
+  if (!target.primary_article_id && moved[0]) {
+    await db.query("update femicid.cases set primary_article_id = $2 where id = $1", [targetId, moved[0].article_id]);
+  }
+  await bumpVersion(db, targetId, admin);
+
+  const publicChanged = source.workflow_status === "published" || target.workflow_status === "published";
+  if (publicChanged) await touchPublicData(db);
+  const articleIds = moved.map((m) => m.article_id);
+  await writeAudit(db, actorOf(admin), {
+    action: "case.merged",
+    entityType: "case",
+    entityId: sourceId,
+    caseId: sourceId,
+    details: { into: targetId, previousStatus: source.workflow_status, movedArticles: articleIds, ...context },
+  });
+  await writeAudit(db, actorOf(admin), {
+    action: "case.merge_received",
+    entityType: "case",
+    entityId: targetId,
+    caseId: targetId,
+    details: { from: sourceId, movedArticles: articleIds, ...context },
+  });
+  return { caseId: targetId, publicChanged };
 }
 
 /** Deletes a draft that was never published (a mistake); everything else is kept and unpublished instead. */

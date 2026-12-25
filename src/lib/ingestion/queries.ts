@@ -419,3 +419,9 @@ export async function nextOpenCandidate(): Promise<string | null> {
   );
   return rows[0]?.id ?? null;
 }
+
+/** Articles waiting in the queue (for the duplicate check's reminder). */
+export async function queuedCount(): Promise<number> {
+  const { rows } = await getPool().query<{ n: string }>("select count(*) as n from femicid.candidate_articles where status = 'queued'");
+  return Number(rows[0].n);
+}

@@ -1,3 +1,4 @@
+import { sourceRank } from "./source-ranking";
 import type { CaseFields } from "@/lib/admin/validation";
 import { stripDiacritics } from "@/lib/geography/counties";
 import type { Extraction } from "./extraction";
@@ -126,10 +127,12 @@ export function mergeIncident(members: IncidentMember[]): MergedIncident {
   if (!countyCode && !conflicts.some((c) => c.field === "county")) warnings.add("outside_romania_or_unknown_county");
 
   const dated = members.filter((m) => m.publishedOn);
+  // The case shows one publication: an article that was read, from the most trusted site (source-ranking.ts).
   const primary =
     [...dated].sort((a, b) => {
+      const rank = sourceRank(a.url) - sourceRank(b.url);
       const read = Number(b.fetchStatus === "fetched") - Number(a.fetchStatus === "fetched");
-      return read || a.publishedOn!.localeCompare(b.publishedOn!) || a.id.localeCompare(b.id);
+      return read || rank || a.publishedOn!.localeCompare(b.publishedOn!) || a.id.localeCompare(b.id);
     })[0] ?? null;
 
   return {

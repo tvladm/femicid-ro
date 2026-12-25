@@ -168,16 +168,15 @@ export function normalizeSearchText(value: string): string {
 }
 
 /**
- * Searchable text of a case: headlines of every source, publication names,
- * county and locality. Victim details (ages, etc.) are deliberately not
+ * Searchable text of a case: its title and source headline, the publication
+ * name, county and locality. Victim details (ages, etc.) are deliberately not
  * searchable.
  */
 export function searchIndexOf(c: PublicCase): string {
-  const sources = [c.primarySource, ...c.otherSources];
   const parts = [
     c.title,
-    ...sources.map((s) => s.title),
-    ...sources.map((s) => s.publicationName),
+    c.primarySource.title,
+    c.primarySource.publicationName,
     c.countyCode ? getCounty(c.countyCode).name : "",
     c.locality ?? "",
   ];

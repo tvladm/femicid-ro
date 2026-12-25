@@ -10,6 +10,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { isDemoMode } from "@/lib/config/site";
 import { PUBLIC_DATA_TAG } from "@/lib/data/published";
 import { todayInBucharest } from "@/lib/formatting/dates";
+import { checkPublishedDuplicates } from "@/lib/ingestion/case-duplicates";
 import { runSync } from "@/lib/ingestion/pipeline";
 import {
   approveCandidate,
@@ -259,6 +260,18 @@ export async function requeueAllForAiAction(): Promise<ActionState> {
         ? `Au fost trimise la analiza AI ${formatQuantity(count, ARTICLE_NOUN)}. Vor fi analizate în următoarele rulări, după articolele noi.`
         : "Nu există articole de trimis la analiza AI.",
     };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+export async function checkDuplicatesAction(): Promise<ActionState> {
+  const admin = await requireAdmin("admin");
+  try {
+    const result = await checkPublishedDuplicates(admin);
+    if (result.publicChanged) updateTag(PUBLIC_DATA_TAG);
+    refresh();
+    return result.status === "skipped" ? { error: result.message } : { message: result.message };
   } catch (error) {
     return fail(error);
   }

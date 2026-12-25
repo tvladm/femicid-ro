@@ -43,8 +43,12 @@ export interface PublicCase {
   previousViolenceReported: boolean | null;
   protectionOrderIssued: boolean | null;
   previousThreatsDocumented: boolean | null;
+  /**
+   * The case's one public source (owner's choice, 25 December 2026): the
+   * article of the most trusted publication. Other articles about the same
+   * incident stay in the database for the editors and are not shown.
+   */
   primarySource: PublicSource;
-  otherSources: PublicSource[];
 }
 
 function toPublicSource(a: SourceArticle): PublicSource {
@@ -56,16 +60,6 @@ export function toPublicCase(c: Case): PublicCase {
   if (!primary) {
     throw new Error(`Case ${c.id} has no primary article ${c.primaryArticleId}`);
   }
-  // Deduplicate secondary sources by URL so syndicated copies are not repeated.
-  const seen = new Set<string>([primary.url]);
-  const others: PublicSource[] = [];
-  for (const a of c.articles) {
-    if (a.id === primary.id || seen.has(a.url)) continue;
-    seen.add(a.url);
-    others.push(toPublicSource(a));
-  }
-  others.sort((a, b) => a.publishedOn.localeCompare(b.publishedOn));
-
   const referenceIsIncidentDate = c.incidentDate !== null;
   const referenceDate = c.incidentDate?.value ?? primary.publishedOn;
 
@@ -86,6 +80,5 @@ export function toPublicCase(c: Case): PublicCase {
     protectionOrderIssued: c.protectionOrderIssued,
     previousThreatsDocumented: c.previousThreatsDocumented,
     primarySource: toPublicSource(primary),
-    otherSources: others,
   };
 }

@@ -900,7 +900,8 @@ When a user clicks an article headline:
 - Do not redirect the user through an unnecessary internal page.
 - Do not replace the original article with an AI-generated summary.
 
-If multiple articles document the same incident:
+If multiple articles document the same incident (superseded on 25 December 2026 by the
+owner's decision to show one publication per case; see `docs/AI_METHODOLOGY.md`):
 
 - Display one primary article.
 - Provide an expandable option such as "Alte 3 surse".

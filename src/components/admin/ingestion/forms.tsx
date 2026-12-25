@@ -7,6 +7,7 @@ import {
   associateCandidateAction,
   cancelBackfillAction,
   candidateDecisionAction,
+  checkDuplicatesAction,
   createBackfillAction,
   deleteSourceAction,
   detectSourceAction,
@@ -650,6 +651,20 @@ export function RequeueForAiButton({ count }: { count: number }) {
       <div>
         <Button type="submit" variant="secondary" disabled={pending || count === 0}>
           {pending ? "Se trimit…" : `Trimite la analiza AI (${count.toLocaleString("ro-RO")})`}
+        </Button>
+      </div>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+export function CheckDuplicatesButton() {
+  const [state, action, pending] = useActionState<ActionState, FormData>(checkDuplicatesAction, {});
+  return (
+    <form action={action} className="grid gap-3">
+      <div>
+        <Button type="submit" variant="secondary" disabled={pending}>
+          {pending ? "Se caută duplicate… (până la 4 minute)" : "Caută duplicate cu AI"}
         </Button>
       </div>
       <Feedback state={state} />

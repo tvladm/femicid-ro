@@ -103,7 +103,7 @@ describe("search", () => {
     const hits = run("q=foaia locala de proba");
     expect(hits.length).toBeGreaterThan(0);
     expect(
-      hits.every((c) => [c.primarySource, ...c.otherSources].some((s) => s.publicationName === "Foaia Locală de Probă")),
+      hits.every((c) => c.primarySource.publicationName === "Foaia Locală de Probă"),
     ).toBe(true);
   });
 

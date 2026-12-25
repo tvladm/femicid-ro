@@ -373,6 +373,11 @@ encrypted backups, private stage first).
 - [x] Owner deleted the Agerpres source with the off-site feed; re-detection found no own feed
 - [x] Archive search does not repeat archives searched to the end, and continues searches that
       stopped at their step limit or after repeated errors (integration test)
+- [x] One publication per case, the most trusted one (owner's decision, 25 December 2026)
+- [x] AI duplicate check among published cases, started from Sincronizare (integration tests)
+- [ ] Owner: confirm the order of publications after ProTV and Antena 3 (`source-ranking.ts`)
+- [ ] Owner: press "Caută duplicate cu AI" once the queue is empty, then read the run log
+- [ ] Undo for a merged case (today a wrong merge can only be repaired by hand)
 - [ ] Owner: rotate `FEMICID_SYNC_SECRET` (it was pasted in a chat): Vercel + redeploy, GitHub
       secret, Supabase Vault (`vault.update_secret`)
 - [ ] Owner: stop the Adevărul archive search and disable "Adevărul (arhivă)" (owner's decision:

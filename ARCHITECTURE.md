@@ -190,6 +190,8 @@ touch the network, the database or secrets (a unit test checks this).
 | `discovery.ts` | Sitemap, listing-page and GDELT parsing, URL-slug titles, sitemap date hints (pure) |
 | `detect.ts`, `source-setup.ts`, `catalogue.ts` | Feed/sitemap detection from a site address, catalogue of starting sites, creation of disabled sources |
 | `backfill.ts` | Historical backfill jobs (creation, cancellation, listing); steps run in `pipeline.ts` |
+| `source-ranking.ts` | Order of trust between publications: picks the one public source of a case (pure) |
+| `duplicate-plan.ts`, `case-duplicates.ts` | The administrator's AI duplicate check among published cases: which cases to compare, valid answers, facts to fill in (pure); requests, merges, run log |
 | `incident.ts`, `incident-review.ts` | Merging an incident group's facts (pure); one-click decisions on a whole group (approve and publish, add to case, reject, detach) |
 | `anthropic.ts`, `costs.ts` | Optional language-model analyser, price table, worst-case budget check |
 | `analyze.ts` | Chooses the analyser: cache → budget → model, falling back to the heuristic |

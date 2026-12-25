@@ -133,7 +133,10 @@ in English.
 ## Data & privacy rules
 
 - Unknown information is `null`; never infer or invent it.
-- One incident = one case, regardless of the number of articles.
+- One incident = one case, regardless of the number of articles. A case shows one
+  publication (owner's choice, 25 December 2026): the most trusted one
+  (`src/lib/ingestion/source-ranking.ts`); its other articles stay linked for editors
+  only and never reach the public projection.
 - Never substitute publication date for incident date silently.
 - Public case title = original headline (or editorial `displayTitle` override);
   never "Cazul #12".

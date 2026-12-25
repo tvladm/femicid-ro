@@ -108,15 +108,14 @@ test.describe("homepage", () => {
     await expect(page.getByRole("dialog")).toContainText("Nu există cazuri documentate pentru perioada selectată.");
   });
 
-  test("multiple sources expand under a single case", async ({ page }) => {
+  test("a case links to one publication only", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("radio", { name: "Toate perioadele" }).click();
     await page.getByRole("button", { name: /^București/ }).focus();
     await page.keyboard.press("Enter");
-    const toggle = page.getByRole("dialog").getByRole("button", { name: /Alte \d surse|Încă o sursă/ }).first();
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.locator("ul.overflow-y-auto > li").first()).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /Alte \d+ surse|Încă o sursă/ })).toHaveCount(0);
   });
 
   test("recent cases are sorted newest first and open sources in a new tab", async ({ page }) => {

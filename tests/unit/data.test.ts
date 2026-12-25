@@ -12,7 +12,7 @@ import {
   yearsWithData,
 } from "@/lib/statistics/aggregate";
 import { buildPeriodOptions, parsePeriodKey, type Period } from "@/lib/statistics/periods";
-import type { Case, Dataset } from "@/types/case";
+import type { Dataset } from "@/types/case";
 
 const data = dataset as Dataset;
 const cases = data.cases.map(toPublicCase);
@@ -38,13 +38,14 @@ describe("aggregation", () => {
     expect(multi).toBeDefined();
     const counts = countByCounty([toPublicCase(multi)]);
     expect(counts[multi.countyCode!]).toBe(1);
-    expect(toPublicCase(multi).otherSources).toHaveLength(multi.articles.length - 1);
   });
 
-  it("deduplicates syndicated copies sharing a URL", () => {
-    const base = data.cases.find((c) => c.articles.length === 1)!;
-    const copy: Case = { ...base, articles: [...base.articles, { ...base.articles[0], id: "dup" }] };
-    expect(toPublicCase(copy).otherSources).toHaveLength(0);
+  it("shows one publication per case: the primary article only", () => {
+    const multi = data.cases.find((c) => c.articles.length >= 3)!;
+    const pub = toPublicCase(multi);
+    const primary = multi.articles.find((a) => a.id === multi.primaryArticleId)!;
+    expect(pub.primarySource.url).toBe(primary.url);
+    expect(JSON.stringify(pub)).not.toContain(multi.articles.find((a) => a.id !== primary.id)!.url);
   });
 
   it("sorts newest first by incident date, falling back to publication date", () => {

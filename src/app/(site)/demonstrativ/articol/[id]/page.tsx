@@ -22,7 +22,7 @@ const PATH_PREFIX = "/demonstrativ/articol/";
 async function demoArticles() {
   if (!isDemoMode()) return [];
   const { cases } = await getPublishedData();
-  return cases.flatMap((c) => [c.primarySource, ...c.otherSources]).filter((a) => a.url.startsWith(PATH_PREFIX));
+  return cases.map((c) => c.primarySource).filter((a) => a.url.startsWith(PATH_PREFIX));
 }
 
 export async function generateStaticParams() {

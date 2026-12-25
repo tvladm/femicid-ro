@@ -48,6 +48,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "incident.rejected": "a respins un grup de articole",
   "candidate.detached": "a scos un articol dintr-un grup",
   "ingestion.settings_updated": "a modificat limitele de procesare",
+  "duplicates.checked": "a cerut verificarea duplicatelor cu AI",
 };
 
 export function auditActionLabel(action: string): string {
