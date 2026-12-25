@@ -15,12 +15,12 @@ import { foldRomanian, sentences } from "./text";
 type Relationship = (typeof RELATIONSHIPS)[number];
 
 // Bare "fata" is left out on purpose: folded, it is also "față" ("în fața blocului").
-const FEMALE = String.raw`(?:femeie|femeia|femei|tanara|tinara|batrana|o batrana|mama|mamei|sotia|sotiei|fosta sotie|concubina|partenera|iubita|fosta iubita|fiica|bunica|sora|soacra|eleva|studenta|pensionara|o fata|fetita|fetitei|minora|adolescenta|nepoata|nora|vecina|matusa|cumnata|profesoara|doctorita|politista)`;
+const FEMALE = String.raw`(?:femeie|femeia|femei|femeii|tanara|tinara|tinere|tinerei|batrana|o batrana|batrane|batranei|mama|mamei|sotia|sotiei|fosta sotie|nevasta|nevestei|concubina|concubinei|partenera|partenerei|iubita|iubitei|fosta iubita|prietena|logodnica|vaduva|fiica|fiicei|bunica|bunicii|sora|surorii|soacra|eleva|elevei|studenta|studentei|pensionara|pensionarei|o fata|fetita|fetitei|minora|minorei|adolescenta|adolescentei|nepoata|nepoatei|nora|vecina|vecinei|matusa|cumnata|profesoara|doctorita|politista)`;
 const KILLED_F = String.raw`(?:ucisa|omorata|injunghiata|strangulata|sugrumata|impuscata|asasinata|incendiata|batuta (?:pana )?la moarte)`;
 // A woman found dead: suspicious, but not yet a killing (accident, suicide and illness are possible).
 const FOUND_DEAD_F = String.raw`(?:gasita (?:fara viata|moarta|decedata|in balta de sange))`;
 const KILLED_VERB = String.raw`(?:ucis|omorat|injunghiat|strangulat|sugrumat|impuscat|asasinat|batut (?:pana )?la moarte|lovit mortal|ars de viu)`;
-const VICTIM_ROLE = String.raw`(?:sotia|fosta sotie|partenera|fosta partenera|iubita|fosta iubita|concubina|fosta concubina|mama|fiica|sora|bunica|soacra|vecina|fosta prietena|prietena)`;
+const VICTIM_ROLE = String.raw`(?:sotia|fosta sotie|nevasta|partenera|fosta partenera|iubita|fosta iubita|concubina|fosta concubina|logodnica|mama|fiica|sora|bunica|soacra|nora|nepoata|matusa|cumnata|vecina|fosta prietena|prietena|fosta)`;
 const PERP_ROLE = String.raw`(?:sot|sotul|fostul sot|partener|partenerul|fostul partener|iubit|iubitul|fostul iubit|concubin|concubinul|fostul concubin|fiul|fiu|nepotul|fratele|tatal|ginerele|vecinul|un barbat|un necunoscut)`;
 
 const STRONG: RegExp[] = [
@@ -53,7 +53,26 @@ const MALE_VICTIM = /\b(?:barbat|barbatul|tanar|un tanar|tanarul|batran|un batra
 // A killing whose grammar points to a female victim: feminine participles
 // ("ucisă"), a feminine object pronoun ("a ucis-o") or nouns ("crimă", "femicid").
 // Masculine forms ("fiul nostru a fost ucis") do not count, even next to "mama".
-const KILLING_FEM = /\b(?:ucisa|omorata|injunghiata|strangulata|sugrumata|impuscata|asasinata|incendiata|batuta (?:pana )?la moarte|(?:ucis|omorat|injunghiat|strangulat|sugrumat|impuscat|asasinat|batut)-o|crima|crimei|femicid\w*)\b/;
+const KILLING_FEM = /\b(?:ucisa|omorata|injunghiata|strangulata|sugrumata|impuscata|asasinata|incendiata|batuta (?:pana )?la moarte|(?:ucis|omorat|injunghiat|strangulat|sugrumat|impuscat|asasinat|batut)-o|crima|crimei|uciderea|omorarea|asasinarea|femicid\w*)\b/;
+
+/**
+ * Strict discovery only (24 December 2026, owner's choice: strict, but missing
+ * fewer cases): titles whose grammar alone points to a woman or girl killed,
+ * even without a noun for her. Feminine participles ("ucisă", "mamă și fiică
+ * ucise"; not "incendiată", said of cars), a feminine object pronoun ("a
+ * ucis-o"), a body "al unei" (feminine), a feminine "găsită moartă", and a
+ * double or triple killing. The AI then reads the article and decides.
+ */
+const STRICT_GRAMMAR: RegExp[] = [
+  /\b(?:ucisa|ucise|omorata|omorate|injunghiata|injunghiate|strangulata|strangulate|sugrumata|sugrumate|impuscata|impuscate|asasinata|asasinate|(?:batuta|batute) (?:pana )?la moarte|arsa de vie)\b/,
+  /\b(?:ucis|omorat|injunghiat|strangulat|sugrumat|impuscat|asasinat|ars)[-\u2010\u2011]o\b/,
+  /\b(?:lovit[-\u2010\u2011]o mortal|batut[-\u2010\u2011]o (?:pana )?la moarte)\b/,
+  /\b(?:trupul|cadavrul|corpul)\b[^.!?]{0,40}?\bunei\b/,
+  /\b(?:gasita|gasite) (?:fara viata|moarta|moarte|decedata|decedate|in balta de sange)\b/,
+  /\b(?:dubla|tripla) crima\b|\bcrima (?:dubla|tripla)\b/,
+];
+// "Victima" and "persoana" are feminine nouns for any person: their participle says nothing about her.
+const GENERIC_PERSON_KILLED = /\b(?:victima|victimei|persoana|persoanei)\b[^.!?]{0,30}?\b(?:ucisa|omorata|injunghiata|strangulata|sugrumata|impuscata|asasinata|batuta)\b/g;
 
 const INTIMATE_MALE = /\b(?:concubinul|sotul|fostul sot|iubitul|fostul iubit|partenerul|fostul partener|fostul concubin)\b/;
 
@@ -76,13 +95,16 @@ export type TopicFilter = "strict" | "broad";
 
 /**
  * Fast topical filter for discovered links (title + summary, or a title
- * derived from the URL). "strict" needs a killing and a woman or girl;
+ * derived from the URL). "strict" needs a killing of a woman or girl (named,
+ * or pointed to by feminine grammar);
  * "broad" accepts any killing, except one whose only named victim is a man.
  */
 export function matchesTopic(text: string, mode: TopicFilter = "strict"): boolean {
   const folded = foldRomanian(text);
   if (mode === "broad" && KILLING.test(folded) && !(MALE_VICTIM.test(folded) && !FEMALE_RE.test(folded))) return true;
   if (STRONG.some((r) => r.test(folded)) || FOUND_DEAD_RE.test(folded)) return true;
+  const grammar = folded.replace(GENERIC_PERSON_KILLED, " ");
+  if (STRICT_GRAMMAR.some((r) => r.test(grammar))) return true;
   if (splitSentences(folded).some(womanKilledInSentence)) return true;
   // "Crima din satul X: concubinul, arestat" names the partner, not the woman.
   if (INTIMATE_MALE.test(folded) && KILLING_FEM.test(folded)) return true;

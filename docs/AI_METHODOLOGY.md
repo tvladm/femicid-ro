@@ -1,6 +1,6 @@
 # Article analysis methodology
 
-Current version: **`2026-12-v7`** (`METHODOLOGY_VERSION` in
+Current version: **`2026-12-v8`** (`METHODOLOGY_VERSION` in
 `src/lib/ingestion/extraction.ts`). Every stored extraction records the version
 and the analyser (`heuristic` or `anthropic`) that produced it.
 
@@ -313,6 +313,18 @@ deleted after 12 months, failed ones after 90 days.
   separate items (flagged as possible duplicates).
 
 ## Changelog
+
+- **2026-12-v8** (24 December 2026, owner's choice: back to the `strict`
+  discovery filter to keep AI costs down, but missing fewer cases): `strict`
+  also accepts titles whose grammar alone points to a woman or girl killed
+  (feminine participles such as "ucisă", "mamă și fiică ucise", but not
+  "incendiată", said of cars; "a ucis-o", "a lovit-o mortal"; "trupul … unei";
+  "găsită moartă"; "dublă/triplă crimă"), more nouns and genitives for her
+  ("nevasta", "logodnica", "văduva", "prietena", "femeii", "tinerei", …),
+  "și-a ucis fosta/nora/nepoata/…" and "uciderea/omorârea/asasinarea" with a
+  woman. Switching to `strict` now removes from the queue every unfetched,
+  unanalysed discovered article it would not queue (before, only those with a
+  title derived from the URL). Prompt and schema unchanged.
 
 - **2026-12-v7** (24 December 2026, owner's choice: the AI's decision is final
   and nobody sorts articles by hand): the model's classification has two values

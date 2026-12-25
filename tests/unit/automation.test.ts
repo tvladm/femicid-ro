@@ -159,6 +159,35 @@ describe("topic filter", () => {
     expect(matchesTopic("Crimă într-un sat fictiv")).toBe(false);
     expect(matchesTopic("Prețul energiei crește", "broad")).toBe(false);
   });
+
+  it("strict mode also follows feminine grammar when the title names no woman", () => {
+    for (const title of [
+      "Mamă și fiică ucise într-un sat fictiv",
+      "A ucis-o și a fugit",
+      "A lovit-o mortal cu toporul",
+      "Ucisă la 19 ani de fostul iubit",
+      "Găsită moartă în casă, la 30 de ani",
+      "Trupul neînsuflețit al unei femei, găsit pe câmp",
+      "Dublă crimă într-un oraș fictiv",
+      "Și-a ucis nevasta",
+      "Și-a ucis fosta în plină stradă",
+      "Uciderea tinerei din satul fictiv",
+      "Crima femeii din Orașul Fictiv: suspectul, arestat",
+    ]) {
+      expect(matchesTopic(title), title).toBe(true);
+    }
+    for (const title of [
+      "Crimă într-un sat fictiv",
+      "Omor la Orașul Fictiv: suspectul a fost prins",
+      "Tânăr înjunghiat mortal",
+      "Tânărul care și-a ucis tatăl, arestat",
+      "Mașină incendiată în Orașul Fictiv",
+      "Polițist împușcat",
+      "O persoană a fost ucisă",
+    ]) {
+      expect(matchesTopic(title), title).toBe(false);
+    }
+  });
 });
 
 describe("automatic grouping", () => {

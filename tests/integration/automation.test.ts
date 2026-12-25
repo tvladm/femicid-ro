@@ -378,7 +378,7 @@ describe("coverage start", () => {
 });
 
 describe("queue pruning", () => {
-  it("drops unfetched URL-only articles the strict filter would not queue, keeps the rest", async () => {
+  it("drops unfetched discovered articles the strict filter would not queue (for example from broad mode), keeps the rest", async () => {
     const { rows: src } = await db.admin.query("select id from femicid.news_sources order by created_at limit 1");
     const insert = (url: string, title: string, provisional: boolean, attempts = 0) =>
       db.admin.query(
@@ -395,7 +395,7 @@ describe("queue pruning", () => {
     const urls = rows.map((r) => r.url as string);
     expect(urls.some((u) => u.includes("barbat-ucis-in-bataie"))).toBe(false);
     expect(urls.some((u) => u.includes("femeie-ucisa-de-concubin"))).toBe(true);
-    expect(urls.some((u) => u.includes("titlu-real"))).toBe(true);
+    expect(urls.some((u) => u.includes("titlu-real"))).toBe(false); // a real title, queued while the filter was broad
     expect(urls.some((u) => u.includes("incercat-deja"))).toBe(true);
   });
 });

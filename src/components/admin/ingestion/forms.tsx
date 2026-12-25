@@ -740,7 +740,7 @@ export function IngestionSettingsForm({ initial, aiConfigured }: { initial: Sett
           id="discoveryFilter"
           name="discoveryFilter"
           label="Filtrul articolelor descoperite"
-          hint="Strict: titlul menționează uciderea unei femei. Larg: orice omor, în afară de cele în care titlul numește doar o victimă bărbat (mai multe articole ajung la analiză, care decide; se ratează mai puține cazuri)."
+          hint="Strict: titlul arată că a fost ucisă o femeie sau o fată (o numește sau o spune gramatical: „ucisă”, „a ucis-o”, „mamă și fiică ucise”); articolele din coadă care nu trec filtrul sunt scoase. Larg: orice omor, în afară de cele în care titlul numește doar o victimă bărbat (mult mai multe articole ajung la analiza AI, deci costă mai mult)."
           defaultValue={str(state, "discoveryFilter", initial.discoveryFilter)}
         >
           <option value="strict">Strict</option>

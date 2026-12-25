@@ -374,9 +374,9 @@ async function ingestEntries(
 }
 
 /**
- * Removes from the queue the not-yet-fetched articles, found by URL alone
- * (sitemaps, archives), that the strict filter would not have queued: an
- * earlier rule queued every URL with any killing term. Nothing was fetched
+ * With the strict filter, removes from the queue the not-yet-fetched articles
+ * found by discovery (feeds, sitemaps, archives) that it would not queue,
+ * for example those queued while the filter was "broad". Nothing was fetched
  * or analysed for them, and nothing an editor saw is removed. Their URLs stay
  * in feed_items_seen, so sitemaps do not queue them again.
  */
@@ -384,7 +384,7 @@ const PRUNE_LIMIT = 30_000;
 async function pruneQueue(ctx: RunContext): Promise<void> {
   const { rows } = await ctx.db.query<{ id: string; title: string; summary: string | null }>(
     `select id, title, summary from femicid.candidate_articles
-      where status = 'queued' and provisional_title and origin in ('feed', 'backfill') and attempts = 0 and analyzed_at is null
+      where status = 'queued' and origin in ('feed', 'backfill') and attempts = 0 and analyzed_at is null
       order by discovered_at limit ${PRUNE_LIMIT}`,
   );
   const drop = rows.filter((r) => !matchesTopic(`${r.title}\n${r.summary ?? ""}`, "strict")).map((r) => r.id);
