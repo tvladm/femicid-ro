@@ -44,3 +44,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# working copies of background agents (their commits are reviewed and merged, never added as files)
+/.claude/worktrees/
