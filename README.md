@@ -55,7 +55,7 @@ configures a key and sets a monthly budget above zero.
 
 Requirements: Node.js 20.9+ (developed on Node 22) and npm.
 
-```bash
+```bsh
 npm install
 npm run dev
 ```
