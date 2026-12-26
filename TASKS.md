@@ -376,7 +376,11 @@ encrypted backups, private stage first).
 - [x] One publication per case, the most trusted one (owner's decision, 25 December 2026)
 - [x] AI duplicate check among published cases, started from Sincronizare (integration tests)
 - [x] Owner set the order of publications: ProTV, Digi24, Antena 3, then as listed in `source-ranking.ts`
-- [ ] Owner: press "Caută duplicate cu AI" once the queue is empty, then read the run log
+- [x] Owner emptied the queue (26 December 2026) and found duplicates the check had missed in Iași
+- [x] Duplicate check in two steps that reads the articles again; new reports are compared with the
+      county's cases before a case is published (methodology `2026-12-v10`; tests use a fake model,
+      so its quality with the real one still has to be confirmed on the published cases)
+- [ ] Owner: press "Caută duplicate cu AI" again under `2026-12-v10`, then check Iași
 - [ ] Undo for a merged case (today a wrong merge can only be repaired by hand)
 - [ ] Owner: rotate `FEMICID_SYNC_SECRET` (it was pasted in a chat): Vercel + redeploy, GitHub
       secret, Supabase Vault (`vault.update_secret`)

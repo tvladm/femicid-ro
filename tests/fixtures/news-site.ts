@@ -113,6 +113,14 @@ export const ARTICLES: Record<string, Record<string, { status?: number; html?: s
         body: ["Un alt text fictiv, folosit pentru a testa întrebarea adresată AI-ului: este același incident?"],
       }),
     },
+    "/stiri/alta-versiune": {
+      html: PAGE({
+        title: "Știre fictivă: Tragedie inventată, relatată cu alte detalii",
+        site: "Gazeta Fictivă",
+        published: "2026-12-08T18:00:00+02:00",
+        body: ["Text fictiv cu alte detalii despre același incident inventat, pentru testarea comparării cu cazurile din județ."],
+      }),
+    },
     "/stiri/paralel-satul-nou": {
       html: PAGE({
         title: "Știre fictivă: Femeie ucisă în Satul Fictiv Nou",

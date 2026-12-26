@@ -10,11 +10,13 @@ import { getPool, type Queryable } from "@/lib/db/pool";
 import { todayInBucharest } from "@/lib/formatting/dates";
 import { CASE_NOUN, formatQuantity } from "@/lib/formatting/plural";
 import { normalizeArticleUrl } from "@/lib/admin/urls";
+import { fetchArticlePage, TransientError } from "./article-page";
 import { AI_REANALYSIS_WHERE, AI_RUN_LIMIT_REASON, aiConfigured, analyzeMaterial, compareIncident, type AnalysisContext } from "./analyze";
 import type { IncidentSummary } from "./anthropic";
 import { autoDecision, noCaseDecision, type AutoDecision } from "./auto-publish";
 import { approveIncident, associateIncident, getIncident } from "./incident-review";
-import { findDuplicates, type DuplicateTarget } from "./dedup";
+import { caseContexts, tellingQuotes } from "./case-context";
+import { casesToCompare, findDuplicates, type DuplicateTarget } from "./dedup";
 import {
   DiscoveryParseError,
   extractListingLinks,
@@ -34,12 +36,13 @@ import { decodeText, FetchError, safeFetch, userAgent } from "./fetcher";
 import { REVIEWABLE_STATUSES } from "./statuses";
 import { matchesTopic } from "./heuristic";
 import { HostPolicy } from "./host-policy";
-import { extractArticlePage, type ArticlePage } from "./html";
 import { isAllowedByRobots } from "./robots";
 import { aiSpendThisMonth, readIngestionSettings, type IngestionSettings } from "./settings";
 import { truncate } from "./text";
 
 const NEW_ARTICLE_NOUN = { one: "articol nou", many: "articole noi" };
+/** How many recorded cases a new femicide report is compared with, at most. */
+const COMPARED_CASES = 8;
 const QUEUED_ARTICLE_NOUN = { one: "articol", many: "articole" };
 
 function isOnSiteUrl(url: string, homepage: string): boolean {
@@ -123,8 +126,6 @@ function analysisLanes(): number {
   const n = Number(process.env.FEMICID_SYNC_CONCURRENCY ?? 3);
   return Number.isInteger(n) && n >= 1 ? Math.min(n, 8) : 3;
 }
-
-class TransientError extends Error {}
 
 function maxRunMs(): number {
   const seconds = Number(process.env.FEMICID_SYNC_MAX_SECONDS ?? 240);
@@ -766,38 +767,6 @@ async function joinGroup(db: Queryable, id: string, targetId: string): Promise<v
   );
 }
 
-async function fetchPage(ctx: RunContext, row: CandidateRow): Promise<{ status: "deferred"; seconds: number } | { status: string; page: ArticlePage | null }> {
-  const url = new URL(row.url);
-  const rules = await ctx.policy.robotsFor(url);
-  if (!isAllowedByRobots(rules, url.pathname + url.search)) return { status: "robots_disallowed", page: null };
-  const defer = await ctx.policy.waitTurn(url, rules);
-  if (defer) return { status: "deferred", seconds: defer };
-  ctx.fetches++;
-  let result;
-  try {
-    result = await safeFetch(row.url, {
-      accept: "text/html, application/xhtml+xml;q=0.9",
-      maxBytes: 3_000_000,
-      timeoutMs: 20_000,
-      headers: { "user-agent": userAgent(), "accept-language": "ro, en;q=0.5" },
-    });
-  } catch (error) {
-    if (error instanceof FetchError && error.code === "too_large") return { status: "unavailable", page: null };
-    throw error;
-  }
-  if (result.status === 429 || result.status >= 500) throw new TransientError(`Site-ul a răspuns cu codul HTTP ${result.status}.`);
-  // 401/403/404/410…: unavailable or restricted. Access restrictions are never bypassed.
-  if (result.status >= 300) return { status: "unavailable", page: null };
-  if (!/html/i.test(result.headers["content-type"] ?? "")) return { status: "not_html", page: null };
-  // A redirect to another site must be allowed by that site's robots.txt too.
-  const finalUrl = new URL(result.url);
-  if (finalUrl.host !== url.host && !(await ctx.policy.isAllowed(finalUrl))) return { status: "robots_disallowed", page: null };
-  const page = extractArticlePage(decodeText(result), result.url);
-  // Paywalled content: only the publicly declared metadata is used.
-  if (page.accessibleForFree === false) return { status: "metadata_only", page: { ...page, text: "" } };
-  return { status: "fetched", page };
-}
-
 /**
  * Publishes the AI's clear "femicide" verdicts, or adds the article to the
  * case it clearly belongs to (owner's choice; see auto-publish.ts). Whatever
@@ -858,7 +827,7 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
     return;
   }
   try {
-    const fetched = await fetchPage(ctx, row);
+    const fetched = await fetchArticlePage(row.url, ctx.policy, () => ctx.fetches++);
     if (fetched.status === "deferred" && "seconds" in fetched) {
       await db.query(
         "update femicid.candidate_articles set locked_until = null, next_attempt_at = now() + make_interval(secs => $2) where id = $1",
@@ -896,13 +865,36 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
       };
       const duplicates = findDuplicates(facts, ctx.targets.filter((t) => !(t.kind === "candidate" && t.id === row.id)));
       let auto = autoDecision(analysis.extraction, analysis.method, duplicates, ctx.coverageStart);
-      if (auto.kind === "compare") {
-        // The AI decides whether the report is about a recorded case it resembles.
-        const ids = new Set(auto.caseIds);
-        const records = ctx.targets.filter((t) => t.kind === "case" && ids.has(t.id)).slice(0, 5).map(incidentSummary);
-        const answer = await compareIncident(ctx, row.id, incidentSummary({ ...facts, kind: "candidate", id: row.id }), records);
-        // Without an answer nothing is merged: the report is treated as a new incident.
-        auto = typeof answer === "string" && answer !== "failed" ? { kind: "associate", caseId: answer } : noCaseDecision(analysis.extraction, ctx.coverageStart);
+      if (auto.kind === "compare" || auto.kind === "publish") {
+        // Before a new case is published, the AI compares the report with the
+        // recorded cases it could be about: the ones it resembles, then others
+        // of the same county (newspapers differ on many details of one killing).
+        const similar = [...(auto.kind === "compare" ? auto.caseIds : []), ...casesToCompare(facts, ctx.targets)];
+        const ids = [...new Set(similar)].slice(0, COMPARED_CASES);
+        auto = noCaseDecision(analysis.extraction, ctx.coverageStart);
+        if (ids.length) {
+          const contexts = await caseContexts(db, ids);
+          const byId = new Map(ctx.targets.filter((t) => t.kind === "case").map((t) => [t.id, t]));
+          const records = ids.map((id) => {
+            const context = contexts.get(id) ?? null;
+            return { ...incidentSummary(byId.get(id)!), reportedOn: context?.reportedOn ?? null, context };
+          });
+          const report: IncidentSummary = {
+            ...incidentSummary({ ...facts, kind: "candidate", id: row.id }),
+            reportedOn: publishedOn,
+            context: {
+              url: row.url,
+              otherHeadlines: [],
+              summary,
+              reasons: [analysis.extraction.classification_reason],
+              quotes: tellingQuotes(analysis.extraction),
+              text: page?.text || null,
+            },
+          };
+          // Without an answer nothing is merged: the report is treated as a new incident.
+          const answer = await compareIncident(ctx, row.id, report, records);
+          if (typeof answer === "string" && answer !== "failed") auto = { kind: "associate", caseId: answer };
+        }
       }
       if (auto.kind === "reject") {
         // The AI's decision is final (owner's choice): the article is rejected
@@ -1017,7 +1009,7 @@ async function processBatch(ctx: RunContext, batch: CandidateRow[]): Promise<voi
     try {
       host = new URL(row.url).host;
     } catch {
-      // An invalid URL fails in fetchPage; it gets a lane of its own.
+      // An invalid URL fails in fetchArticlePage; it gets a lane of its own.
     }
     byHost.set(host, [...(byHost.get(host) ?? []), row]);
   }

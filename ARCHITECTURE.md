@@ -191,7 +191,8 @@ touch the network, the database or secrets (a unit test checks this).
 | `detect.ts`, `source-setup.ts`, `catalogue.ts` | Feed/sitemap detection from a site address, catalogue of starting sites, creation of disabled sources |
 | `backfill.ts` | Historical backfill jobs (creation, cancellation, listing); steps run in `pipeline.ts` |
 | `source-ranking.ts` | Order of trust between publications: picks the one public source of a case (pure) |
-| `duplicate-plan.ts`, `case-duplicates.ts` | The administrator's AI duplicate check among published cases: which cases to compare, valid answers, facts to fill in (pure); requests, merges, run log |
+| `duplicate-plan.ts`, `case-duplicates.ts` | The administrator's AI duplicate check among published cases: which cases to compare, clusters, valid answers, facts to fill in (pure); selection and decision requests, merges, run log |
+| `case-context.ts`, `article-page.ts` | What is stored about a case's articles, for comparisons; the polite page reader shared by the sync and the duplicate check (text in memory only) |
 | `incident.ts`, `incident-review.ts` | Merging an incident group's facts (pure); one-click decisions on a whole group (approve and publish, add to case, reject, detach) |
 | `anthropic.ts`, `costs.ts` | Optional language-model analyser, price table, worst-case budget check |
 | `analyze.ts` | Chooses the analyser: cache → budget → model, falling back to the heuristic |

@@ -12,7 +12,8 @@ import type { Extraction } from "./extraction";
  * - a report that clearly matches exactly one recorded case is added to it;
  * - any other resemblance to recorded cases is settled by asking the AI
  *   whether it is the same incident ("compare"); a weak score alone never
- *   merges anything;
+ *   merges anything; before publishing, the pipeline also asks about other
+ *   cases of the same county (casesToCompare in dedup.ts);
  * - with no matching case, a new incident is published, as is a follow-up
  *   whose incident date falls in the covered period; a follow-up or older
  *   report about a case outside the period (or with no date) is rejected.

@@ -1,6 +1,6 @@
 # Article analysis methodology
 
-Current version: **`2026-12-v9`** (`METHODOLOGY_VERSION` in
+Current version: **`2026-12-v10`** (`METHODOLOGY_VERSION` in
 `src/lib/ingestion/extraction.ts`). Every stored extraction records the version
 and the analyser (`heuristic` or `anthropic`) that produced it.
 
@@ -288,13 +288,32 @@ visible to editors only, so they are not collected again as new incidents.
 ### Duplicates among published cases (`case-duplicates.ts`)
 
 An administrator starts this check ("Caută duplicate cu AI" in
-`/admin/sincronizare`), meant for when the queue is empty. The model gets the
-published cases of one county at a time, over the whole period (headline,
-incident date, locality, victim ages, relationship, publication date; no
-article text and no database ids), and answers with groups of records about the
-same killing. Cases without a county are compared with all cases of the same
-years. It is told to leave records out when unsure; ids that are not in the
-list are ignored.
+`/admin/sincronizare`), meant for when the queue is empty. It has two steps:
+
+1. **Selection.** The model gets the published cases of one county at a time,
+   over the whole period, and lists every set that could be one killing,
+   doubtful ones included. It sees the headline, the extracted facts, the
+   article's address, and short forms of the publisher's description and the
+   analysis' explanation (no database ids). Pairs that simple rules find
+   close (similar facts, killed within 3 days, or reported within 10 days when
+   the incident date is not precise) are added, so a pair the model overlooks
+   is still decided. Cases without a county are compared with all cases of the
+   same years, and cases of different counties are added when the victim's age
+   and the time agree, or the headlines nearly do.
+2. **Decision.** Each set is decided on its own, with more effort, with the
+   verified quotes, and with the beginning of the articles, read again from their addresses for this
+   comparison only: robots.txt, per-site pauses and paywalls are respected as
+   in "Fetching", the text stays in memory and is never stored. A page that
+   cannot be read within 30 seconds is replaced by the stored facts.
+
+When the API asks to slow down, the check waits and asks again; what it cannot
+finish in time is left for the next press.
+
+The shared comparison rules say which differences newspapers have about one
+killing (village or commune, an age off by a year or two, the wording of the
+relationship, the day of the killing or of the discovery) and which mean two
+killings. When neither the facts nor the articles let it tell, a record is left
+out; ids that are not in the list are ignored.
 
 For each group one case is kept, the one with the most trusted publication.
 The others become `merged`: off the site, but kept in the database and the
@@ -302,9 +321,18 @@ audit log with the model's reason. A fact the kept case does not know is filled
 in only when the merged cases that state it agree (a locality only from the
 same county). A merge has no undo button, so the owner reviews the run log.
 
-Counties in which no case changed since their last check are skipped. The
-check respects the monthly budget, never overlaps a synchronization, and stops
-after four minutes; pressing the button again continues with what is left.
+Counties in which no case changed since their last check under the current
+methodology version are skipped. The check respects the monthly budget, never
+overlaps a synchronization, and stops after about four minutes; pressing the
+button again continues with what is left.
+
+### New reports of a recorded case
+
+Before the AI's femicide verdict publishes a new case, the report is compared
+with up to eight recorded cases: those the rules find similar, then others of
+the same county whose date does not rule them out (`casesToCompare`). The model
+sees the text of the new article (already in memory) and what is stored about
+the recorded cases (facts, address, description, explanation, quotes).
 
 ## Review decisions
 
@@ -346,6 +374,16 @@ deleted after 12 months, failed ones after 90 days.
   separate items (flagged as possible duplicates).
 
 ## Changelog
+
+- **2026-12-v10** (26 December 2026, after the owner found several articles
+  about one killing still published as separate cases in one county): the
+  duplicate check has two steps and reads the articles again; every comparison
+  gets the address, description, explanation and quotes of the articles, not
+  only the headline and bare facts, and shared rules that no longer treat any
+  differing detail as another incident; new reports are compared with the
+  county's cases before a new one is published, and the comparison has room for
+  a complete answer (an answer cut short used to publish a duplicate). The
+  article prompt, its schema and the discovery rules are unchanged.
 
 - **2026-12-v9** (25 December 2026, owner's choice): new request that groups
   duplicates among published cases, started by an administrator; a case shows

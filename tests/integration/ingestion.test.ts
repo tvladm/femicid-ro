@@ -82,15 +82,19 @@ const PARALLEL_FEMICIDE = {
 /** Same county as CLEAR_FEMICIDE, nothing else known: resembles its case only weakly. */
 const VAGUE_FEMICIDE = { ...CLEAR_FEMICIDE, incident_date: null, incident_date_precision: null, locality: null, victims: [{ age: null }], perpetrator_relationship: null };
 
+/** The killing of CLEAR_FEMICIDE told with other details: too different for the rules to see a resemblance. */
+const RETOLD_FEMICIDE = { ...CLEAR_FEMICIDE, incident_date: "2026-12-08", locality: "Alt Sat Fictiv", victims: [{ age: 60 }], perpetrator_relationship: "partner" };
+
 function fakeAnswer(raw: string) {
   const body = JSON.parse(raw);
   if (JSON.stringify(body.system).includes("one record per incident")) {
-    // Same-incident question: the "campionatul" report is about the first record listed.
+    // Same-incident question: the "campionatul" and "alte detalii" reports are about the first record listed.
     const prompt: string = body.messages[0].content;
     const first = /<records>\nid: ([^;]+);/.exec(prompt)?.[1] ?? null;
-    return { same_incident_id: prompt.includes("campionatul") ? first : null, reason: "Răspuns simulat." };
+    return { same_incident_id: /campionatul|alte detalii/.test(prompt) ? first : null, reason: "Răspuns simulat." };
   }
   if (raw.includes("câștigat campionatul")) return VAGUE_FEMICIDE;
+  if (raw.includes("alte detalii")) return RETOLD_FEMICIDE;
   if (raw.includes("dosarul paralel")) return PARALLEL_FEMICIDE;
   if (raw.includes("sat inventat")) return NOT_RELEVANT;
   // Two fictional pages the fake model "reads" as reports of the same clear femicide.
@@ -473,6 +477,21 @@ describe("AI publishes on its own", () => {
     expect(aiRequests.length).toBe(sent + 2);
     expect(JSON.stringify(aiRequests.at(-1)!.body.system)).toContain("one record per incident");
     expect(await candidateByUrl("campionat-fictiv")).toMatchObject({ status: "associated", reviewed_by: null, case_id: a.case_id });
+  }, 60_000);
+
+  it("asks about the county's cases before publishing a report whose details differ from all of them", async () => {
+    const caseId = (await candidateByUrl("meci-fictiv")).case_id;
+    const sent = aiRequests.length;
+    await review.importUrl(admin, "https://stiri.fictiv.test/stiri/alta-versiune");
+    expect(await candidateByUrl("alta-versiune")).toMatchObject({ status: "associated", reviewed_by: null, case_id: caseId });
+    expect(aiRequests.length).toBe(sent + 2);
+    // The comparison shows what the new article says, and what is stored about the case.
+    const { messages } = aiRequests.at(-1)!.body as { messages: { content: string }[] };
+    const prompt = messages[0].content;
+    expect(prompt).toContain("  article: ");
+    expect(prompt).toContain("Tragedie inventată, relatată cu alte detalii");
+    expect(prompt).toContain("  address: https://stiri.fictiv.test/stiri/meci-fictiv");
+    expect(prompt).toContain("  analysis: ");
   }, 60_000);
 
   it("sends the articles only the rules sorted back to the AI on its own", async () => {

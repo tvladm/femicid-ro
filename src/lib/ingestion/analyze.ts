@@ -6,6 +6,7 @@ import {
   getAiProvider,
   getAnthropicConfig,
   promptLength,
+  SAME_INCIDENT_MAX_TOKENS,
   SAME_INCIDENT_PROMPT,
   sameIncidentPrompt,
   type IncidentSummary,
@@ -159,7 +160,7 @@ export async function analyzeMaterial(
 
 /**
  * Asks the AI whether a femicide report is about one of the recorded cases
- * it resembles. Returns the case id, null for "a different incident", or
+ * it could be about. Returns the case id, null for "a different incident", or
  * "failed" when the AI could not answer (budget, API, invalid answer).
  */
 export async function compareIncident(
@@ -179,7 +180,7 @@ export async function compareIncident(
     // A comparison completes an analysis already paid for: the per-run limit does not stop it.
     callsThisRun: 0,
     maxCallsPerRun: 1,
-    worstCaseUsd: worstCaseCost(SAME_INCIDENT_PROMPT.length + sameIncidentPrompt(report, records).length, 2_000, price),
+    worstCaseUsd: worstCaseCost(SAME_INCIDENT_PROMPT.length + sameIncidentPrompt(report, records).length, SAME_INCIDENT_MAX_TOKENS, price),
   });
   if (!decision.allowed) return "failed";
 

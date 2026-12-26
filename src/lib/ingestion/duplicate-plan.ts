@@ -1,9 +1,17 @@
+import { daysApart, jaccard, POSSIBLE_THRESHOLD, scorePair, titleTokens } from "./dedup";
+
 /**
  * Pure rules of the AI duplicate check among published cases (owner's
- * choice, 25 December 2026): one request per county over the whole period,
- * plus one for the cases without a county, compared with the cases of the
- * same years. A group is skipped when none of its cases changed since its
- * last check. The model sees short labels (R1, R2…), never database ids.
+ * choice, 25 December 2026): one comparison per county over the whole period,
+ * one for the cases without a county, compared with the cases of the same
+ * years, and one for cases that resemble each other across counties. A
+ * comparison is skipped when none of its cases changed since its last check.
+ * The model sees short labels (R1, R2…), never database ids.
+ *
+ * In each comparison the AI lists the sets of cases that could be one killing;
+ * the pairs that resemble each other by simple rules are added to them, so
+ * that a pair the model overlooked in a long list is still decided. Each
+ * resulting cluster is then decided by the AI (see case-duplicates.ts).
  */
 
 export interface PublishedCaseFacts {
@@ -19,20 +27,82 @@ export interface PublishedCaseFacts {
 }
 
 export interface DuplicateCheckTask {
-  /** County code, or "unknown" for the cases without a county. */
+  /** County code, "unknown" for the cases without a county, or "across" for cases of different counties. */
   key: string;
   cases: PublishedCaseFacts[];
   /** Ids of the cases every group must include (the cases without a county). */
   focus: string[] | null;
+  /** Pairs that resemble each other by the rules, always decided by the AI. */
+  pairs: [string, string][];
 }
 
 export const UNKNOWN_COUNTY_KEY = "unknown";
+export const ACROSS_COUNTIES_KEY = "across";
+
+const CLOSE_DAYS = 3;
+const REPORTED_CLOSE_DAYS = 10;
+
+function shareAge(a: PublishedCaseFacts, b: PublishedCaseFacts): boolean | null {
+  const known = (c: PublishedCaseFacts) => c.ages.filter((x): x is number => x !== null);
+  const [x, y] = [known(a), known(b)];
+  if (!x.length || !y.length) return null;
+  return x.some((i) => y.some((j) => Math.abs(i - j) <= 2));
+}
+
+/** Two cases of one county worth a decision: similar facts, or killed or reported at almost the same time. */
+export function resembleInCounty(a: PublishedCaseFacts, b: PublishedCaseFacts): boolean {
+  if (scorePair(a, b).score >= POSSIBLE_THRESHOLD) return true;
+  const incident = daysApart(a.incidentDate, b.incidentDate);
+  if (incident !== null) return incident <= CLOSE_DAYS;
+  const reported = daysApart(a.reportedOn, b.reportedOn);
+  return reported !== null && reported <= REPORTED_CLOSE_DAYS && shareAge(a, b) !== false;
+}
+
+const tokenCache = new WeakMap<PublishedCaseFacts, Set<string>>();
+function tokensOf(c: PublishedCaseFacts): Set<string> {
+  const known = tokenCache.get(c);
+  if (known) return known;
+  const tokens = titleTokens(c.title);
+  tokenCache.set(c, tokens);
+  return tokens;
+}
+
+/**
+ * Two cases of different counties worth a decision: one article may name the
+ * county of the hospital, the court or the victim's home. They need the same
+ * age and time, or nearly the same headline.
+ */
+export function resembleAcrossCounties(a: PublishedCaseFacts, b: PublishedCaseFacts): boolean {
+  if (jaccard(tokensOf(a), tokensOf(b)) >= 0.5) return true;
+  if (shareAge(a, b) !== true) return false;
+  const days = daysApart(a.incidentDate, b.incidentDate) ?? daysApart(a.reportedOn, b.reportedOn);
+  return days !== null && days <= CLOSE_DAYS;
+}
+
+function pairsOf(cases: PublishedCaseFacts[], alike: (a: PublishedCaseFacts, b: PublishedCaseFacts) => boolean): [string, string][] {
+  return cases.flatMap((a, i) => cases.slice(i + 1).flatMap((b): [string, string][] => (alike(a, b) ? [[a.id, b.id]] : [])));
+}
+
+/** Joins overlapping groups; every cluster has two or more cases, in the order of `order`. */
+export function clustersOf(groups: string[][], order: string[]): string[][] {
+  const root = new Map<string, string>();
+  const find = (id: string): string => {
+    const parent = root.get(id) ?? id;
+    return parent === id ? id : find(parent);
+  };
+  for (const g of groups) for (const id of g.slice(1)) if (find(id) !== find(g[0])) root.set(find(id), find(g[0]));
+  const members = new Set(groups.filter((g) => g.length > 1).flat());
+  return [...Map.groupBy(order.filter((id) => members.has(id)), find).values()].filter((c) => c.length > 1);
+}
 
 function yearOf(c: PublishedCaseFacts): string | null {
   return (c.incidentDate ?? c.reportedOn)?.slice(0, 4) ?? null;
 }
 
-/** The requests to send: one per county with two or more cases, one for the cases without a county. */
+/**
+ * The comparisons to make: one per county with two or more cases, one for the
+ * cases without a county, one for resembling cases of different counties.
+ */
 export function planDuplicateChecks(cases: PublishedCaseFacts[], lastChecked: Map<string, Date>): { tasks: DuplicateCheckTask[]; unchanged: number } {
   const byCounty = new Map<string, PublishedCaseFacts[]>();
   const unknown: PublishedCaseFacts[] = [];
@@ -42,13 +112,19 @@ export function planDuplicateChecks(cases: PublishedCaseFacts[], lastChecked: Ma
   }
   const all: DuplicateCheckTask[] = [];
   for (const [key, list] of [...byCounty].sort(([a], [b]) => a.localeCompare(b))) {
-    if (list.length >= 2) all.push({ key, cases: list, focus: null });
+    if (list.length >= 2) all.push({ key, cases: list, focus: null, pairs: pairsOf(list, resembleInCounty) });
   }
   if (unknown.length) {
     const years = new Set(unknown.map(yearOf));
     const others = cases.filter((c) => c.countyCode && years.has(yearOf(c)));
     const list = [...unknown, ...others];
-    if (list.length >= 2) all.push({ key: UNKNOWN_COUNTY_KEY, cases: list, focus: unknown.map((c) => c.id) });
+    if (list.length >= 2) all.push({ key: UNKNOWN_COUNTY_KEY, cases: list, focus: unknown.map((c) => c.id), pairs: [] });
+  }
+  const located = cases.filter((c) => c.countyCode);
+  const across = pairsOf(located, (a, b) => a.countyCode !== b.countyCode && resembleAcrossCounties(a, b));
+  if (across.length) {
+    const ids = new Set(across.flat());
+    all.push({ key: ACROSS_COUNTIES_KEY, cases: located.filter((c) => ids.has(c.id)), focus: null, pairs: across });
   }
   const tasks = all.filter((t) => {
     const last = lastChecked.get(t.key);

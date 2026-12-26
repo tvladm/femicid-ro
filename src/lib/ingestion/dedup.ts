@@ -186,3 +186,34 @@ export function findDuplicates(candidate: IncidentFacts, targets: DuplicateTarge
   }
   return matches.sort((x, y) => y.score - x.score).slice(0, limit);
 }
+
+/** Days between two full dates; null when either is missing or less precise. */
+export function daysApart(a: string | null, b: string | null): number | null {
+  if (a?.length !== 10 || b?.length !== 10) return null;
+  return Math.abs(dayNumber(a) - dayNumber(b));
+}
+
+/** Whether the stated incident dates rule out one incident (more than 45 days, or different years). */
+function datesFarApart(a: string | null, b: string | null): boolean {
+  if (!a || !b) return false;
+  const days = daysApart(a, b);
+  return days !== null ? days > 45 : a.slice(0, 4) !== b.slice(0, 4);
+}
+
+/**
+ * Recorded cases a new femicide report may be about, best match first: those
+ * of the same county (or, when a county is unknown, those with any
+ * resemblance) whose date does not rule it out. Used only to choose what the
+ * AI compares: newspapers differ on ages, localities and relationships, so a
+ * low score must not hide a case from it.
+ */
+export function casesToCompare(report: IncidentFacts, targets: DuplicateTarget[], limit = 8): string[] {
+  return targets
+    .filter((t) => t.kind === "case" && !datesFarApart(report.incidentDate, t.incidentDate))
+    .filter((t) => !report.countyCode || !t.countyCode || report.countyCode === t.countyCode)
+    .map((t) => ({ id: t.id, sameCounty: Boolean(report.countyCode && t.countyCode), score: scorePair(report, t).score }))
+    .filter((t) => t.sameCounty || t.score > 0)
+    .sort((x, y) => y.score - x.score)
+    .slice(0, limit)
+    .map((t) => t.id);
+}
