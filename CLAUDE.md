@@ -86,6 +86,7 @@ production must never use demo data silently.
 ## Architecture (see ARCHITECTURE.md)
 
 - `src/lib/geography/counties.ts` — the only county registry (codes, names, slugs).
+  `cities.ts` — which county a city is in (never add names shared with another county).
 - `src/lib/map/color-scale.ts` — the only colour scale; legend and fills share it.
 - `src/lib/formatting/*` — Romanian dates (no `Date` parsing of stored dates),
   plural grammar ("20 de cazuri"), summary sentences.

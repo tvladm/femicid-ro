@@ -49,6 +49,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "candidate.detached": "a scos un articol dintr-un grup",
   "ingestion.settings_updated": "a modificat limitele de procesare",
   "duplicates.checked": "a cerut verificarea duplicatelor cu AI",
+  "counties.filled": "a completat județele lipsă din orașele numite în articole",
 };
 
 export function auditActionLabel(action: string): string {

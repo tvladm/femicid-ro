@@ -1,6 +1,6 @@
 # Article analysis methodology
 
-Current version: **`2026-12-v10`** (`METHODOLOGY_VERSION` in
+Current version: **`2026-12-v11`** (`METHODOLOGY_VERSION` in
 `src/lib/ingestion/extraction.ts`). Every stored extraction records the version
 and the analyser (`heuristic` or `anthropic`) that produced it.
 
@@ -138,7 +138,9 @@ rules, which mirror SPEC §22:
    extracted.
 6. All victims listed; `victim_count` only when clear.
 7. Allegations are not facts.
-8. County/locality/area type only when explicit.
+8. County/locality/area type only when explicit; the locality is where the
+   killing happened, and a city is always given as locality, also when it shares
+   its name with a county (Buzău, Iași).
 9. Relationship and prior violence only when stated; `false` only when the
    article explicitly says so.
 10. A verbatim quote for every non-null field.
@@ -228,10 +230,37 @@ Applied to the output of both analysers:
   `unsupported_fields` and marked "fără citat verificat" in the review form;
 - the county must be a known county (by name or code); otherwise it is
   dropped with a note;
+- AI analyses only: when the article states no county, the county is taken from
+  the city it names (see "County from the city" below), with a note;
 - the incident date must match its precision, be a real calendar date, not be
   earlier than 2000 and not be in the future; otherwise it is dropped;
 - victim counts must be 1–20 and ages 0–120; otherwise they are dropped;
 - `requires_human_review` is always `true`.
+
+## County from the city
+
+Many articles name only the city ("o tânără din Buzău"). The county then follows
+from geography, not from an inference about the incident. `countyOfReport` in
+`src/lib/ingestion/extraction.ts` uses, in this order:
+
+1. the county the article states;
+2. the city given as locality, looked up in `src/lib/geography/cities.ts`: all
+   103 municipalities and the towns whose name is not known to be shared with a
+   commune of another county. The list was written by hand, not generated from
+   the official register (SIRUTA);
+3. a headline that places the killing itself in a county or municipality ("Crimă în
+   Buzău"). "Un bărbat din Buzău" says where someone is from and does not count.
+
+The county stays unknown for villages and communes (many share a name, also with
+cities: "comuna Călărași"), for places near a city, when several counties are
+named, and when the headline names a foreign country.
+
+A case without a county gets one when all its articles that point to a county
+point to the same one: when a later report is added to it, and in one pass over the
+published cases, made by the first full run of each methodology version
+(`src/lib/ingestion/case-county.ts`). No AI request is made. Each change is in the
+audit log (`method: county_from_place`); a county an administrator changed, also to
+"unknown", is left alone. Admin → Cazuri can list the cases without a county.
 
 ## Duplicate detection
 
@@ -374,6 +403,12 @@ deleted after 12 months, failed ones after 90 days.
   separate items (flagged as possible duplicates).
 
 ## Changelog
+
+- **2026-12-v11** (29 December 2026, after the owner found a published case
+  without a county although its articles said "Buzău"): the county is filled in
+  from the city an article names or from a headline that places the killing;
+  prompt rule 8 asks for the city as locality, and for the place of the killing.
+  The schema and the discovery rules are unchanged.
 
 - **2026-12-v10** (26 December 2026, after the owner found several articles
   about one killing still published as separate cases in one county): the

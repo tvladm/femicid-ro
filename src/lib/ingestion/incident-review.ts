@@ -6,6 +6,7 @@ import { AdminError } from "@/lib/admin/errors";
 import type { ArticleFields, CaseFields } from "@/lib/admin/validation";
 import { actorLabel, type Actor, type AdminUser } from "@/lib/auth/types";
 import { getPool, withTransaction, type Queryable } from "@/lib/db/pool";
+import { fillCaseCountyIn } from "./case-county";
 import { readExtraction } from "./extraction";
 import { MERGE_FIELD_LABELS, mergeIncident, type IncidentMember, type MergedIncident } from "./incident";
 import { REVIEWABLE_STATUSES, type CandidateStatus } from "./statuses";
@@ -239,6 +240,8 @@ export async function associateIncident(admin: Actor, candidateId: string, token
     // One publication per case: a report from a more trusted publication becomes the case's source.
     const row = await lockCaseIn(db, caseId);
     if (row && row.workflow_status !== "merged" && (await rankPrimaryArticleIn(db, admin, row))) publicChanged ||= row.workflow_status === "published";
+    // A later report may name the place the earlier ones did not.
+    if ((await fillCaseCountyIn(db, admin, caseId))?.publicChanged) publicChanged = true;
     await releaseUndated(
       db,
       members.filter((m) => !m.publishedOn).map((m) => m.id),

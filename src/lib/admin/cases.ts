@@ -2,6 +2,7 @@ import "server-only";
 import type pg from "pg";
 import { actorLabel, type Actor, type AdminUser } from "@/lib/auth/types";
 import { getPool, withTransaction, type Queryable } from "@/lib/db/pool";
+import type { CountyCode } from "@/lib/geography/counties";
 import type { DatePrecision } from "@/types/case";
 import { writeAudit, type AuditActor } from "./audit";
 import { compareSources, isMoreTrusted } from "@/lib/ingestion/source-ranking";
@@ -353,6 +354,22 @@ export async function setPrimaryArticleIn(
   return { caseId, publicChanged: published };
 }
 
+/** Sets the county of a case that has none; the case row must already be locked. */
+export async function setCountyIn(db: pg.PoolClient, admin: Actor, row: CaseRow, county: CountyCode, context: Record<string, unknown>): Promise<MutationResult> {
+  await db.query("update femicid.cases set county_code = $2 where id = $1 and county_code is null", [row.id, county]);
+  await bumpVersion(db, row.id, admin);
+  const published = row.workflow_status === "published";
+  if (published) await touchPublicData(db);
+  await writeAudit(db, actorOf(admin), {
+    action: "case.updated",
+    entityType: "case",
+    entityId: row.id,
+    caseId: row.id,
+    details: { changes: { countyCode: { from: null, to: county } }, whilePublished: published, ...context },
+  });
+  return { caseId: row.id, publicChanged: published };
+}
+
 export interface RankedArticle {
   id: string;
   caseId: string;
@@ -682,8 +699,12 @@ export interface AdminCaseListItem {
   updatedAt: Date;
 }
 
+/** Filter value for the cases without a county. */
+export const NO_COUNTY = "none";
+
 export interface CaseListQuery {
   status: WorkflowStatus | "active" | null;
+  /** County code, NO_COUNTY, or null for all cases. */
   county: string | null;
   q: string | null;
   page: number;
@@ -722,7 +743,7 @@ export async function listCases(query: CaseListQuery): Promise<{ items: AdminCas
        left join femicid.articles pa on pa.id = c.primary_article_id
       where ($1::text is null or c.workflow_status = $1)
         and ($2::boolean is false or c.workflow_status <> 'merged')
-        and ($3::text is null or c.county_code = $3)
+        and ($3::text is null or c.county_code = $3 or ($3 = '${NO_COUNTY}' and c.county_code is null))
         and ($4::text is null
              or c.id::text = $5
              or c.display_title ilike $4 or c.locality ilike $4

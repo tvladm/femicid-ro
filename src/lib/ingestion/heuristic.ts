@@ -162,7 +162,7 @@ const HEADLINE_COUNTY_PATTERNS = COUNTIES.filter((c) => c.kind === "county").map
   re: new RegExp(String.raw`\b(?:din|in|la)\s+(?:judetul\s+)?${foldRomanian(c.name).replace(/-/g, "[- ]")}\b`),
 }));
 /** A place outside Romania named in the headline ("ucisă în Spania"). */
-const FOREIGN_PLACE =
+export const FOREIGN_PLACE =
   /\b(?:in|din)\s+(spania|italia|germania|franta|anglia|marea britanie|regatul unit|irlanda|austria|belgia|olanda|elvetia|portugalia|grecia|cipru|ungaria|bulgaria|serbia|croatia|ucraina|republica moldova|rusia|turcia|polonia|cehia|suedia|norvegia|danemarca|finlanda|israel|gaza|siria|liban|iran|irak|pakistan|india|china|japonia|sua|statele unite|america|canada|mexic|brazilia|australia|florida|texas|california|new york|londra|paris|milano|madrid|viena|berlin|kiev|chisinau|vietnam|thailanda|egipt|maroc|tunisia|dubai|emiratele arabe|qatar|afganistan|coreea|minneapolis|chicago|los angeles)\b/;
 
 const LOCALITY_RE =

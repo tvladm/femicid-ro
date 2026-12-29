@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CaseTable } from "@/components/admin/CaseTable";
 import { FlashMessage } from "@/components/admin/FlashMessage";
 import { AdminPage, BUTTON, CONTROL, PageHeading } from "@/components/admin/ui";
-import { ADMIN_PAGE_SIZE, listCases, type CaseListQuery } from "@/lib/admin/cases";
+import { ADMIN_PAGE_SIZE, listCases, NO_COUNTY, type CaseListQuery } from "@/lib/admin/cases";
 import { WORKFLOW_STATUS_LABELS } from "@/lib/admin/workflow";
 import { WORKFLOW_STATUSES, type WorkflowStatus } from "@/lib/admin/validation";
 import { requireAdmin } from "@/lib/auth/session";
@@ -29,7 +29,7 @@ export default async function AdminCasesPage({ searchParams }: PageProps<"/admin
   const statusParam = single(params.statut);
   const status: CaseListQuery["status"] = (WORKFLOW_STATUSES as readonly string[]).includes(statusParam ?? "") ? (statusParam as WorkflowStatus) : "active";
   const countyParam = single(params.judet);
-  const county = countyParam && (COUNTY_CODES as readonly string[]).includes(countyParam) ? countyParam : null;
+  const county = countyParam && (countyParam === NO_COUNTY || (COUNTY_CODES as readonly string[]).includes(countyParam)) ? countyParam : null;
   const q = single(params.q)?.slice(0, 200) ?? null;
   const page = Math.max(1, Math.min(10_000, Number(single(params.pagina)) || 1));
   const { items, total } = await listCases({ status, county, q, page });
@@ -90,6 +90,7 @@ export default async function AdminCasesPage({ searchParams }: PageProps<"/admin
           </label>
           <select id="judet" name="judet" defaultValue={county ?? ""} className={`${CONTROL} mt-1.5 h-10`}>
             <option value="">Toate</option>
+            <option value={NO_COUNTY}>Fără județ</option>
             {COUNTIES_BY_NAME.map((c) => (
               <option key={c.code} value={c.code}>
                 {c.name}

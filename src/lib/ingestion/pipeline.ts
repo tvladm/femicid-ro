@@ -16,6 +16,7 @@ import type { IncidentSummary } from "./anthropic";
 import { autoDecision, noCaseDecision, type AutoDecision } from "./auto-publish";
 import { approveIncident, associateIncident, getIncident } from "./incident-review";
 import { caseContexts, tellingQuotes } from "./case-context";
+import { fillMissingCounties } from "./case-county";
 import { casesToCompare, findDuplicates, type DuplicateTarget } from "./dedup";
 import {
   DiscoveryParseError,
@@ -65,6 +66,8 @@ function isOnSiteUrl(url: string, homepage: string): boolean {
 
 export const LOCK_KEY = 4_120_261_221; // arbitrary constant for pg_try_advisory_lock
 export const MAX_ATTEMPTS = 5;
+/** Longest time a run spends on the one-time pass over cases without a county. */
+const COUNTY_PASS_MS = 60_000;
 const MAX_LOG = 200;
 
 export type RunTrigger = "schedule" | "manual" | "import";
@@ -1126,6 +1129,10 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
       );
       ctx.coverageStart = coverage[0]?.coverage_start ?? null;
       if (!options.candidateIds) await requeueForAi(ctx);
+      const counties = options.candidateIds || options.sourceId ? null : await fillMissingCounties(Math.min(ctx.deadline, Date.now() + COUNTY_PASS_MS));
+      if (counties && counties.filled + counties.left > 0) {
+        ctx.log("info", `Județ completat din orașul numit în articole: ${formatQuantity(counties.filled, CASE_NOUN)}. Rămase fără județ: ${counties.left}.`);
+      }
 
       while (ctx.fetches < settings.maxFetchesPerRun && Date.now() < ctx.deadline && !ctx.aiPaused) {
         const batch = await claimCandidates(pool, Math.min(20, settings.maxFetchesPerRun - ctx.fetches), options.candidateIds ?? null);
@@ -1141,7 +1148,7 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
       if (ctx.aiRejected) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.aiRejected, QUEUED_ARTICLE_NOUN)} fără legătură cu un femicid, respinse automat.`);
       if (ctx.autoPublished) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.autoPublished, CASE_NOUN)} publicate automat.`);
       if (ctx.autoAssociated) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.autoAssociated, QUEUED_ARTICLE_NOUN)} adăugate automat la cazuri existente.`);
-      if (ctx.autoPublished || ctx.autoAssociated) {
+      if (ctx.autoPublished || ctx.autoAssociated || counties?.filled) {
         try {
           revalidateTag(PUBLIC_DATA_TAG, "max");
         } catch {

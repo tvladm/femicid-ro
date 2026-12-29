@@ -12,7 +12,7 @@ import {
   type IncidentSummary,
 } from "./anthropic";
 import { budgetDecision, estimateCost, priceFor, worstCaseCost } from "./costs";
-import { METHODOLOGY_VERSION, readExtraction, sanitizeExtraction, type Extraction, type SourceMaterial } from "./extraction";
+import { METHODOLOGY_VERSION, readExtraction, sanitizeExtraction, withCounty, type Extraction, type SourceMaterial } from "./extraction";
 import { heuristicExtraction } from "./heuristic";
 import { aiSpendThisMonth, type IngestionSettings } from "./settings";
 
@@ -151,7 +151,7 @@ export async function analyzeMaterial(
     return heuristic(`${result.message} S-a folosit analiza automată pe bază de reguli.`);
   }
   return {
-    extraction: sanitizeExtraction(result.extraction, material, ctx.today),
+    extraction: withCounty(sanitizeExtraction(result.extraction, material, ctx.today), material.title),
     method: "anthropic",
     model: result.model,
     notes: null,

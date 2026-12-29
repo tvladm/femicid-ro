@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { RELATIONSHIPS } from "@/lib/admin/validation";
 import { COUNTIES, isCountyCode, toSlug, type CountyCode } from "@/lib/geography/counties";
-import { quoteKey, truncate } from "./text";
+import { countyInHeadline, countyOfPlace, isVillageIn } from "@/lib/geography/cities";
+import { FOREIGN_PLACE } from "./heuristic";
+import { foldRomanian, quoteKey, truncate } from "./text";
 
 /**
  * Structured extraction of a candidate news article.
@@ -16,7 +18,7 @@ import { quoteKey, truncate } from "./text";
  * Changing these rules or the prompt means bumping METHODOLOGY_VERSION and
  * documenting the change in docs/AI_METHODOLOGY.md.
  */
-export const METHODOLOGY_VERSION = "2026-12-v10";
+export const METHODOLOGY_VERSION = "2026-12-v11";
 
 export const EVIDENCE_FIELDS = [
   "classification",
@@ -194,6 +196,42 @@ export function sanitizeExtraction(raw: ModelExtraction, source: SourceMaterial,
     (f) => FIELD_HAS_VALUE[f](extraction) && !evidence.some((e) => e.field === f),
   );
   return extraction;
+}
+
+type PlaceFacts = Pick<Extraction, "county" | "locality" | "area_type" | "supporting_evidence">;
+
+/** County of the city the report names. A village that only shares a city's name, or a killing abroad, gives none. */
+function countyOfLocality(e: PlaceFacts, title: string): CountyCode | null {
+  if (!e.locality) return null;
+  const village = [title, ...e.supporting_evidence.map((s) => s.quote)].some((t) => isVillageIn(e.locality!, t));
+  return countyOfPlace(e.locality, village ? "rural" : e.area_type);
+}
+
+/**
+ * The county of a report that states only a city ("în Buzău") or whose
+ * headline states where the killing happened. The AI is told to give a county
+ * only when the article names one, and many articles name just the city.
+ */
+export function countyOfReport(e: PlaceFacts | null, title: string): CountyCode | null {
+  if (e?.county) return e.county;
+  if (FOREIGN_PLACE.test(foldRomanian(title))) return null;
+  return (e && countyOfLocality(e, title)) ?? countyInHeadline(title);
+}
+
+/** Fills in the county of an AI extraction from the city it names, with the same quote as evidence. */
+export function withCounty(e: Extraction, title: string): Extraction {
+  if (e.county || e.classification === "not_relevant") return e;
+  const county = countyOfReport(e, title);
+  if (!county) return e;
+  const fromLocality = countyOfLocality(e, title) !== null;
+  const quote = fromLocality ? e.supporting_evidence.find((s) => s.field === "locality")?.quote : truncate(title, 400);
+  return {
+    ...e,
+    county,
+    supporting_evidence: quote ? [...e.supporting_evidence, { field: "county", quote }] : e.supporting_evidence,
+    unsupported_fields: quote ? e.unsupported_fields : [...e.unsupported_fields, "county"],
+    notes: [...e.notes, `Județul a fost completat din ${fromLocality ? "localitatea numită în articol" : "locul numit în titlu"}.`],
+  };
 }
 
 /** Parses a stored extraction (tolerant: returns null for missing/invalid data). */

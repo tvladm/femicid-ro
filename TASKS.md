@@ -380,7 +380,11 @@ encrypted backups, private stage first).
 - [x] Duplicate check in two steps that reads the articles again; new reports are compared with the
       county's cases before a case is published (methodology `2026-12-v10`; tests use a fake model,
       so its quality with the real one still has to be confirmed on the published cases)
-- [ ] Owner: press "Caută duplicate cu AI" again under `2026-12-v10`, then check Iași
+- [x] County filled in from the city the articles name, for new and already published cases, without
+      new AI requests (methodology `2026-12-v11`); "Fără județ" filter in Admin → Cazuri
+- [ ] Owner: press "Caută duplicate cu AI" again under `2026-12-v11`, after the first run has filled in
+      the counties, then check Iași and Buzău
+- [ ] Check `src/lib/geography/cities.ts` against the official register of localities (SIRUTA)
 - [ ] Undo for a merged case (today a wrong merge can only be repaired by hand)
 - [ ] Owner: rotate `FEMICID_SYNC_SECRET` (it was pasted in a chat): Vercel + redeploy, GitHub
       secret, Supabase Vault (`vault.update_secret`)
