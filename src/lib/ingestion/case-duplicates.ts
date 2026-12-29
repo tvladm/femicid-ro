@@ -1,6 +1,6 @@
 import "server-only";
 import { writeAudit } from "@/lib/admin/audit";
-import { betterPrimary, lockCaseIn, mergeLockedCases, rankedArticlesOf, rankPrimaryArticleIn, setPrimaryArticleIn, type CaseRow } from "@/lib/admin/cases";
+import { betterPrimary, chosenPrimaries, lockCaseIn, mergeLockedCases, rankedArticlesOf, rankPrimaryArticleIn, setPrimaryArticleIn, type CaseRow } from "@/lib/admin/cases";
 import { AdminError } from "@/lib/admin/errors";
 import { actorLabel, AI_ACTOR, type Actor, type AdminUser } from "@/lib/auth/types";
 import { getPool, withTransaction, type Queryable } from "@/lib/db/pool";
@@ -13,6 +13,7 @@ import {
   findDuplicateGroupsWithAnthropic,
   getAnthropicConfig,
   type DuplicateGroupsAnswer,
+  siteOf,
   type DuplicateStep,
   type IncidentSummary,
 } from "./anthropic";
@@ -20,10 +21,12 @@ import { ArticleReader } from "./article-page";
 import { caseContexts, type CaseContext } from "./case-context";
 import { budgetDecision, estimateCost, priceFor, worstCaseCost } from "./costs";
 import {
-  ACROSS_COUNTIES_KEY,
+  ALL_CASES_KEY,
   clustersOf,
   labelCases,
   missingFacts,
+  PART_SIZE,
+  partsOf,
   planDuplicateChecks,
   UNKNOWN_COUNTY_KEY,
   validGroups,
@@ -41,15 +44,18 @@ import { aiSpendThisMonth, readIngestionSettings } from "./settings";
  * administrator once the queue is empty: the AI looks for published cases
  * that are the same incident, in two steps (owner's request, 26 December
  * 2026: it missed duplicates when it only saw headlines and bare facts, so it
- * now reads the articles). First it lists, per county, every set of cases that
- * could be one killing; then it decides each set with the articles read again
- * from their addresses (politely, in memory only; the stored facts are used
- * when a page cannot be read). Each group becomes one case, kept with the
- * article of the most trusted publication (SOURCE_RANKING), and the others
+ * now reads the articles). First it lists, per county and then over all
+ * cases at once, every set of cases that could be one killing; then it decides
+ * each set with all their articles, read again from their addresses (politely,
+ * in memory only; the stored facts are used when a page cannot be read), and
+ * chooses the one article that stays (owner's request, 29 December 2026; the
+ * order of publications, SOURCE_RANKING, settles articles that are as good).
+ * Each group becomes one case, the one with the chosen article, and the others
  * are merged into it (status "merged": off the site, kept in the database
  * and in the audit log, so a wrong merge can be traced). Facts the kept case
- * lacks are filled in from the merged ones when they agree. Every published
- * case also gets its best-ranked article as its one public source.
+ * lacks are filled in from the merged ones when they agree. Every other
+ * published case gets its best-ranked article as its one public source,
+ * unless somebody chose another one.
  */
 
 const CASE_NOUN = { one: "caz", many: "cazuri" };
@@ -61,7 +67,10 @@ const READING_MS = 30_000;
 /** No comparison starts in the last part of the run, so one that started can finish. */
 const LAST_START_MS = 60_000;
 /** Above this many cases, the first step sees the articles' addresses but not the notes about them. */
-const NOTES_LIMIT = 60;
+const NOTES_LIMIT = PART_SIZE;
+/** Articles listed for each case in the second step, and how many of them are read again. */
+const ARTICLES_PER_CASE = 8;
+const READ_PER_CASE = 3;
 /**
  * AI requests at the same time, and how often one is retried when the API
  * asks to slow down: small accounts have low limits per minute, and a limit
@@ -102,17 +111,19 @@ function limiter(n: number): <T>(fn: () => Promise<T>) => Promise<T> {
 
 const auditActor = (actor: Actor) => ({ userId: actor.userId, label: actorLabel(actor) });
 
-/** Every published case shows the article of its most trusted publication. */
+/** Every published case shows the article of its most trusted publication, unless another one was chosen. */
 async function rankAllPrimaries(admin: AdminUser): Promise<number> {
   const pool = getPool();
   const { rows } = await pool.query<{ id: string; primary_article_id: string | null }>(
     "select id, primary_article_id from femicid.cases where workflow_status = 'published'",
   );
   if (!rows.length) return 0;
-  const byCase = Map.groupBy(await rankedArticlesOf(pool, rows.map((r) => r.id)), (a) => a.caseId);
+  const ids = rows.map((r) => r.id);
+  const byCase = Map.groupBy(await rankedArticlesOf(pool, ids), (a) => a.caseId);
+  const chosen = await chosenPrimaries(pool, ids);
   let changed = 0;
   for (const r of rows) {
-    if (!betterPrimary(byCase.get(r.id) ?? [], r.primary_article_id)) continue;
+    if (chosen.has(r.id) || !betterPrimary(byCase.get(r.id) ?? [], r.primary_article_id)) continue;
     const done = await withTransaction(async (db) => {
       const row = await lockCaseIn(db, r.id);
       return row && row.workflow_status === "published" ? rankPrimaryArticleIn(db, admin, row) : false;
@@ -182,12 +193,17 @@ const FILL_LABELS: Record<keyof FillableFacts, string> = {
   previous_threats_documented: "previousThreatsDocumented",
 };
 
-/** Merges one group in one transaction; null when fewer than two of its cases are still published. */
+/**
+ * Merges one group in one transaction; null when fewer than two of its cases
+ * are still published. The article an administrator chose for one of the cases
+ * stays; then the one the AI chose; then the most trusted publication's.
+ */
 async function mergeGroup(
   admin: AdminUser,
   caseIds: string[],
   reason: string,
-): Promise<{ keptTitle: string; mergedTitles: string[]; publicChanged: boolean } | null> {
+  choice: { articleId: string; reason: string } | null,
+): Promise<{ keptId: string; keptArticleId: string; keptTitle: string; keptSite: string; keptReason: string | null; mergedIds: string[]; mergedTitles: string[] } | null> {
   return withTransaction(async (db) => {
     // A case merged moments ago (it can be in two comparisons) stands for the case that kept it.
     const { rows: current } = await db.query<{ id: string }>(
@@ -206,7 +222,10 @@ async function mergeGroup(
     }
     if (rows.length < 2) return null;
     const articles = await rankedArticlesOf(db, rows.map((r) => r.id));
-    const best = articles[0];
+    const byAdmin = [...(await chosenPrimaries(db, rows.map((r) => r.id)))].filter(([, by]) => by === "admin").map(([id]) => rows.find((r) => r.id === id)!.primary_article_id);
+    const adminChoice = byAdmin.length === 1 ? articles.find((a) => a.id === byAdmin[0]) : undefined;
+    const aiChoice = choice && !adminChoice ? articles.find((a) => a.id === choice.articleId && !a.provisional) : undefined;
+    const best = adminChoice ?? aiChoice ?? articles[0];
     if (!best) return null;
     const keeper = rows.find((r) => r.id === best.caseId)!;
     const others = rows.filter((r) => r !== keeper);
@@ -230,14 +249,31 @@ async function mergeGroup(
     }
     for (const other of others) await mergeLockedCases(db, AI_ACTOR, other, keeper, context);
     const fresh = await lockCaseIn(db, keeper.id);
-    if (fresh && fresh.primary_article_id !== best.id) await setPrimaryArticleIn(db, AI_ACTOR, fresh, best.id, { rule: "source_ranking", ...context });
-    return { keptTitle: titleOf(keeper), mergedTitles: others.map(titleOf), publicChanged: true };
+    if (fresh && fresh.primary_article_id !== best.id) await setPrimaryArticleIn(db, AI_ACTOR, fresh, best.id, { rule: aiChoice ? "ai_choice" : "source_ranking", ...context });
+    if (aiChoice) {
+      await writeAudit(db, auditActor(AI_ACTOR), {
+        action: "case.source_chosen",
+        entityType: "case",
+        entityId: keeper.id,
+        caseId: keeper.id,
+        details: { articleId: best.id, url: best.url, reason: choice!.reason, method: context.method, requestedBy: context.requestedBy },
+      });
+    }
+    return {
+      keptId: keeper.id,
+      keptArticleId: best.id,
+      keptTitle: keeper.display_title ?? best.title,
+      keptSite: siteOf(best.url),
+      keptReason: aiChoice ? choice!.reason : null,
+      mergedIds: others.map((r) => r.id),
+      mergedTitles: others.map(titleOf),
+    };
   });
 }
 
 function groupName(key: string): string {
   if (key === UNKNOWN_COUNTY_KEY) return "fără județ";
-  if (key === ACROSS_COUNTIES_KEY) return "județe diferite";
+  if (key === ALL_CASES_KEY) return "toate cazurile";
   return isCountyCode(key) ? getCounty(key).name : key;
 }
 
@@ -344,6 +380,7 @@ export async function checkPublishedDuplicates(admin: AdminUser, options: { maxM
       return reply.value;
     };
 
+    const byId = new Map(cases.map((c) => [c.id, c]));
     const recordOf = (c: PublishedCaseFacts, label: string, context: CaseContext | null): IncidentSummary => ({
       id: label,
       title: c.title,
@@ -356,39 +393,74 @@ export async function checkPublishedDuplicates(admin: AdminUser, options: { maxM
       context,
     });
 
-    /** The article of a case, from its most trusted publication that can be read now. */
-    const articleText = async (context: CaseContext | null, until: number): Promise<string | null> => {
-      for (const url of context?.urls.slice(0, 2) ?? []) {
-        const text = await reader.read(url, until);
-        if (text) return text;
-      }
-      return null;
+    /** Cases merged during this run, and the case that stands for each. */
+    const keptBy = new Map<string, string>();
+    const current = (id: string): string => (keptBy.has(id) ? current(keptBy.get(id)!) : id);
+    /** The sets decided in this run; the last pass does not ask about them again. */
+    const decidedSets: Set<string>[] = [];
+
+    /** First step for one list of cases: the sets that could be one killing. Null when it must be asked again. */
+    const propose = async (key: string, list: PublishedCaseFacts[], focus: string[] | null): Promise<string[][] | null> => {
+      const { labelOf, idOf } = labelCases(list);
+      const records = list.map((c) => {
+        const context = contexts.get(c.id) ?? null;
+        const notes = list.length <= NOTES_LIMIT || Boolean(focus?.includes(c.id));
+        return recordOf(c, labelOf.get(c.id)!, notes || !context ? context : { ...context, otherHeadlines: [], summary: null, reasons: [] });
+      });
+      const answer = await ask(key, "proposal", records, focus?.map((id) => labelOf.get(id)!) ?? null);
+      return answer && validGroups(answer.groups, idOf, focus).map((g) => g.caseIds);
     };
 
     /** Decides one set of similar cases with their articles, and merges the groups found. False when it must be asked again. */
-    const decideCluster = async (key: string, cluster: PublishedCaseFacts[]): Promise<boolean> => {
+    const decideCluster = async (key: string, ids: string[]): Promise<boolean> => {
+      if (stopReason || Date.now() > deadline) return false;
+      const cluster = [...new Set(ids.map(current))].map((id) => byId.get(id)!);
+      if (cluster.length < 2) return true;
       const until = Math.min(Date.now() + READING_MS, deadline);
-      const { labelOf, idOf } = labelCases(cluster);
-      const records = await Promise.all(
-        cluster.map(async (c) => {
-          const context = contexts.get(c.id) ?? null;
-          const text = await articleText(context, until);
-          return recordOf(c, labelOf.get(c.id)!, context && { ...context, text });
-        }),
+      const articles = cluster.map((c) => (contexts.get(c.id)?.articles ?? []).slice(0, ARTICLES_PER_CASE));
+      const texts = new Map<string, string>();
+      await Promise.all(
+        articles.flatMap((list) =>
+          list.slice(0, READ_PER_CASE).map(async (a, i) => {
+            const text = await reader.read(a.url, until, i > 0);
+            if (text) texts.set(a.id, text);
+          }),
+        ),
       );
+      const { labelOf, idOf } = labelCases(cluster);
+      const articleOf = new Map<string, string>();
+      const records = cluster.map((c, i) => ({
+        ...recordOf(c, labelOf.get(c.id)!, contexts.get(c.id) ?? null),
+        articles: articles[i].map((a) => {
+          const label = `A${articleOf.size + 1}`;
+          articleOf.set(label, a.id);
+          return { label, url: a.url, title: a.title, publishedOn: a.publishedOn, canBeKept: !a.provisional, text: texts.get(a.id) ?? null };
+        }),
+      }));
       const answer = await ask(key, "decision", records, null);
       if (!answer) return false;
       setsDecided++;
+      decidedSets.push(new Set([...ids, ...cluster.map((c) => c.id)]));
       for (const group of validGroups(answer.groups, idOf, null)) {
+        // An article that is not in the list, or belongs to a case outside the group, is not a choice (mergeGroup falls back to the ranking).
+        const articleId = group.keep ? articleOf.get(group.keep) : undefined;
+        const choice = articleId ? { articleId, reason: group.keepReason } : null;
         try {
-          const merged = await serialMerge(() => mergeGroup(admin, group.caseIds, group.reason));
+          const merged = await serialMerge(() => mergeGroup(admin, group.caseIds, group.reason, choice));
           if (!merged) continue;
-          casesMerged += merged.mergedTitles.length;
+          casesMerged += merged.mergedIds.length;
           publicChanged = true;
+          for (const id of merged.mergedIds) keptBy.set(id, merged.keptId);
+          const kept = contexts.get(merged.keptId);
+          if (kept) {
+            const all = [kept.articles, ...merged.mergedIds.map((id) => contexts.get(id)?.articles ?? [])].flat();
+            kept.articles = [...all.filter((a) => a.id === merged.keptArticleId), ...all.filter((a) => a.id !== merged.keptArticleId)];
+          }
           log(
             "info",
-            `${groupName(key)}: păstrat „${merged.keptTitle}”; unit cu el: ${merged.mergedTitles.map((t) => `„${t}”`).join(", ")}. Motiv: ${group.reason}`,
+            `${groupName(key)}: păstrat „${merged.keptTitle}” (${merged.keptSite})${merged.keptReason ? `, ales de AI: ${merged.keptReason}` : ""}`,
           );
+          log("info", `Unit cu el: ${merged.mergedTitles.map((t) => `„${t}”`).join(", ")}. Motiv: ${group.reason}`);
         } catch (error) {
           failures++;
           if (!(error instanceof AdminError)) console.error(error);
@@ -398,42 +470,50 @@ export async function checkPublishedDuplicates(admin: AdminUser, options: { maxM
       return true;
     };
 
-    const runTask = async (task: DuplicateCheckTask) => {
-      if (stopReason || Date.now() > deadline - LAST_START_MS) {
-        left++;
-        return;
-      }
-      const byId = new Map(task.cases.map((c) => [c.id, c]));
-      const groups: string[][] = [...task.pairs];
-      // Cases that only resemble each other across counties are already a short list.
-      if (task.key !== ACROSS_COUNTIES_KEY) {
-        const { labelOf, idOf } = labelCases(task.cases);
-        const records = task.cases.map((c) => {
-          const context = contexts.get(c.id) ?? null;
-          const notes = task.cases.length <= NOTES_LIMIT || Boolean(task.focus?.includes(c.id));
-          return recordOf(c, labelOf.get(c.id)!, notes || !context ? context : { ...context, otherHeadlines: [], summary: null, reasons: [] });
-        });
-        const proposal = await ask(task.key, "proposal", records, task.focus?.map((id) => labelOf.get(id)!) ?? null);
-        if (!proposal) {
-          left++;
-          return;
-        }
-        groups.push(...validGroups(proposal.groups, idOf, task.focus).map((g) => g.caseIds));
-      }
-      const clusters = clustersOf(groups, task.cases.map((c) => c.id));
-      const decided = await Promise.all(
-        clusters.map((ids) => (stopReason || Date.now() > deadline ? false : decideCluster(task.key, ids.map((id) => byId.get(id)!)))),
-      );
-      if (decided.every(Boolean)) checked[task.key] = loadedAt.toISOString();
+    const finish = (task: DuplicateCheckTask, complete: boolean) => {
+      if (complete) checked[task.key] = loadedAt.toISOString();
       else left++;
     };
 
-    const queue = [...tasks];
-    await Promise.all(
-      Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
-        for (let task = queue.shift(); task; task = queue.shift()) await runTask(task);
-      }),
-    );
+    const runTask = async (task: DuplicateCheckTask) => {
+      if (stopReason || Date.now() > deadline - LAST_START_MS) return finish(task, false);
+      const proposed = await propose(task.key, task.cases, task.focus);
+      if (!proposed) return finish(task, false);
+      const clusters = clustersOf([...task.pairs, ...proposed], task.cases.map((c) => c.id));
+      const decided = await Promise.all(clusters.map((ids) => decideCluster(task.key, ids)));
+      finish(task, decided.every(Boolean));
+    };
+
+    // The pass over all cases is asked for at once, but decided last: most of its sets were then decided with their county.
+    const overall = tasks.find((t) => t.key === ALL_CASES_KEY) ?? null;
+    const overallProposals =
+      overall && Date.now() <= deadline - LAST_START_MS ? Promise.all(partsOf(overall.cases).map((part) => propose(ALL_CASES_KEY, part, null))) : null;
+
+    overallProposals?.catch(() => undefined); // Awaited below; a failure must not surface before that.
+
+    const atOnce = async <T>(items: T[], run: (item: T) => Promise<void>): Promise<void> => {
+      const queue = [...items];
+      await Promise.all(
+        Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
+          for (let item = queue.shift(); item !== undefined; item = queue.shift()) await run(item);
+        }),
+      );
+    };
+    await atOnce(tasks.filter((t) => t !== overall), runTask);
+
+    if (overall) {
+      const proposals = (await overallProposals) ?? [null];
+      const known = (ids: string[]) => decidedSets.some((set) => ids.every((id) => set.has(id)));
+      const groups = [...overall.pairs, ...proposals.flatMap((p) => p ?? [])].filter((ids) => !known(ids));
+      const clusters = clustersOf(groups.map((ids) => [...new Set(ids.map(current))]), overall.cases.map((c) => c.id))
+        // Sets in which nothing changed since they were last decided keep their answer.
+        .filter((ids) => !overall.since || ids.some((id) => byId.get(id)!.updatedAt > overall.since! || [...keptBy.values()].includes(id)));
+      let complete = proposals.every((p) => p !== null);
+      await atOnce(clusters, async (ids) => {
+        if (!(await decideCluster(ALL_CASES_KEY, ids))) complete = false;
+      });
+      finish(overall, complete);
+    }
     await mergeChain;
 
     const checkedCount = Object.keys(checked).length;

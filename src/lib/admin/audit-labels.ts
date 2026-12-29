@@ -14,6 +14,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "case.merged": "a unit cazul cu alt caz",
   "case.merge_received": "a unit alt caz în acesta",
   "case.primary_article_changed": "a schimbat sursa principală",
+  "case.source_chosen": "a ales articolul afișat pentru caz",
   "article.added": "a adăugat o sursă",
   "article.updated": "a modificat o sursă",
   "article.removed": "a eliminat o sursă",

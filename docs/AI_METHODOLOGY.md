@@ -1,6 +1,6 @@
 # Article analysis methodology
 
-Current version: **`2026-12-v11`** (`METHODOLOGY_VERSION` in
+Current version: **`2026-12-v12`** (`METHODOLOGY_VERSION` in
 `src/lib/ingestion/extraction.ts`). Every stored extraction records the version
 and the analyser (`heuristic` or `anthropic`) that produced it.
 
@@ -311,7 +311,9 @@ the first three, Știrile ProTV, Digi24 and Antena 3; the rest is a proposal;
 `FEMICID_SOURCE_RANKING` replaces the list). The case's primary article is the
 best-ranked one with a real headline (never one guessed from the web address).
 When a report from a strictly more trusted publication is added to a case, it
-takes over as the source and title. The other articles stay linked in the database,
+takes over as the source and title. An article that somebody chose stays: the
+one an administrator made the main source, and the one the AI chose when it merged
+duplicates (`chosenPrimaries`, read from the audit log). The other articles stay linked in the database,
 visible to editors only, so they are not collected again as new incidents.
 
 ### Duplicates among published cases (`case-duplicates.ts`)
@@ -320,8 +322,10 @@ An administrator starts this check ("Caută duplicate cu AI" in
 `/admin/sincronizare`), meant for when the queue is empty. It has two steps:
 
 1. **Selection.** The model gets the published cases of one county at a time,
-   over the whole period, and lists every set that could be one killing,
-   doubtful ones included. It sees the headline, the extracted facts, the
+   over the whole period, and then all published cases at once, whatever their
+   county (in overlapping parts of 120 cases, in the order of time, when there
+   are more), and lists every set that could be one killing, doubtful ones
+   included. It sees the headline, the extracted facts, the
    article's address, and short forms of the publisher's description and the
    analysis' explanation (no database ids). Pairs that simple rules find
    close (similar facts, killed within 3 days, or reported within 10 days when
@@ -330,10 +334,16 @@ An administrator starts this check ("Caută duplicate cu AI" in
    same years, and cases of different counties are added when the victim's age
    and the time agree, or the headlines nearly do.
 2. **Decision.** Each set is decided on its own, with more effort, with the
-   verified quotes, and with the beginning of the articles, read again from their addresses for this
-   comparison only: robots.txt, per-site pauses and paywalls are respected as
+   verified quotes, and with all articles of its cases (up to 8 per case), the
+   first 3 of each case with the beginning of their text, read again from their
+   addresses for this comparison only: robots.txt, per-site pauses and paywalls are respected as
    in "Fetching", the text stays in memory and is never stored. A page that
-   cannot be read within 30 seconds is replaced by the stored facts.
+   cannot be read within 30 seconds is replaced by the stored facts. A set the
+   county pass already decided is not asked about again in the pass over all cases.
+   For each killing the model also names the one article that stays (owner's
+   request, 29 December 2026): the one that best documents the killing itself,
+   not a trial or reactions, with clear facts and a sober headline. The order of
+   publications settles articles that are about as good.
 
 When the API asks to slow down, the check waits and asks again; what it cannot
 finish in time is left for the next press.
@@ -344,7 +354,10 @@ relationship, the day of the killing or of the discovery) and which mean two
 killings. When neither the facts nor the articles let it tell, a record is left
 out; ids that are not in the list are ignored.
 
-For each group one case is kept, the one with the most trusted publication.
+For each group one case is kept, the one with the article the model chose, with
+its reason in the run log and the audit log (`case.source_chosen`). An article an
+administrator chose comes first; an answer that names no valid article falls back to
+the order of publications; an article whose headline was only guessed is never kept.
 The others become `merged`: off the site, but kept in the database and the
 audit log with the model's reason. A fact the kept case does not know is filled
 in only when the merged cases that state it agree (a locality only from the
@@ -403,6 +416,13 @@ deleted after 12 months, failed ones after 90 days.
   separate items (flagged as possible duplicates).
 
 ## Changelog
+
+- **2026-12-v12** (29 December 2026, owner's request: give the AI all articles
+  and let it choose which one stays): the duplicate check also compares all
+  published cases at once, across counties; the decision sees every article of
+  the cases and names the one that is kept; a chosen article is not replaced by
+  the ranking of publications. The article prompt, its schema and the discovery
+  rules are unchanged.
 
 - **2026-12-v11** (29 December 2026, after the owner found a published case
   without a county although its articles said "Buzău"): the county is filled in

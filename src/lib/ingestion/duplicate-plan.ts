@@ -4,8 +4,9 @@ import { daysApart, jaccard, POSSIBLE_THRESHOLD, scorePair, titleTokens } from "
  * Pure rules of the AI duplicate check among published cases (owner's
  * choice, 25 December 2026): one comparison per county over the whole period,
  * one for the cases without a county, compared with the cases of the same
- * years, and one for cases that resemble each other across counties. A
- * comparison is skipped when none of its cases changed since its last check.
+ * years, and one over all cases at once, whatever their county (owner's
+ * request, 29 December 2026). A comparison is skipped when none of its cases
+ * changed since its last check.
  * The model sees short labels (R1, R2…), never database ids.
  *
  * In each comparison the AI lists the sets of cases that could be one killing;
@@ -27,17 +28,23 @@ export interface PublishedCaseFacts {
 }
 
 export interface DuplicateCheckTask {
-  /** County code, "unknown" for the cases without a county, or "across" for cases of different counties. */
+  /** County code, "unknown" for the cases without a county, or "all" for every case. */
   key: string;
   cases: PublishedCaseFacts[];
   /** Ids of the cases every group must include (the cases without a county). */
   focus: string[] | null;
   /** Pairs that resemble each other by the rules, always decided by the AI. */
   pairs: [string, string][];
+  /** When this comparison was last made (null: never under the current methodology). */
+  since: Date | null;
 }
 
 export const UNKNOWN_COUNTY_KEY = "unknown";
-export const ACROSS_COUNTIES_KEY = "across";
+export const ALL_CASES_KEY = "all";
+
+/** Most cases in one request of the first step; a longer list is sent in overlapping parts, in the order of time. */
+export const PART_SIZE = 120;
+const PART_OVERLAP = 40;
 
 const CLOSE_DAYS = 3;
 const REPORTED_CLOSE_DAYS = 10;
@@ -101,7 +108,8 @@ function yearOf(c: PublishedCaseFacts): string | null {
 
 /**
  * The comparisons to make: one per county with two or more cases, one for the
- * cases without a county, one for resembling cases of different counties.
+ * cases without a county, and one over all cases when they are not all in one
+ * county. The last one finds the killings filed under different counties.
  */
 export function planDuplicateChecks(cases: PublishedCaseFacts[], lastChecked: Map<string, Date>): { tasks: DuplicateCheckTask[]; unchanged: number } {
   const byCounty = new Map<string, PublishedCaseFacts[]>();
@@ -110,7 +118,7 @@ export function planDuplicateChecks(cases: PublishedCaseFacts[], lastChecked: Ma
     if (!c.countyCode) unknown.push(c);
     else byCounty.set(c.countyCode, [...(byCounty.get(c.countyCode) ?? []), c]);
   }
-  const all: DuplicateCheckTask[] = [];
+  const all: Omit<DuplicateCheckTask, "since">[] = [];
   for (const [key, list] of [...byCounty].sort(([a], [b]) => a.localeCompare(b))) {
     if (list.length >= 2) all.push({ key, cases: list, focus: null, pairs: pairsOf(list, resembleInCounty) });
   }
@@ -120,17 +128,24 @@ export function planDuplicateChecks(cases: PublishedCaseFacts[], lastChecked: Ma
     const list = [...unknown, ...others];
     if (list.length >= 2) all.push({ key: UNKNOWN_COUNTY_KEY, cases: list, focus: unknown.map((c) => c.id), pairs: [] });
   }
-  const located = cases.filter((c) => c.countyCode);
-  const across = pairsOf(located, (a, b) => a.countyCode !== b.countyCode && resembleAcrossCounties(a, b));
-  if (across.length) {
-    const ids = new Set(across.flat());
-    all.push({ key: ACROSS_COUNTIES_KEY, cases: located.filter((c) => ids.has(c.id)), focus: null, pairs: across });
+  if (cases.length >= 2 && (byCounty.size > 1 || unknown.length)) {
+    const across = pairsOf(cases, (a, b) => Boolean(a.countyCode && b.countyCode) && a.countyCode !== b.countyCode && resembleAcrossCounties(a, b));
+    all.push({ key: ALL_CASES_KEY, cases, focus: null, pairs: across });
   }
-  const tasks = all.filter((t) => {
-    const last = lastChecked.get(t.key);
-    return !last || t.cases.some((c) => c.updatedAt > last);
-  });
+  const tasks = all
+    .map((t) => ({ ...t, since: lastChecked.get(t.key) ?? null }))
+    .filter((t) => !t.since || t.cases.some((c) => c.updatedAt > t.since!));
   return { tasks, unchanged: all.length - tasks.length };
+}
+
+/** A long list in parts that overlap, so cases close in time are always together in one of them. */
+export function partsOf<T>(list: T[], size = PART_SIZE, overlap = PART_OVERLAP): T[][] {
+  if (list.length <= size) return [list];
+  const parts: T[][] = [];
+  for (let start = 0; ; start += size - overlap) {
+    parts.push(list.slice(start, start + size));
+    if (start + size >= list.length) return parts;
+  }
 }
 
 /** Short labels for the model, and the way back to case ids. */
@@ -144,17 +159,28 @@ export function labelCases(cases: PublishedCaseFacts[]): { labelOf: Map<string, 
   return { labelOf, idOf };
 }
 
+export interface ProposedGroup {
+  ids: string[];
+  reason: string;
+  /** Label of the article the archive should show, and why (second step only). */
+  keep?: string;
+  keep_reason?: string;
+}
+
+export interface CaseGroup {
+  caseIds: string[];
+  reason: string;
+  keep: string | null;
+  keepReason: string;
+}
+
 /**
  * Keeps only well-formed groups: known labels, each case in one group at
  * most, two or more cases, and at least one focus case when there is a focus.
  */
-export function validGroups(
-  groups: { ids: string[]; reason: string }[],
-  idOf: Map<string, string>,
-  focus: string[] | null,
-): { caseIds: string[]; reason: string }[] {
+export function validGroups(groups: ProposedGroup[], idOf: Map<string, string>, focus: string[] | null): CaseGroup[] {
   const used = new Set<string>();
-  const out: { caseIds: string[]; reason: string }[] = [];
+  const out: CaseGroup[] = [];
   for (const g of groups) {
     const caseIds = [...new Set(g.ids.map((label) => idOf.get(label.trim().toUpperCase())).filter((id): id is string => Boolean(id)))].filter(
       (id) => !used.has(id),
@@ -162,7 +188,7 @@ export function validGroups(
     if (caseIds.length < 2) continue;
     if (focus && !caseIds.some((id) => focus.includes(id))) continue;
     caseIds.forEach((id) => used.add(id));
-    out.push({ caseIds, reason: g.reason.trim().slice(0, 300) });
+    out.push({ caseIds, reason: g.reason.trim().slice(0, 300), keep: g.keep?.trim().toUpperCase() || null, keepReason: (g.keep_reason ?? "").trim().slice(0, 300) });
   }
   return out;
 }

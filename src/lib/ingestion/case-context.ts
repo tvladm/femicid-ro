@@ -23,8 +23,8 @@ export function tellingQuotes(extraction: Extraction): string[] {
 export interface CaseContext extends ReportContext {
   /** Publication date of the case's primary article (the one whose headline the case shows). */
   reportedOn: string | null;
-  /** Addresses of the case's articles: the primary one, then the most trusted publication first. */
-  urls: string[];
+  /** The case's articles: the primary one, then the most trusted publication first. */
+  articles: { id: string; url: string; title: string; publishedOn: string | null; provisional: boolean }[];
 }
 
 /** The stored context of each case, keyed by case id. */
@@ -58,7 +58,7 @@ export async function caseContexts(db: Queryable, caseIds: string[]): Promise<Ma
     const analysed = ranked.flatMap((r) => (r.read ? [r.read] : [])).slice(0, MAX_REASONS);
     out.set(caseId, {
       url: ranked[0].url,
-      urls: ranked.map((r) => r.url),
+      articles: ranked.map(({ id, url, title, publishedOn, provisional }) => ({ id, url, title, publishedOn, provisional })),
       reportedOn: ranked[0].publishedOn,
       otherHeadlines: ranked.slice(1, 4).map((r) => r.title),
       summary: ranked.find((r) => r.summary)?.summary ?? null,

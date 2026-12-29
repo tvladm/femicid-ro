@@ -25,17 +25,20 @@ let rateLimited = 0;
  * The fake model. It proposes, and then groups, every record whose headline
  * says "Dublură", plus an id that does not exist. It overlooks the reports
  * about "Valea Fictivă" when proposing, and recognizes them when deciding,
- * only from the text of their articles.
+ * only from the text of their articles. When deciding, it keeps the article
+ * whose headline says "Relatarea potrivită", or answers a label that does not exist.
  */
 function fakeGroups(prompt: string, step: "proposal" | "decision") {
   const records = prompt.split(/^(?=id: R\d+;)/m).filter((r) => r.startsWith("id: R"));
   const idsOf = (test: (r: string) => boolean) => records.filter(test).map((r) => /^id: (R\d+)/.exec(r)![1]);
   const doubles = idsOf((r) => /^id: R\d+; headline: [^;]*Dublură/.test(r));
-  const valley = step === "decision" ? idsOf((r) => /^ {2}article: .*3 decembrie 2026/m.test(r)) : [];
+  const valley = step === "decision" ? idsOf((r) => /^ {4}text: .*3 decembrie 2026/m.test(r)) : [];
+  const chosen = /^ {2}article (A\d+): .*headline: [^;]*Relatarea potrivită/m.exec(prompt)?.[1] ?? "A99";
+  const choice = step === "decision" ? { keep: chosen, keep_reason: "Descrie cel mai clar crima, simulat." } : {};
   return {
     groups: [
-      ...(doubles.length > 1 ? [{ ids: [...doubles, "R999"], reason: "Același caz, simulat." }] : []),
-      ...(valley.length > 1 ? [{ ids: valley, reason: "Aceeași crimă, după textul articolelor." }] : []),
+      ...(doubles.length > 1 ? [{ ids: [...doubles, "R999"], reason: "Același caz, simulat.", ...choice }] : []),
+      ...(valley.length > 1 ? [{ ids: valley, reason: "Aceeași crimă, după textul articolelor.", ...choice }] : []),
     ],
   };
 }
@@ -144,7 +147,7 @@ describe("AI duplicate check among published cases", () => {
     await db.admin.query("insert into femicid.case_articles (case_id, article_id) values ($1, $2)", [other, better]);
 
     const result = await duplicates.checkPublishedDuplicates(admin);
-    expect(result).toMatchObject({ status: "succeeded", casesMerged: 2, primariesChanged: 1, aiCalls: 4, publicChanged: true });
+    expect(result).toMatchObject({ status: "succeeded", casesMerged: 2, primariesChanged: 1, aiCalls: 5, publicChanged: true });
 
     expect(await caseRow(first)).toMatchObject({ workflow_status: "merged", merged_into_id: best });
     expect(await caseRow(noCounty)).toMatchObject({ workflow_status: "merged", merged_into_id: best });
@@ -165,17 +168,20 @@ describe("AI duplicate check among published cases", () => {
     expect(audit[0].actor_label).toBe("Analiza AI (automat)");
     expect(audit[0].details).toMatchObject({ into: best, reason: "Același caz, simulat." });
     const { rows: runs } = await db.admin.query("select status, ai_calls, log from femicid.ingestion_runs order by started_at desc limit 1");
-    expect(runs[0]).toMatchObject({ status: "succeeded", ai_calls: 4 });
+    expect(runs[0]).toMatchObject({ status: "succeeded", ai_calls: 5 });
     expect(JSON.stringify(runs[0].log)).toContain("Cazuri unite: 2");
     const { rows: usage } = await db.admin.query("select count(*)::int as n from femicid.ai_usage where outcome = 'ok'");
-    expect(usage[0].n).toBe(4);
-    // Each comparison first proposes, then decides with more effort.
-    expect(prompts.map((p) => `${p.step} ${p.effort}`).sort()).toEqual(["decision high", "decision high", "proposal medium", "proposal medium"]);
+    expect(usage[0].n).toBe(5);
+    // Cluj, the cases without a county and all cases at once; what they find is decided with more effort, once.
+    expect(prompts.map((p) => `${p.step} ${p.effort}`).sort()).toEqual(["decision high", "decision high", "proposal medium", "proposal medium", "proposal medium"]);
   });
 
-  it("does not send the exact database ids, nor counties with a single case", () => {
+  it("does not send the exact database ids, and asks about a county with a single case only among all cases", () => {
     expect(prompts.map((p) => p.text).join("\n")).not.toContain(best);
-    expect(prompts.filter((p) => p.text.includes("Caz fictiv singur în județ"))).toHaveLength(0);
+    const single = prompts.filter((p) => p.text.includes("Caz fictiv singur în județ"));
+    expect(single).toHaveLength(1);
+    expect(single[0]).toMatchObject({ step: "proposal" });
+    expect(single[0].text).toContain("Alt caz fictiv din Cluj");
   });
 
   it("asks again only about counties that changed", async () => {
@@ -206,15 +212,60 @@ describe("AI duplicate check among published cases", () => {
 
     expect(await caseRow(one)).toMatchObject({ workflow_status: "merged", merged_into_id: two });
     expect(await caseRow(three)).toMatchObject({ workflow_status: "published" });
-    const [proposal, decision] = prompts.slice(sent);
-    expect(proposal.text).not.toContain("  article: ");
-    expect(decision.text.match(/^ {2}article: /gm)).toHaveLength(2);
+    const proposal = prompts.slice(sent).find((p) => p.step === "proposal")!;
+    const decisions = prompts.slice(sent).filter((p) => p.step === "decision");
+    // The pass over all cases finds nothing that was not already decided with the county.
+    expect(decisions).toHaveLength(1);
+    const [decision] = decisions;
+    expect(proposal.text).not.toMatch(/^ {4}text: /m);
+    expect(decision.text.match(/^ {4}text: /gm)).toHaveLength(2);
+    expect(decision.text.match(/^ {2}article A\d+: /gm)).toHaveLength(3);
     expect(news.requests).toContain("stiri.fictiv.test /stiri/femeie-ucisa-valea-fictiva");
     expect(news.requests).not.toContain("stiri.fictiv.test /privat/articol-interzis");
     // The text was only used for the comparison: nothing of it is stored.
     const { rows } = await db.admin.query("select log::text as log from femicid.ingestion_runs order by started_at desc limit 1");
     expect(rows[0].log).toContain("articole recitite: 2");
     expect(rows[0].log).not.toContain("potrivit polițiștilor");
+  }, 60_000);
+
+  it("finds one killing filed under two counties, and keeps the article the AI chose", async () => {
+    const trusted = await publishedCase({ title: "Dublură fictivă despre proces", url: "https://ziar.fictiv.test/proces", on: "2025-09-20", county: "BT" });
+    const clear = await publishedCase({ title: "Dublură fictivă. Relatarea potrivită", url: "https://altul.fictiv.test/crima", on: "2025-06-02", county: "NT", date: "2025-06-01" });
+    const third = await publishedCase({ title: "Dublură fictivă: reacții", url: "https://stiri.fictiv.test/reactii", on: "2025-06-05", county: "NT" });
+    // Only these are under test: the case kept earlier is also a "Dublură" for the fake model.
+    await db.admin.query("update femicid.cases set workflow_status = 'unpublished' where id = $1", [best]);
+
+    expect(await duplicates.checkPublishedDuplicates(admin)).toMatchObject({ status: "succeeded", casesMerged: 2 });
+    expect(await caseRow(trusted)).toMatchObject({ workflow_status: "merged", merged_into_id: clear });
+    expect(await caseRow(third)).toMatchObject({ workflow_status: "merged", merged_into_id: clear });
+    // Not the first publication in the order of trust, but the one the AI chose.
+    expect(await caseRow(clear)).toMatchObject({ workflow_status: "published", source: "https://altul.fictiv.test/crima", county_code: "NT" });
+    const { rows: audit } = await db.admin.query("select actor_label, details from femicid.audit_logs where action = 'case.source_chosen' and case_id = $1 order by id desc limit 1", [clear]);
+    expect(audit[0]).toMatchObject({ actor_label: "Analiza AI (automat)", details: { url: "https://altul.fictiv.test/crima", reason: "Descrie cel mai clar crima, simulat." } });
+    const { rows: runs } = await db.admin.query("select log::text as log from femicid.ingestion_runs order by started_at desc limit 1");
+    expect(runs[0].log).toContain("(altul.fictiv.test), ales de AI: Descrie cel mai clar crima, simulat.");
+
+    // The choice lasts: pressing again does not put the most trusted publication back.
+    expect(await duplicates.checkPublishedDuplicates(admin)).toMatchObject({ status: "succeeded", casesMerged: 0, primariesChanged: 0 });
+    expect(await caseRow(clear)).toMatchObject({ source: "https://altul.fictiv.test/crima" });
+    await db.admin.query("update femicid.cases set workflow_status = 'published' where id = $1", [best]);
+    await db.admin.query("update femicid.cases set workflow_status = 'unpublished' where id = $1", [clear]);
+  }, 60_000);
+
+  it("keeps the article an administrator chose, whatever the ranking and the AI say", async () => {
+    const cases = await import("@/lib/admin/cases");
+    const mine = await publishedCase({ title: "Caz ales de administrator, fictiv", url: "https://ziar.fictiv.test/al-meu", on: "2025-02-01", county: "TL", date: "2025-02-01" });
+    const chosen = await article("https://altul.fictiv.test/ales", "Dublură fictivă aleasă de administrator", "2025-02-02");
+    await db.admin.query("insert into femicid.case_articles (case_id, article_id) values ($1, $2)", [mine, chosen]);
+    await cases.setPrimaryArticle(admin, mine, chosen);
+    const twin = await publishedCase({ title: "Dublură fictivă. Relatarea potrivită", url: "https://stiri.fictiv.test/geaman", on: "2025-02-03", county: "TL", date: "2025-02-01" });
+    await db.admin.query("update femicid.cases set workflow_status = 'unpublished' where id = $1", [best]);
+
+    expect(await duplicates.checkPublishedDuplicates(admin)).toMatchObject({ status: "succeeded", casesMerged: 1, primariesChanged: 0 });
+    expect(await caseRow(twin)).toMatchObject({ workflow_status: "merged", merged_into_id: mine });
+    expect(await caseRow(mine)).toMatchObject({ workflow_status: "published", source: "https://altul.fictiv.test/ales" });
+    await db.admin.query("update femicid.cases set workflow_status = 'published' where id = $1", [best]);
+    await db.admin.query("update femicid.cases set workflow_status = 'unpublished' where id = $1", [mine]);
   }, 60_000);
 
   it("changes nothing and asks again next time when the answer is unusable", async () => {

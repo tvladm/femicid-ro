@@ -382,7 +382,9 @@ encrypted backups, private stage first).
       so its quality with the real one still has to be confirmed on the published cases)
 - [x] County filled in from the city the articles name, for new and already published cases, without
       new AI requests (methodology `2026-12-v11`); "Fără județ" filter in Admin → Cazuri
-- [ ] Owner: press "Caută duplicate cu AI" again under `2026-12-v11`, after the first run has filled in
+- [x] Duplicate check over all published cases at once, with every article of similar cases; the AI
+      chooses the article that stays (methodology `2026-12-v12`; tests use a fake model)
+- [ ] Owner: press "Caută duplicate cu AI" again under `2026-12-v12`, after the first run has filled in
       the counties, then check Iași and Buzău
 - [ ] Check `src/lib/geography/cities.ts` against the official register of localities (SIRUTA)
 - [ ] Undo for a merged case (today a wrong merge can only be repaired by hand)

@@ -50,18 +50,19 @@ export async function fetchArticlePage(rawUrl: string, policy: HostPolicy, onReq
 
 /**
  * Reads articles again for a comparison. Each article is read at most once,
- * one at a time per site; an article that cannot be read in time is simply
- * missing (null), and the comparison uses the stored facts instead.
+ * one at a time per site, the main article of a case before its other ones;
+ * an article that cannot be read in time is simply missing (null), and the
+ * comparison uses the stored facts instead.
  */
 export class ArticleReader {
   private readonly texts = new Map<string, string>();
   private readonly failed = new Set<string>();
-  private readonly turns = new Map<string, Promise<unknown>>();
+  private readonly queues = new Map<string, { main: (() => Promise<void>)[]; extra: (() => Promise<void>)[] }>();
   pagesRead = 0;
 
   constructor(private readonly policy: HostPolicy) {}
 
-  async read(url: string, until: number): Promise<string | null> {
+  async read(url: string, until: number, extra = false): Promise<string | null> {
     let host: string;
     try {
       const parsed = new URL(url);
@@ -70,9 +71,29 @@ export class ArticleReader {
     } catch {
       return null; // The fictional demo articles have local addresses.
     }
-    const turn = (this.turns.get(host) ?? Promise.resolve()).then(() => this.readNow(url, until));
-    this.turns.set(host, turn);
-    return turn;
+    const known = this.texts.get(url);
+    if (known) return known;
+    if (this.failed.has(url)) return null;
+    return new Promise((resolve) => {
+      // Nobody waits longer than asked; a page that arrives later still serves the next comparison.
+      const timer = setTimeout(() => resolve(null), Math.max(0, until - Date.now()));
+      const job = async () => {
+        const text = await this.readNow(url, until);
+        clearTimeout(timer);
+        resolve(text);
+      };
+      const running = this.queues.get(host);
+      if (running) {
+        running[extra ? "extra" : "main"].push(job);
+        return;
+      }
+      const queue = { main: [] as (() => Promise<void>)[], extra: [] as (() => Promise<void>)[] };
+      this.queues.set(host, queue);
+      void (async () => {
+        for (let next: (() => Promise<void>) | undefined = job; next; next = queue.main.shift() ?? queue.extra.shift()) await next();
+        this.queues.delete(host);
+      })();
+    });
   }
 
   private async readNow(url: string, until: number): Promise<string | null> {

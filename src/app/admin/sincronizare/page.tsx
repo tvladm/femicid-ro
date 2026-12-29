@@ -98,7 +98,7 @@ export default async function SyncPage() {
       {admin.role === "admin" && aiActive && (
         <Section
           title="Duplicate între cazurile publicate"
-          description="AI-ul caută în fiecare județ, pe toată perioada, cazurile publicate care par același incident (și pe cele fără județ sau trecute la județe diferite), apoi recitește articolele lor de pe site-urile de știri și decide. Pentru fiecare incident găsit de mai multe ori rămâne un singur caz, cu articolul publicației celei mai de încredere; celelalte sunt unite cu el și nu mai apar pe site (rămân în baza de date și în jurnal). Județele în care nu s-a schimbat nimic de la ultima verificare sunt sărite. Costă câțiva cenți, în limita bugetului lunar."
+          description="AI-ul primește toate cazurile publicate, întâi pe județe, apoi pe toate odată, și le caută pe cele care par același incident. Pentru ele primește toate articolele, recitite de pe site-urile de știri unde se poate, hotărăște care descriu aceeași crimă și alege articolul care rămâne (între articole la fel de bune contează ordinea publicațiilor). Celelalte sunt unite cu el și nu mai apar pe site (rămân în baza de date și în jurnal). Un articol ales de dumneavoastră ca sursă principală rămâne. Cazurile în care nu s-a schimbat nimic de la ultima verificare sunt sărite. O verificare completă costă de obicei sub 50 de cenți, în limita bugetului lunar."
         >
           {queued > 0 && (
             <p className="mb-3 text-[0.9375rem] text-ink-2">

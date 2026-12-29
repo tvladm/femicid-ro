@@ -120,7 +120,7 @@ export default async function AboutPage() {
         </p>
         <p>
           Un incident relatat de mai multe publicații este înregistrat o singură dată. Arhiva trimite către un singur articol pentru fiecare
-          caz, al publicației considerate cea mai de încredere dintre cele care au relatat incidentul. Informațiile pe care sursele nu le
+          caz, de regulă al publicației considerate cea mai de încredere dintre cele care au relatat incidentul. Informațiile pe care sursele nu le
           precizează rămân marcate ca necunoscute: nu sunt deduse și nu sunt completate prin presupuneri.
         </p>
         <p>

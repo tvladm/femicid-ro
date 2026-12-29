@@ -402,10 +402,29 @@ export function betterPrimary(ranked: RankedArticle[], currentId: string | null)
 }
 
 /**
+ * The cases whose current primary article somebody chose: an administrator, or
+ * the AI when it merged duplicates. The ranking of publications does not undo it.
+ */
+export async function chosenPrimaries(db: Queryable, caseIds: string[]): Promise<Map<string, "admin" | "ai">> {
+  const { rows } = await db.query<{ case_id: string; by_admin: boolean }>(
+    `select c.id as case_id, bool_or(l.actor_id is not null) as by_admin
+       from femicid.cases c join femicid.audit_logs l on l.case_id = c.id
+      where c.id = any($1::uuid[]) and c.primary_article_id is not null
+        and ((l.action = 'case.source_chosen' and l.details->>'articleId' = c.primary_article_id::text)
+          or (l.action = 'case.primary_article_changed' and l.actor_id is not null and not (l.details ? 'rule')
+              and l.details #>> '{changes,primaryArticleId,to}' = c.primary_article_id::text))
+      group by c.id`,
+    [caseIds],
+  );
+  return new Map(rows.map((r) => [r.case_id, r.by_admin ? "admin" : "ai"]));
+}
+
+/**
  * A case shows one publication (owner's choice, 25 December 2026): makes the
  * article of the most trusted publication (SOURCE_RANKING) its primary,
- * public one, unless the current one is trusted as much. The case row must
- * already be locked. True when it changed.
+ * public one, unless the current one is trusted as much or was chosen
+ * (chosenPrimaries). The case row must already be locked. True when it
+ * changed.
  */
 export async function rankPrimaryArticleIn(
   db: pg.PoolClient,
@@ -414,7 +433,7 @@ export async function rankPrimaryArticleIn(
   context: Record<string, unknown> = {},
 ): Promise<boolean> {
   const best = betterPrimary(await rankedArticlesOf(db, [row.id]), row.primary_article_id);
-  if (!best) return false;
+  if (!best || (await chosenPrimaries(db, [row.id])).size) return false;
   await setPrimaryArticleIn(db, admin, row, best.id, { rule: "source_ranking", ...context });
   return true;
 }

@@ -18,7 +18,7 @@ import { foldRomanian, quoteKey, truncate } from "./text";
  * Changing these rules or the prompt means bumping METHODOLOGY_VERSION and
  * documenting the change in docs/AI_METHODOLOGY.md.
  */
-export const METHODOLOGY_VERSION = "2026-12-v11";
+export const METHODOLOGY_VERSION = "2026-12-v12";
 
 export const EVIDENCE_FIELDS = [
   "classification",
