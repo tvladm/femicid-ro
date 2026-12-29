@@ -38,6 +38,7 @@ const FAKE_EXTRACTION = {
   previous_domestic_violence: null,
   previous_protection_order: null,
   previous_threats: null,
+  femicide_basis: "partner",
   classification_reason: "Analiză de test (răspuns simulat).",
   supporting_evidence: [
     { field: "victim_count", quote: "o femeie a fost ucisă de concubin" },
@@ -51,6 +52,7 @@ const NOT_RELEVANT = {
   ...FAKE_EXTRACTION,
   is_candidate: false,
   classification: "not_relevant",
+  femicide_basis: "none",
   victim_count: null,
   victims: [],
   classification_reason: "Articolul de test nu descrie uciderea unei femei.",
@@ -87,6 +89,7 @@ const RETOLD_FEMICIDE = { ...CLEAR_FEMICIDE, incident_date: "2026-12-08", locali
 
 function fakeAnswer(raw: string) {
   const body = JSON.parse(raw);
+  if (JSON.stringify(body.system).includes("check a published record")) return { verdict: "femicide", basis: "partner", women_ages: [], reason: "Răspuns simulat." };
   if (JSON.stringify(body.system).includes("one record per incident")) {
     // Same-incident question: the "campionatul" and "alte detalii" reports are about the first record listed.
     const prompt: string = body.messages[0].content;

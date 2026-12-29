@@ -39,6 +39,13 @@ export interface DuplicateCheckTask {
   since: Date | null;
 }
 
+/**
+ * Version of the duplicate rules, for skipping what did not change since the
+ * last check. Raised together with METHODOLOGY_VERSION, but only when this
+ * check changes, so other changes do not make it repeat (and cost) everything.
+ */
+export const DUPLICATE_RULES_VERSION = "2026-12-v12";
+
 export const UNKNOWN_COUNTY_KEY = "unknown";
 export const ALL_CASES_KEY = "all";
 

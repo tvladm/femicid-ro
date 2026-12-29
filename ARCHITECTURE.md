@@ -196,6 +196,7 @@ touch the network, the database or secrets (a unit test checks this).
 | `incident.ts`, `incident-review.ts` | Merging an incident group's facts (pure); one-click decisions on a whole group (approve and publish, add to case, reject, detach) |
 | `anthropic.ts`, `costs.ts` | Optional language-model analyser, price table, worst-case budget check |
 | `analyze.ts` | Chooses the analyser: cache → budget → model, falling back to the heuristic |
+| `definition-check.ts` | One AI check of the cases published before the AI followed the published definition: withdraws the others, corrects victims; a few cases in every run |
 | `case-county.ts` | County of cases whose articles name only a city: for later reports, and one pass over published cases per methodology version (no AI) |
 | `dedup.ts` | Duplicate scoring against cases and candidates (pure) |
 | `pipeline.ts` | `runSync`: advisory lock, discovery (all source kinds), backfill steps (≤ 40% of the run), claim with lease (`FOR UPDATE SKIP LOCKED`, new reports first, hosts interleaved), fetch, analyse, dedup, automatic grouping, backoff, retention cleanup, run log |

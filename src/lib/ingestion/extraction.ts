@@ -18,7 +18,7 @@ import { foldRomanian, quoteKey, truncate } from "./text";
  * Changing these rules or the prompt means bumping METHODOLOGY_VERSION and
  * documenting the change in docs/AI_METHODOLOGY.md.
  */
-export const METHODOLOGY_VERSION = "2026-12-v12";
+export const METHODOLOGY_VERSION = "2026-12-v13";
 
 export const EVIDENCE_FIELDS = [
   "classification",
@@ -62,18 +62,29 @@ export const ModelExtractionSchema = z.object({
 export type ModelExtraction = z.infer<typeof ModelExtractionSchema>;
 
 /**
+ * Which part of the published definition a killing meets (/despre, UN
+ * statistical framework): the killer is her partner, her family, or somebody
+ * else with a gender-related motive.
+ */
+export const FEMICIDE_BASES = ["partner", "family", "gender_motive", "none"] as const;
+export type FemicideBasis = (typeof FEMICIDE_BASES)[number];
+
+/**
  * What the AI must answer: its classification is a final decision (owner's
  * choice, 24 December 2026), so it has no "requires_review". The stored
  * form keeps the three values, which the rule-based analyser still uses.
  */
 export const AiExtractionSchema = ModelExtractionSchema.extend({
   classification: z.enum(["possible_femicide", "not_relevant"]),
+  femicide_basis: z.enum(FEMICIDE_BASES),
 });
 
 /** Stored form (candidate_articles.extraction). */
 export interface Extraction extends Omit<ModelExtraction, "county"> {
   county: CountyCode | null;
   requires_human_review: true;
+  /** Only in AI analyses since 2026-12-v13. */
+  femicide_basis?: FemicideBasis | null;
   /** Fields with a value but without a verified quote. */
   unsupported_fields: EvidenceField[];
   /** Notes from validation, in Romanian. */
@@ -83,6 +94,7 @@ export interface Extraction extends Omit<ModelExtraction, "county"> {
 export const StoredExtractionSchema = ModelExtractionSchema.extend({
   county: z.string().nullable(),
   requires_human_review: z.literal(true),
+  femicide_basis: z.enum(FEMICIDE_BASES).nullish(),
   unsupported_fields: z.array(z.enum(EVIDENCE_FIELDS)),
   notes: z.array(z.string()),
 });
@@ -132,7 +144,7 @@ const FIELD_HAS_VALUE: Record<EvidenceField, (e: Extraction) => boolean> = {
 };
 
 /** Validates an analyser's output against the article; never throws. */
-export function sanitizeExtraction(raw: ModelExtraction, source: SourceMaterial, today: string): Extraction {
+export function sanitizeExtraction(raw: ModelExtraction & { femicide_basis?: FemicideBasis }, source: SourceMaterial, today: string): Extraction {
   const notes: string[] = [];
   const county = resolveCounty(raw.county);
   if (raw.county && !county) notes.push(`Județul „${truncate(raw.county, 60)}” nu a fost recunoscut și a fost ignorat.`);
@@ -187,9 +199,16 @@ export function sanitizeExtraction(raw: ModelExtraction, source: SourceMaterial,
     supporting_evidence: evidence,
     contradictions: raw.contradictions.map((c) => truncate(c.trim(), 400)).filter(Boolean).slice(0, 10),
     requires_human_review: true,
+    ...(raw.femicide_basis ? { femicide_basis: raw.femicide_basis } : {}),
     unsupported_fields: [],
     notes,
   };
+  // A verdict that names no part of the definition is not one.
+  if (extraction.femicide_basis === "none" && extraction.classification === "possible_femicide") {
+    extraction.classification = "not_relevant";
+    extraction.is_candidate = false;
+    notes.push("Analiza nu a indicat niciun criteriu din definiția femicidului, deci articolul nu este tratat ca femicid.");
+  }
   // A non-candidate cannot be "possible femicide".
   if (!extraction.is_candidate && extraction.classification === "possible_femicide") extraction.classification = "requires_review";
   extraction.unsupported_fields = EVIDENCE_FIELDS.filter(

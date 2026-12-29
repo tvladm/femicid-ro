@@ -1,6 +1,6 @@
 # Article analysis methodology
 
-Current version: **`2026-12-v12`** (`METHODOLOGY_VERSION` in
+Current version: **`2026-12-v13`** (`METHODOLOGY_VERSION` in
 `src/lib/ingestion/extraction.ts`). Every stored extraction records the version
 and the analyser (`heuristic` or `anthropic`) that produced it.
 
@@ -136,7 +136,8 @@ rules, which mirror SPEC §22:
    any indication; a follow-up gives the incident year when stated.
 5. Completed vs attempted killing; multiple incidents flagged, the main one
    extracted.
-6. All victims listed; `victim_count` only when clear.
+6. Only the women and girls who were killed are listed as victims (never men,
+   boys, wounded people or the killer); `victim_count` only when clear.
 7. Allegations are not facts.
 8. County/locality/area type only when explicit; the locality is where the
    killing happened, and a city is always given as locality, also when it shares
@@ -145,13 +146,27 @@ rules, which mirror SPEC §22:
    article explicitly says so.
 10. A verbatim quote for every non-null field.
 11. Contradictions listed.
-12. Classification is a final decision: `possible_femicide` (a woman or girl
-    killed by another person in Romania) or `not_relevant` (everything else:
-    attempts, accidents, suicides, men killed, abroad, roundups).
+12. Classification is a final decision: `possible_femicide` (a killing that
+    meets the definition below; `femicide_basis` names the part it meets) or
+    `not_relevant` (everything else: other killings of women, attempts,
+    accidents, suicides, men killed, abroad, roundups).
 13. A short Romanian explanation of the decision and its uncertainties.
 14. No stereotypes, sensational language, or unnecessary identifying details.
 15. Confidence is not proof: uncertain facts stay null; the classification
     is still one of the two values.
+
+**The definition (`FEMICIDE_DEFINITION`).** The same text is given to the model
+for every decision about femicide, and it mirrors the criteria published on
+/despre (UNODC and UN Women statistical framework, 2022): a woman or girl was
+killed in Romania by the intentional act of another person, **and** the killer
+is her current or former partner (`partner`), a member of her family
+(`family`), or somebody else while the article states at least one sign of a
+gender-related motive (`gender_motive`): earlier harassment, threats or abuse
+by him, rejection, sexual violence, abduction, trafficking or exploitation, sex
+work, mutilation, a body left in public, an attack because she was a woman. A
+killing about which the article gives neither the relation nor any sign is not
+accepted. A femicide verdict with the basis `none` is turned into
+`not_relevant` in code (`sanitizeExtraction`).
 
 **Cache.** An article with the same content hash and methodology version that
 was already analysed by the model is not sent again; the stored extraction is
@@ -166,10 +181,9 @@ likely irrelevant articles alike.
 owner chose that the AI decides every article on its own and that the owner
 checks the published cases periodically, withdrawing the wrong ones; nobody
 sorts articles by hand. The model's `classification` therefore has only two
-values (`AiExtractionSchema`): `possible_femicide` (a woman or girl killed by
-another person in Romania, a completed killing, even when the perpetrator or
-motive is not yet known) and `not_relevant` (everything else, including
-attempts where she survived, accidents, suicides and natural deaths with no
+values (`AiExtractionSchema`): `possible_femicide` (a completed killing in
+Romania that meets the definition above) and `not_relevant` (everything else,
+including killings of women outside the definition, attempts where she survived, accidents, suicides and natural deaths with no
 suspected killer, men or boys killed, incidents abroad and roundups). The
 decision (`auto-publish.ts`) is applied right after the analysis:
 
@@ -316,6 +330,31 @@ one an administrator made the main source, and the one the AI chose when it merg
 duplicates (`chosenPrimaries`, read from the audit log). The other articles stay linked in the database,
 visible to editors only, so they are not collected again as new incidents.
 
+### Published cases against the definition (`definition-check.ts`)
+
+Until version 13 the AI accepted any killing of a woman, wider than the
+definition on /despre. The cases published before are therefore checked once
+(owner's choice, 29 December 2026), a few in every ordinary run after the new
+articles, within the same budget and per-run call limit. Cases with an article
+analysed under the definition, and cases created after the check began, are
+skipped. Each request gets the stored facts and the case's articles, up to
+three of them read again where robots.txt and the publisher allow it.
+
+- *not a femicide* (or a femicide verdict that names no part of the
+  definition): the case is withdrawn, with the classification "Exclus";
+- *unclear*, although an article could be read: withdrawn as "Informații
+  insuficiente", as /despre says; with no article to read, the case stays and
+  the run log counts it;
+- *femicide*: the case stays, and its victims are reduced to the women and
+  girls who were killed when the answer gives fewer than recorded. Victims an
+  administrator set are not changed, and the number is never raised.
+
+Nothing is deleted. The audit log keeps the reason (`case.unpublished`) and the
+answer (`case.definition_checked`); the latter also prevents a second check, so
+a case an administrator puts back stays. When a later article about a case the
+AI withdrew shows that it is a femicide, the case returns on its own
+(`restoreIfWithdrawnByAi`); a case an administrator withdrew does not.
+
 ### Duplicates among published cases (`case-duplicates.ts`)
 
 An administrator starts this check ("Caută duplicate cu AI" in
@@ -415,7 +454,20 @@ deleted after 12 months, failed ones after 90 days.
   the heuristic analyser, reports that omit them are not grouped and appear as
   separate items (flagged as possible duplicates).
 
+- A first report that does not say who killed the woman is rejected (the
+  definition cannot be checked). The case is published when a later report
+  names the relation, but a later report without the date of the killing is
+  rejected as probably an older case, so such a case can be missed.
+
 ## Changelog
+
+- **2026-12-v13** (29 December 2026, owner's choice, after comparing the totals
+  with those of a civil society monitor): the article prompt follows the
+  definition published on /despre instead of accepting any killing of a woman;
+  new field `femicide_basis`; victims are only the women and girls who were
+  killed; cases published earlier are checked once against the definition. The
+  duplicate rules and the discovery rules are unchanged (duplicates have their
+  own `DUPLICATE_RULES_VERSION`, so this change does not repeat that check).
 
 - **2026-12-v12** (29 December 2026, owner's request: give the AI all articles
   and let it choose which one stays): the duplicate check also compares all

@@ -23,6 +23,7 @@ import { budgetDecision, estimateCost, priceFor, worstCaseCost } from "./costs";
 import {
   ALL_CASES_KEY,
   clustersOf,
+  DUPLICATE_RULES_VERSION,
   labelCases,
   missingFacts,
   PART_SIZE,
@@ -34,7 +35,6 @@ import {
   type FillableFacts,
   type PublishedCaseFacts,
 } from "./duplicate-plan";
-import { METHODOLOGY_VERSION } from "./extraction";
 import { HostPolicy } from "./host-policy";
 import { LOCK_KEY } from "./pipeline";
 import { aiSpendThisMonth, readIngestionSettings } from "./settings";
@@ -169,7 +169,7 @@ async function publishedFacts(db: Queryable): Promise<PublishedCaseFacts[]> {
 async function lastChecks(db: Queryable): Promise<Map<string, Date>> {
   const { rows } = await db.query<{ checked: Record<string, string> | null }>(
     "select details->'checked' as checked from femicid.audit_logs where action = 'duplicates.checked' and details->>'methodology' = $1 order by occurred_at desc limit 200",
-    [METHODOLOGY_VERSION],
+    [DUPLICATE_RULES_VERSION],
   );
   const out = new Map<string, Date>();
   for (const r of rows) {
@@ -531,7 +531,7 @@ export async function checkPublishedDuplicates(admin: AdminUser, options: { maxM
         entityType: "settings",
         entityId: null,
         caseId: null,
-        details: { checked, methodology: METHODOLOGY_VERSION, casesMerged, primariesChanged, aiCalls },
+        details: { checked, methodology: DUPLICATE_RULES_VERSION, casesMerged, primariesChanged, aiCalls },
       });
     }
     const status = failures || left ? "partial" : "succeeded";

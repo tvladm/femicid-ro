@@ -5,7 +5,7 @@ import { findDuplicates, scorePair, type IncidentFacts } from "@/lib/ingestion/d
 import { readExtraction, resolveCounty, sanitizeExtraction, type ModelExtraction } from "@/lib/ingestion/extraction";
 import { FeedParseError, parseFeed } from "@/lib/ingestion/feeds";
 import { FetchError, validateFetchUrl } from "@/lib/ingestion/fetcher";
-import { aiSetupState, hasServerSideFallback } from "@/lib/ingestion/anthropic";
+import { aiSetupState, DEFINITION_CHECK_PROMPT, FEMICIDE_DEFINITION, hasServerSideFallback, SYSTEM_PROMPT } from "@/lib/ingestion/anthropic";
 import { heuristicExtraction, matchesTopic } from "@/lib/ingestion/heuristic";
 import { extractArticlePage } from "@/lib/ingestion/html";
 import { caseFieldsFromExtraction } from "@/lib/ingestion/labels";
@@ -189,6 +189,19 @@ describe("validation of analyser output", () => {
     expect(e.unsupported_fields).toContain("county");
     expect(readExtraction(JSON.parse(JSON.stringify(e)))?.county).toBe("SV");
     expect(readExtraction({ nonsense: true })).toBeNull();
+  });
+
+  it("does not accept a femicide verdict that names no part of the definition", () => {
+    const e = sanitizeExtraction({ ...raw({ is_candidate: true, classification: "possible_femicide" }), femicide_basis: "none" }, ARTICLE, "2026-12-20");
+    expect(e).toMatchObject({ classification: "not_relevant", is_candidate: false, femicide_basis: "none" });
+    const partner = sanitizeExtraction({ ...raw({ is_candidate: true, classification: "possible_femicide" }), femicide_basis: "partner" }, ARTICLE, "2026-12-20");
+    expect(readExtraction(JSON.parse(JSON.stringify(partner)))).toMatchObject({ classification: "possible_femicide", femicide_basis: "partner" });
+    // Analyses made before the field existed are still readable.
+    expect(sanitizeExtraction(raw({}), ARTICLE, "2026-12-20")).not.toHaveProperty("femicide_basis");
+  });
+
+  it("gives every AI decision the definition published on /despre", () => {
+    for (const prompt of [SYSTEM_PROMPT, DEFINITION_CHECK_PROMPT]) expect(prompt).toContain(FEMICIDE_DEFINITION);
   });
 
   it("resolves county names and codes", () => {

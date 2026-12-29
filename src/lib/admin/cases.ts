@@ -516,6 +516,75 @@ export async function transitionCaseIn(
   }
 }
 
+/** Takes a published case off the site because it does not meet the published definition; the row must already be locked. */
+export async function withdrawByDefinitionIn(
+  db: pg.PoolClient,
+  admin: Actor,
+  row: CaseRow,
+  classification: "excluded" | "insufficient_information",
+  reason: string,
+): Promise<MutationResult> {
+  const result = await transitionCaseIn(db, admin, row.id, null, "unpublish", reason);
+  await setClassificationIn(db, admin, row, classification);
+  return result;
+}
+
+async function setClassificationIn(db: pg.PoolClient, admin: Actor, row: Pick<CaseRow, "id" | "classification_status">, to: ClassificationStatus) {
+  if (row.classification_status === to) return;
+  await db.query("update femicid.cases set classification_status = $2 where id = $1", [row.id, to]);
+  await writeAudit(db, actorOf(admin), {
+    action: "case.updated",
+    entityType: "case",
+    entityId: row.id,
+    caseId: row.id,
+    details: { changes: { classificationStatus: { from: row.classification_status, to } }, method: "definition_check" },
+  });
+}
+
+/**
+ * Puts back a case the AI itself took off the site, when a later report of the
+ * same incident shows that it is a femicide. A case an administrator withdrew
+ * stays withdrawn.
+ */
+export async function restoreIfWithdrawnByAi(admin: Actor, caseId: string): Promise<boolean> {
+  return withTransaction(async (db) => {
+    const row = await lockCaseIn(db, caseId);
+    if (!row || row.workflow_status !== "unpublished") return false;
+    const { rows } = await db.query<{ by_ai: boolean }>(
+      "select actor_id is null as by_ai from femicid.audit_logs where case_id = $1 and action = 'case.unpublished' order by id desc limit 1",
+      [caseId],
+    );
+    if (!rows[0]?.by_ai) return false;
+    await setClassificationIn(db, admin, row, "meets_criteria");
+    await transitionCaseIn(db, admin, caseId, null, "republish", "Un articol ulterior arată că incidentul corespunde definiției.");
+    return true;
+  });
+}
+
+/** Keeps only the women and girls killed among a case's victims; the row must already be locked. False when an administrator set them. */
+export async function reduceVictimsIn(db: pg.PoolClient, admin: Actor, row: CaseRow, ages: (number | null)[]): Promise<boolean> {
+  if (!ages.length || row.victim_count === null || ages.length >= row.victim_count) return false;
+  const { rowCount: decided } = await db.query(
+    `select 1 from femicid.audit_logs where case_id = $1 and action = 'case.updated' and actor_id is not null
+        and (details->'changes' ? 'victimCount' or details->'changes' ? 'victimAges') limit 1`,
+    [row.id],
+  );
+  if (decided) return false;
+  const before = await victimAges(db, row.id);
+  await db.query("update femicid.cases set victim_count = $2 where id = $1", [row.id, ages.length]);
+  await replaceVictims(db, row.id, ages);
+  await bumpVersion(db, row.id, admin);
+  if (row.workflow_status === "published") await touchPublicData(db);
+  await writeAudit(db, actorOf(admin), {
+    action: "case.updated",
+    entityType: "case",
+    entityId: row.id,
+    caseId: row.id,
+    details: { changes: { victimCount: { from: row.victim_count, to: ages.length }, victimAges: { from: before, to: ages } }, method: "definition_check" },
+  });
+  return true;
+}
+
 /**
  * Merges a duplicate (source) into another case (target): the source's
  * articles move to the target and the source becomes "merged". Victim and

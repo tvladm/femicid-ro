@@ -4,6 +4,7 @@ import { gunzipSync } from "node:zlib";
 import type pg from "pg";
 import { revalidateTag } from "next/cache";
 import { AdminError } from "@/lib/admin/errors";
+import { restoreIfWithdrawnByAi } from "@/lib/admin/cases";
 import { AI_ACTOR } from "@/lib/auth/types";
 import { PUBLIC_DATA_TAG } from "@/lib/data/published";
 import { getPool, type Queryable } from "@/lib/db/pool";
@@ -17,6 +18,7 @@ import { autoDecision, noCaseDecision, type AutoDecision } from "./auto-publish"
 import { approveIncident, associateIncident, getIncident } from "./incident-review";
 import { caseContexts, tellingQuotes } from "./case-context";
 import { fillMissingCounties } from "./case-county";
+import { checkPublishedDefinition } from "./definition-check";
 import { casesToCompare, findDuplicates, type DuplicateTarget } from "./dedup";
 import {
   DiscoveryParseError,
@@ -68,6 +70,8 @@ export const LOCK_KEY = 4_120_261_221; // arbitrary constant for pg_try_advisory
 export const MAX_ATTEMPTS = 5;
 /** Longest time a run spends on the one-time pass over cases without a county. */
 const COUNTY_PASS_MS = 60_000;
+/** Longest time a run spends checking published cases against the definition, after the new articles. */
+const DEFINITION_PASS_MS = 150_000;
 const MAX_LOG = 200;
 
 export type RunTrigger = "schedule" | "manual" | "import";
@@ -810,6 +814,7 @@ async function applyAutoDecision(ctx: RunContext, id: string, title: string, aut
     } else {
       await associateIncident(AI_ACTOR, id, view.token, auto.caseId);
       ctx.autoAssociated++;
+      if (await restoreIfWithdrawnByAi(AI_ACTOR, auto.caseId)) ctx.autoPublished++;
     }
   } catch (error) {
     if (!(error instanceof AdminError)) console.error(error);
@@ -1141,6 +1146,15 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
         // Deferred rows stay queued; stop when nothing in this batch could advance.
         if (options.candidateIds) break;
       }
+      const definition =
+        options.candidateIds || options.sourceId ? null : await checkPublishedDefinition(ctx, Math.min(ctx.deadline, Date.now() + DEFINITION_PASS_MS));
+      if (definition) {
+        ctx.log(
+          "info",
+          `Verificare după definiția femicidului: ${formatQuantity(definition.checked, CASE_NOUN)} verificate, ${definition.withdrawn} retrase de pe site, ` +
+            `${definition.victimsCorrected} cu numărul de victime corectat, ${definition.unclear} neclare (păstrate), ${definition.left} rămase pentru rulările următoare.`,
+        );
+      }
       if (ctx.aiPaused) {
         ctx.log(ctx.aiPaused === AI_RUN_LIMIT_REASON ? "info" : "warn", `Analiza AI este în pauză până la rularea următoare: ${ctx.aiPaused} Articolele rămân în coadă.`);
       }
@@ -1148,7 +1162,7 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
       if (ctx.aiRejected) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.aiRejected, QUEUED_ARTICLE_NOUN)} fără legătură cu un femicid, respinse automat.`);
       if (ctx.autoPublished) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.autoPublished, CASE_NOUN)} publicate automat.`);
       if (ctx.autoAssociated) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.autoAssociated, QUEUED_ARTICLE_NOUN)} adăugate automat la cazuri existente.`);
-      if (ctx.autoPublished || ctx.autoAssociated || counties?.filled) {
+      if (ctx.autoPublished || ctx.autoAssociated || counties?.filled || definition?.checked) {
         try {
           revalidateTag(PUBLIC_DATA_TAG, "max");
         } catch {

@@ -386,6 +386,11 @@ encrypted backups, private stage first).
       chooses the article that stays (methodology `2026-12-v12`; tests use a fake model)
 - [ ] Owner: press "Caută duplicate cu AI" again under `2026-12-v12`, after the first run has filled in
       the counties, then check Iași and Buzău
+- [x] The AI follows the definition on /despre (partner, family, or signs of a gender-related motive);
+      cases published earlier are checked once in ordinary runs, the others withdrawn, and victims
+      count only women and girls killed (methodology `2026-12-v13`; tests use a fake model)
+- [ ] Owner: after the check, look through Admin → Cazuri → "Retrase" for cases withdrawn wrongly
+- [ ] Compare the published cases, case by case, with a public list of femicides, to find missed ones
 - [ ] Check `src/lib/geography/cities.ts` against the official register of localities (SIRUTA)
 - [ ] Undo for a merged case (today a wrong merge can only be repaired by hand)
 - [ ] Owner: rotate `FEMICID_SYNC_SECRET` (it was pasted in a chat): Vercel + redeploy, GitHub
