@@ -57,6 +57,7 @@ export async function listCandidates(filter: CandidateFilter, page: number, q: s
     discovered_at: Date;
     last_error: string | null;
     group_size: string;
+    case_county: string | null;
     total: string;
   }>(
     // One row per incident group: the group's first matching article stands for the others.
@@ -67,7 +68,7 @@ export async function listCandidates(filter: CandidateFilter, page: number, q: s
          from femicid.candidate_articles
      ),
      matching as (
-       select id, title, url, publication_name, published_on, status, origin, extraction, duplicate_matches, discovered_at, last_error, priority,
+       select id, title, url, publication_name, published_on, status, origin, extraction, duplicate_matches, discovered_at, last_error, priority, case_id,
               count(*) over (partition by coalesce(incident_group, id)) as group_size,
               row_number() over (partition by coalesce(incident_group, id)
                                  order by case when status = 'pending_review' then 0 else 1 end, published_on nulls last, discovered_at, id) as rank
@@ -82,7 +83,11 @@ export async function listCandidates(filter: CandidateFilter, page: number, q: s
             end
           and ($2::text is null or title ilike $2 or url ilike $2 or publication_name ilike $2)
      )
-     select *, count(*) over () as total from matching where rank = 1
+     select matching.*, count(*) over () as total,
+            -- The county of the case the article belongs to (of the case that kept it, when merged).
+            (select coalesce(kept.county_code, c.county_code) from femicid.cases c left join femicid.cases kept on kept.id = c.merged_into_id
+              where c.id = matching.case_id) as case_county
+       from matching where rank = 1
       order by case when status = 'pending_review' then 0 else 1 end, priority, discovered_at desc, id
       limit $3 offset $4`,
     [filter, q ? `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null, CANDIDATE_PAGE_SIZE, (page - 1) * CANDIDATE_PAGE_SIZE],
@@ -100,7 +105,7 @@ export async function listCandidates(filter: CandidateFilter, page: number, q: s
         status: r.status,
         origin: r.origin,
         classification: e?.classification ?? null,
-        countyCode: e?.county ?? null,
+        countyCode: e?.county ?? r.case_county,
         duplicateLevel: duplicateLevel(r.duplicate_matches),
         discoveredAt: r.discovered_at,
         lastError: r.last_error,

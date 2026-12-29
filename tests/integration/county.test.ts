@@ -100,6 +100,11 @@ describe("county of cases whose articles name only a city", () => {
     expect(await list("BZ")).toEqual([city, headline].sort());
     expect(await list(cases.NO_COUNTY)).toEqual([village, conflict, decided].sort());
 
+    // Admin → Articole shows the county of the case when the article itself has none.
+    const { listCandidates } = await import("@/lib/ingestion/queries");
+    const articles = (await listCandidates("all", 1, "Femicid fictiv de Crăciun")).items;
+    expect(articles.map((a) => a.countyCode)).toEqual(["BZ"]);
+
     // Done for this methodology version: later runs do not go through the cases again.
     const second = await pipeline.runSync({ trigger: "manual", triggeredBy: admin.userId });
     expect(await runLog(second.runId)).not.toContain("Județ completat");
