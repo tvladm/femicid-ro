@@ -19,6 +19,11 @@ import type { Extraction } from "./extraction";
  * - with no matching case, a new incident is published, as is a follow-up
  *   whose incident date falls in the covered period; a follow-up or older
  *   report about a case outside the period (or with no date) is rejected.
+ *
+ * One exception, also the owner's choice (31 December 2026): every case on the
+ * list of Stop Femicidelor is on the site. An administrator imports an article
+ * about it ("listed"), the AI extracts the facts and looks for duplicates, and
+ * the case is published whatever the verdict was.
  */
 
 export type AutoDecision =
@@ -40,6 +45,7 @@ export function autoDecision(
   method: "heuristic" | "anthropic",
   duplicates: DuplicateMatch[],
   coverageStart: string | null,
+  listed = false,
 ): AutoDecision {
   if (method !== "anthropic") return { kind: "none", reason: "analiza nu a fost făcută de AI" };
   if (extraction.classification === "not_relevant") return { kind: "reject", reason: extraction.classification_reason };
@@ -53,17 +59,28 @@ export function autoDecision(
   const strongCases = cases.filter((d) => d.strong);
   if (strongCases.length === 1 && cases.length === 1) return { kind: "associate", caseId: strongCases[0].id };
   if (cases.length) return { kind: "compare", caseIds: cases.map((d) => d.id) };
-  return noCaseDecision(extraction, coverageStart);
+  return noCaseDecision(extraction, coverageStart, listed);
+}
+
+/** The analysis of an article about a listed case: it counts as a femicide even when the definition says otherwise. */
+export function asListed(e: Extraction): Extraction {
+  if (e.classification === "possible_femicide") return e;
+  return {
+    ...e,
+    is_candidate: true,
+    classification: "possible_femicide",
+    notes: [...e.notes, "Analiza nu l-a considerat femicid după definiție. Cazul este publicat pentru că este pe lista Stop Femicidelor."],
+  };
 }
 
 /** A femicide verdict that matches no recorded case. */
-export function noCaseDecision(extraction: Extraction, coverageStart: string | null): AutoDecision {
+export function noCaseDecision(extraction: Extraction, coverageStart: string | null, listed = false): AutoDecision {
   const date = extraction.incident_date;
   if (date && coverageStart && periodEnd(date) < coverageStart) {
     return { kind: "reject", reason: "Incidentul a avut loc înainte de perioada acoperită de arhivă." };
   }
   if (extraction.report_type === "new_incident" || extraction.report_type === "unclear") return { kind: "publish" };
-  if (date) return { kind: "publish" };
+  if (date || listed) return { kind: "publish" };
   return {
     kind: "reject",
     reason: "Relatare ulterioară despre un caz care nu este în arhivă și fără data incidentului: probabil un caz anterior perioadei acoperite.",

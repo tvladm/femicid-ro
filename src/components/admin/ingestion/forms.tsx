@@ -232,7 +232,7 @@ export function ImportUrlForm() {
         type="url"
         inputMode="url"
         placeholder="https://…"
-        hint="Articolul este descărcat (dacă robots.txt al site-ului permite), analizat automat și pus în lista de analizat. Nu se publică nimic."
+        hint="Articolul este descărcat (dacă robots.txt al site-ului permite) și analizat pe loc."
         defaultValue={str(state, "url")}
         error={state.fieldErrors?.url}
         required
@@ -260,6 +260,15 @@ export function ImportBatchForm({ max }: { max: number }) {
         defaultValue={str(state, "urls")}
         error={state.fieldErrors?.urls}
       />
+      <label className="flex items-start gap-2 text-[0.9375rem] text-ink">
+        <input type="checkbox" name="listed" defaultChecked={state.values?.listed === "on"} className="mt-1 h-4 w-4 accent-accent" />
+        <span>
+          Sunt cazuri de pe lista Stop Femicidelor
+          <span className="block text-[0.875rem] text-muted">
+            Ajung pe site chiar dacă au fost respinse sau retrase. AI-ul completează doar datele și caută duplicate.
+          </span>
+        </span>
+      </label>
       <div>
         <Button type="submit" variant="secondary" disabled={pending}>
           {pending ? "Se adaugă…" : "Adaugă în coadă"}

@@ -426,9 +426,14 @@ encrypted backups, private stage first).
       on the site. The word filter lost nothing by itself: 195,799 titles of 2025 and 2026 checked at three
       newspapers. One case of 2025 was lost by our own rule for later reports without a date (fixed in
       methodology `2026-12-v14`; the fix was checked on the real article, the model's part only with a fake one)
-- [ ] Owner: import the two cases reported only by local press and the lost case of 2025, and withdraw the
-      published cases that are not femicides of the covered period (an article about the law; a killing of
-      2024; two crimes of 20–25 years ago counted in 2025)
+- [x] Every case on the list of Stop Femicidelor goes on the site whatever the AI decides (owner's choice, 31
+      December 2026): a tick on Admin → Import → "Mai multe articole" (tests use a fake model)
+- [ ] Owner: paste there, with the tick, the articles of the six withdrawn cases and of the two reported only
+      by local press; then 2026 has all 47 incidents of the list and three others
+- [ ] Compare 2025 too: the owner has only sent their posts of 2026
+- [ ] Owner: import the lost case of 2025 (without the tick), and withdraw the published cases that are not
+      femicides of the covered period (an article about the law; a killing of 2024; two crimes of 20–25 years
+      ago counted in 2025)
 - [ ] About once a month, compare the archive with the list of Stop Femicidelor and import what is missing
 - [ ] Look again at a withdrawn case of January 2025 (Ilfov): one of its articles may mention a sign listed in
       the definition

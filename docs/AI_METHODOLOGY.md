@@ -376,7 +376,32 @@ Nothing is deleted. The audit log keeps the reason (`case.unpublished`) and the
 answer (`case.definition_checked`); the latter also prevents a second check, so
 a case an administrator puts back stays. When a later article about a case the
 AI withdrew shows that it is a femicide, the case returns on its own
-(`restoreIfWithdrawnByAi`); a case an administrator withdrew does not.
+(`restoreIfWithdrawnByAi`); a case an administrator withdrew does not. Cases on
+the list of Stop Femicidelor (next section) are never checked.
+
+### Cases on the list of Stop Femicidelor (`importListed`)
+
+Every case that the civic initiative Stop Femicidelor counts as a femicide is on
+the site, whatever the AI decides (owner's choice, 31 December 2026). Their list
+is wider than the definition: in 6 of its 47 incidents of 2026 the killer was
+neither her partner nor her family and the articles show none of the other
+signs, so the definition check had withdrawn them. /metodologie says so.
+
+Their posts cannot be read automatically, so an administrator pastes the address
+of a press article about each case in Admin → Import → "Mai multe articole" and
+ticks "Sunt cazuri de pe lista Stop Femicidelor":
+
+- the article of a recorded case: the case is published at once if it was
+  withdrawn (by the AI or by an administrator), a draft or in review;
+- any other article, also one that was rejected: it is analysed at the next
+  synchronization. The AI extracts the facts and compares it with the recorded
+  cases as usual, so it never becomes a second case; its verdict is kept in the
+  analysis (`asListed`), but the case is published.
+
+Three limits remain: a killing before the covered period, an article about an
+attempt (it is not a source for a killing) and the rule-based analyser, which
+never publishes. The marks `candidate.listed` and `case.listed` in the audit log
+are what the pipeline and the definition check go by.
 
 ### Duplicates among published cases (`case-duplicates.ts`)
 
@@ -480,7 +505,8 @@ Rejecting deletes the extracted information immediately (only the URL, title
 and reason remain, so the article is not imported again); rejected rows are
 deleted after 12 months, failed ones after 90 days. One exception: when an
 administrator imports by hand an address that the AI (not an editor) rejected
-under an older methodology version, it is analysed again, once per version.
+under an older methodology version, it is analysed again, once per version. An
+address imported as a case of Stop Femicidelor is always analysed again.
 
 ## Known limitations
 
@@ -511,6 +537,11 @@ under an older methodology version, it is analysed again, once per version.
   missing address by hand covers this.
 
 ## Changelog
+
+- **31 December 2026, no new version** (prompts, schema and validation are
+  unchanged): the cases on the list of Stop Femicidelor are published whatever
+  the verdict (see "Cases on the list of Stop Femicidelor"). The definition is
+  unchanged and still decides about every other article.
 
 - **2026-12-v14** (31 December 2026, after looking for the cases that never
   reached the site): prompt rules 3 and 4 accept a month or a year given relative

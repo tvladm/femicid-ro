@@ -26,7 +26,8 @@ import { aiSpendThisMonth } from "./settings";
  * articles read again where allowed. What does not meet the definition leaves
  * the site and stays in the database ("Retras"), with the reason in the audit
  * log; a case an administrator puts back is not checked again. Newer cases
- * were decided under the definition and are not checked.
+ * were decided under the definition and are not checked, nor are the cases on
+ * the list of Stop Femicidelor (see publishListedCase).
  */
 
 /** Raised only when the definition itself changes; every published case is then checked again. */
@@ -75,6 +76,8 @@ async function casesToCheck(db: Queryable) {
       where c.workflow_status = 'published' and c.created_at < coalesce($2::timestamptz, now())
         and not exists (select 1 from femicid.audit_logs l
                          where l.case_id = c.id and l.action = 'case.definition_checked' and l.details->>'rules' = $1)
+        and not exists (select 1 from femicid.audit_logs l join femicid.cases k on k.id = l.case_id
+                         where (k.id = c.id or k.merged_into_id = c.id) and l.action = 'case.listed')
         and not exists (select 1 from femicid.case_articles ca join femicid.articles a on a.id = ca.article_id
                           join femicid.candidate_articles k on k.url = a.url
                          where ca.case_id = c.id and k.extraction->>'femicide_basis' in ('partner', 'family', 'gender_motive'))

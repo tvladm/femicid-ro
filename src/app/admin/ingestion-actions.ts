@@ -16,11 +16,13 @@ import {
   approveCandidate,
   associateCandidate,
   importBatch,
+  importListed,
   importUrl,
   requeueAllForAi,
   rejectCandidate,
   requeueCandidate,
   setCandidateStatus,
+  type ListedResult,
 } from "@/lib/ingestion/review";
 import { cancelBackfillJob, createBackfillJobs } from "@/lib/ingestion/backfill";
 import { approveIncident, associateIncident, detachCandidate, rejectIncident } from "@/lib/ingestion/incident-review";
@@ -37,7 +39,7 @@ import {
   updateSource,
   type SourceScope,
 } from "@/lib/ingestion/sources";
-import { formatQuantity, SOURCE_NOUN } from "@/lib/formatting/plural";
+import { CASE_NOUN, formatQuantity, SOURCE_NOUN } from "@/lib/formatting/plural";
 
 const ARTICLE_NOUN = { one: "articol", many: "articole" };
 import { isCountyCode } from "@/lib/geography/counties";
@@ -221,11 +223,25 @@ export async function importUrlAction(_prev: ActionState, formData: FormData): P
   redirect(target);
 }
 
+function listedMessage(r: ListedResult): string {
+  const parts: string[] = [];
+  if (r.restored) parts.push(`${formatQuantity(r.restored, CASE_NOUN)} ${r.restored === 1 ? "a fost pus" : "au fost puse"} pe site.`);
+  if (r.published) parts.push(`${formatQuantity(r.published, CASE_NOUN)} ${r.published === 1 ? "era" : "erau"} deja pe site.`);
+  if (r.queued) parts.push(`${formatQuantity(r.queued, ARTICLE_NOUN)} ${r.queued === 1 ? "a fost adăugat" : "au fost adăugate"} în coadă, pentru următoarea sincronizare.`);
+  for (const { url, error } of r.refused) parts.push(`Nu a putut fi publicat: ${url} (${error})`);
+  if (r.invalid.length) parts.push(`Adrese care nu sunt valide: ${r.invalid.slice(0, 5).map((i) => `„${i.line}”`).join(", ")}.`);
+  return parts.join(" ");
+}
+
 export async function importBatchAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const admin = await requireAdmin();
   try {
-    const result = await importBatch(admin, String(formData.get("urls") ?? ""));
+    const text = String(formData.get("urls") ?? "");
+    const listed = formData.get("listed") === "on" ? await importListed(admin, text) : null;
+    if (listed?.restored) updateTag(PUBLIC_DATA_TAG);
     refresh();
+    if (listed) return { message: listedMessage(listed) };
+    const result = await importBatch(admin, text);
     const parts = [`${result.queued} ${result.queued === 1 ? "articol a fost adăugat" : "articole au fost adăugate"} în coadă.`];
     if (result.duplicates) parts.push(`${result.duplicates} ${result.duplicates === 1 ? "adresă era deja cunoscută" : "adrese erau deja cunoscute"}.`);
     if (result.invalid.length) parts.push(`${result.invalid.length} ${result.invalid.length === 1 ? "linie nu este validă" : "linii nu sunt valide"}: ${result.invalid.slice(0, 5).map((i) => `„${i.line}”`).join(", ")}.`);

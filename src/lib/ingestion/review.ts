@@ -1,6 +1,6 @@
 import "server-only";
 import type pg from "pg";
-import { addArticleIn, createCaseIn, type MutationResult } from "@/lib/admin/cases";
+import { addArticleIn, createCaseIn, publishListedCase, type MutationResult } from "@/lib/admin/cases";
 import { writeAudit, type AuditActor } from "@/lib/admin/audit";
 import { AdminError } from "@/lib/admin/errors";
 import { normalizeArticleUrl } from "@/lib/admin/urls";
@@ -291,8 +291,8 @@ export interface BatchResult {
   invalid: { line: string; error: string }[];
 }
 
-/** Queues up to MAX_BATCH URLs (one per line) for the next synchronization. */
-export async function importBatch(admin: AdminUser, text: string): Promise<BatchResult> {
+/** The different valid addresses in a pasted text, one per line. */
+function parseAddresses(text: string): { urls: string[]; repeated: number; invalid: BatchResult["invalid"] } {
   const lines = text
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -300,14 +300,22 @@ export async function importBatch(admin: AdminUser, text: string): Promise<Batch
   if (!lines.length) throw new AdminError("Introduceți cel puțin o adresă.", "urls");
   if (lines.length > MAX_BATCH) throw new AdminError(`Cel mult ${MAX_BATCH} de adrese o dată.`, "urls");
 
-  const result: BatchResult = { queued: 0, duplicates: 0, invalid: [] };
   const urls = new Set<string>();
+  const invalid: BatchResult["invalid"] = [];
+  let repeated = 0;
   for (const line of lines) {
     const n = normalizeArticleUrl(line);
-    if (!n.ok) result.invalid.push({ line: line.slice(0, 200), error: n.error });
-    else if (urls.has(n.url)) result.duplicates++;
+    if (!n.ok) invalid.push({ line: line.slice(0, 200), error: n.error });
+    else if (urls.has(n.url)) repeated++;
     else urls.add(n.url);
   }
+  return { urls: [...urls], repeated, invalid };
+}
+
+/** Queues up to MAX_BATCH URLs (one per line) for the next synchronization. */
+export async function importBatch(admin: AdminUser, text: string): Promise<BatchResult> {
+  const { urls, repeated, invalid } = parseAddresses(text);
+  const result: BatchResult = { queued: 0, duplicates: repeated, invalid };
   await withTransaction(async (db) => {
     const ids: string[] = [];
     for (const url of urls) {
@@ -337,4 +345,72 @@ export async function importBatch(admin: AdminUser, text: string): Promise<Batch
     });
   });
   return result;
+}
+
+export interface ListedResult {
+  /** Cases that were already on the site. */
+  published: number;
+  /** Cases put on the site now (the AI or an administrator had withdrawn them). */
+  restored: number;
+  /** Articles to analyse and publish at the next synchronization. */
+  queued: number;
+  refused: { url: string; error: string }[];
+  invalid: BatchResult["invalid"];
+}
+
+/**
+ * Articles about cases on the list of Stop Femicidelor: all of these are on the
+ * site, whatever the AI decided (owner's choice, 31 December 2026). A recorded
+ * case is put on the site at once; any other article is analysed at the next
+ * synchronization, for its facts and for duplicates, and its case is published.
+ */
+export async function importListed(admin: AdminUser, text: string): Promise<ListedResult> {
+  const { urls, invalid } = parseAddresses(text);
+  const result: ListedResult = { published: 0, restored: 0, queued: 0, refused: [], invalid };
+  for (const url of urls) {
+    const { rows } = await getPool().query<{ case_id: string }>(
+      `select c.id as case_id
+         from femicid.articles a
+         join femicid.case_articles ca on ca.article_id = a.id
+         join femicid.cases c on c.id = ca.case_id
+        where a.url = $1
+        order by (c.workflow_status = 'published') desc
+        limit 1`,
+      [url],
+    );
+    if (!rows[0]) {
+      await queueListed(admin, url);
+      result.queued++;
+      continue;
+    }
+    try {
+      if (await publishListedCase(admin, rows[0].case_id, url)) result.restored++;
+      else result.published++;
+    } catch (error) {
+      if (!(error instanceof AdminError)) throw error;
+      result.refused.push({ url, error: error.message });
+    }
+  }
+  await writeAudit(getPool(), actorOf(admin), {
+    action: "candidate.batch_imported",
+    entityType: "candidate",
+    details: { listed: true, published: result.published, restored: result.restored, queued: result.queued, refused: result.refused.length, invalid: invalid.length },
+  });
+  return result;
+}
+
+/** Queues the article, also when it was rejected before; the pipeline finds the mark in the audit log. */
+async function queueListed(admin: AdminUser, url: string): Promise<void> {
+  await withTransaction(async (db) => {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into femicid.candidate_articles as c (origin, url, title, created_by) values ('batch', $1, $2, $3)
+       on conflict (url) do update
+         set status = 'queued', origin = 'batch', priority = 0, attempts = 0, next_attempt_at = null, last_error = null,
+             locked_until = case when c.status = 'queued' then c.locked_until end,
+             rejection_reason = null, reviewed_by = null, reviewed_at = null
+       returning id`,
+      [url, placeholderTitle(url), admin.userId],
+    );
+    await writeAudit(db, actorOf(admin), { action: "candidate.listed", entityType: "candidate", entityId: rows[0].id, details: { url } });
+  });
 }

@@ -114,3 +114,24 @@ test("a manually imported report of the same incident is flagged and associated"
   await main(page).getByRole("button", { name: "Importă articolul" }).click();
   await expectMessage(page, "Acest articol este deja înregistrat ca sursă a unui caz.");
 });
+
+test("cases on the list of Stop Femicidelor go on the site from the import page", async ({ page }) => {
+  const paste = async (text: string) => {
+    await page.goto("/admin/import");
+    const m = main(page);
+    await m.locator("#urls").fill(text);
+    await m.getByLabel(/Sunt cazuri de pe lista Stop Femicidelor/).check();
+    await m.getByRole("button", { name: "Adaugă în coadă" }).click();
+  };
+  await page.goto("/admin/import");
+  expect(await axe(page)).toEqual([]);
+
+  // A draft until now: its article is recorded, so the case is published at once.
+  await paste(`${DUP_URL}\nhttps://ziar.fictiv.test/actualitate/caz-de-pe-lista`);
+  await expectMessage(page, "1 caz a fost pus pe site. 1 articol a fost adăugat în coadă, pentru următoarea sincronizare.");
+  await page.goto("/cazuri");
+  await expect(page.locator("main:visible").getByText(MAIN_TITLE).first()).toBeVisible();
+
+  await paste(DUP_URL);
+  await expectMessage(page, "1 caz era deja pe site.");
+});

@@ -54,6 +54,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "candidate.detached": "a scos un articol dintr-un grup",
   "ingestion.settings_updated": "a modificat limitele de procesare",
   "duplicates.checked": "a cerut verificarea duplicatelor cu AI",
+  "case.listed": "a marcat cazul ca fiind pe lista Stop Femicidelor",
+  "candidate.listed": "a importat un articol despre un caz de pe lista Stop Femicidelor",
   "case.definition_checked": "a verificat cazul după definiția femicidului",
   "definition.check_started": "a început verificarea cazurilor publicate după definiția femicidului",
   "counties.filled": "a completat județele lipsă din orașele numite în articole",

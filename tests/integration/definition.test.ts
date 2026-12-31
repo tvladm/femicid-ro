@@ -16,6 +16,7 @@ let fakeAi: Server;
 let news: NewsServer;
 let pipeline: typeof import("@/lib/ingestion/pipeline");
 let cases: typeof import("@/lib/admin/cases");
+let review: typeof import("@/lib/ingestion/review");
 let types: typeof import("@/lib/auth/types");
 let pool: typeof import("@/lib/db/pool");
 const prompts: string[] = [];
@@ -67,6 +68,7 @@ beforeAll(async () => {
   });
   pipeline = await import("@/lib/ingestion/pipeline");
   cases = await import("@/lib/admin/cases");
+  review = await import("@/lib/ingestion/review");
   types = await import("@/lib/auth/types");
   pool = await import("@/lib/db/pool");
   admin = await createAdministrator(db, "admin");
@@ -124,7 +126,7 @@ const run = async () => {
 const readable = "https://stiri.fictiv.test/stiri/tentativa-oras-fictiv";
 
 describe("published cases against the definition", () => {
-  let partner: string, family: string, neighbour: string, noBasis: string, unclearRead: string, unclearUnread: string, decided: string, current: string;
+  let partner: string, family: string, neighbour: string, noBasis: string, unclearRead: string, unclearUnread: string, decided: string, current: string, listed: string;
 
   it("changes nothing when the AI does not answer, and tries again", async () => {
     partner = await publishedCase("Femeie fictivă ucisă de soț");
@@ -140,6 +142,8 @@ describe("published cases against the definition", () => {
       [admin.userId, decided],
     );
     current = await publishedCase("Femeie fictivă ucisă de un vecin, analizată după definiție", { basis: "gender_motive" });
+    listed = await publishedCase("Femeie fictivă ucisă de un vecin, pe lista organizației");
+    expect(await cases.publishListedCase(admin, listed, "https://stiri.fictiv.test/lista")).toBe(false); // already on the site: only marked
 
     broken = true;
     const failed = await run();
@@ -165,6 +169,9 @@ describe("published cases against the definition", () => {
     expect(await caseRow(decided)).toMatchObject({ status: "published", victims: 2, ages: [52, 60] });
     expect(await caseRow(current)).toMatchObject({ status: "published" });
     expect(await audit(current, "case.definition_checked")).toHaveLength(0);
+    // On the list of Stop Femicidelor: it stays, whatever the definition says.
+    expect(await caseRow(listed)).toMatchObject({ status: "published" });
+    expect(await audit(listed, "case.definition_checked")).toHaveLength(0);
 
     expect(await audit(neighbour, "case.unpublished")).toEqual([
       { actor_label: "Analiza AI (automat)", details: { from: "published", to: "unpublished", reason: "Nu corespunde definiției femicidului: Explicație simulată." } },
@@ -189,6 +196,20 @@ describe("published cases against the definition", () => {
     await cases.transitionCase(admin, neighbour, rows[0].version, "unpublish", "Retras de administrator (test).");
     expect(await cases.restoreIfWithdrawnByAi(types.AI_ACTOR, neighbour)).toBe(false);
     expect(await caseRow(neighbour)).toMatchObject({ status: "unpublished" });
+  });
+
+  it("puts a withdrawn case back at once when an administrator says it is on the list of Stop Femicidelor", async () => {
+    const { rows } = await db.admin.query("select a.url from femicid.cases c join femicid.articles a on a.id = c.primary_article_id where c.id = any($1::uuid[]) order by a.url", [[neighbour, unclearRead]]);
+    expect(await caseRow(unclearRead)).toMatchObject({ status: "unpublished", classification: "insufficient_information" });
+    const text = rows.map((r) => r.url).join("\n");
+    expect(await review.importListed(admin, text)).toEqual({ published: 0, restored: 2, queued: 0, refused: [], invalid: [] });
+    for (const id of [neighbour, unclearRead]) {
+      expect(await caseRow(id)).toMatchObject({ status: "published", classification: "meets_criteria" });
+      expect(await audit(id, "case.listed")).toHaveLength(1);
+    }
+    expect((await audit(neighbour, "case.republished")).at(-1)).toMatchObject({ actor_label: expect.stringContaining("Test admin"), details: { reason: "Cazul este pe lista Stop Femicidelor." } });
+    expect(await review.importListed(admin, text)).toMatchObject({ published: 2, restored: 0, queued: 0 });
+    expect(await audit(neighbour, "case.listed")).toHaveLength(1);
   });
 
   it("lists every case, its articles and every rejected article, with the reason, in one file", async () => {

@@ -529,7 +529,13 @@ export async function withdrawByDefinitionIn(
   return result;
 }
 
-async function setClassificationIn(db: pg.PoolClient, admin: Actor, row: Pick<CaseRow, "id" | "classification_status">, to: ClassificationStatus) {
+async function setClassificationIn(
+  db: pg.PoolClient,
+  admin: Actor,
+  row: Pick<CaseRow, "id" | "classification_status">,
+  to: ClassificationStatus,
+  method: "definition_check" | "listed" = "definition_check",
+) {
   if (row.classification_status === to) return;
   await db.query("update femicid.cases set classification_status = $2 where id = $1", [row.id, to]);
   await writeAudit(db, actorOf(admin), {
@@ -537,7 +543,7 @@ async function setClassificationIn(db: pg.PoolClient, admin: Actor, row: Pick<Ca
     entityType: "case",
     entityId: row.id,
     caseId: row.id,
-    details: { changes: { classificationStatus: { from: row.classification_status, to } }, method: "definition_check" },
+    details: { changes: { classificationStatus: { from: row.classification_status, to } }, method },
   });
 }
 
@@ -558,6 +564,31 @@ export async function restoreIfWithdrawnByAi(admin: Actor, caseId: string): Prom
     await setClassificationIn(db, admin, row, "meets_criteria");
     await transitionCaseIn(db, admin, caseId, null, "republish", "Un articol ulterior arată că incidentul corespunde definiției.");
     return true;
+  });
+}
+
+const STEPS_TO_SITE: Record<WorkflowStatus, WorkflowAction[]> = {
+  draft: ["submit", "publish"],
+  in_review: ["publish"],
+  unpublished: ["republish"],
+  published: [],
+  merged: [],
+};
+
+/**
+ * Puts a case counted by Stop Femicidelor on the site, whatever its status, and
+ * marks it, so that the definition check leaves it there (owner's choice, 31
+ * December 2026). False when it was already published.
+ */
+export async function publishListedCase(admin: Actor, caseId: string, url: string): Promise<boolean> {
+  return withTransaction(async (db) => {
+    const row = await lockCase(db, caseId);
+    const steps = STEPS_TO_SITE[row.workflow_status];
+    if (steps.length) await setClassificationIn(db, admin, row, "meets_criteria", "listed");
+    for (const step of steps) await transitionCaseIn(db, admin, caseId, null, step, "Cazul este pe lista Stop Femicidelor.");
+    const { rowCount: marked } = await db.query("select 1 from femicid.audit_logs where case_id = $1 and action = 'case.listed' limit 1", [caseId]);
+    if (!marked) await writeAudit(db, actorOf(admin), { action: "case.listed", entityType: "case", entityId: caseId, caseId, details: { url } });
+    return steps.length > 0;
   });
 }
 

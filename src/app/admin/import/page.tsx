@@ -30,7 +30,7 @@ export default async function ImportPage() {
         <ul className="list-disc space-y-1.5 pl-5 text-[0.9375rem] leading-relaxed text-ink-2">
           <li>Pagina este descărcată doar dacă fișierul robots.txt al site-ului permite; conținutul cu acces restricționat nu este ocolit.</li>
           <li>Textul articolului este folosit doar temporar pentru analiză și nu este stocat. Se păstrează titlul, publicația, data, adresa și scurte citate ca dovezi.</li>
-          <li>Analiza automată propune câmpuri; un editor decide dacă articolul devine un caz (ciornă), se adaugă la un caz existent sau este respins.</li>
+          <li>AI-ul completează datele și hotărăște: publică un caz nou, adaugă articolul la un caz existent sau îl respinge. Fără AI, decide un editor.</li>
         </ul>
       </Section>
     </AdminPage>

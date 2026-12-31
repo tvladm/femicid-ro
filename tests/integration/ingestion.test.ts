@@ -616,3 +616,28 @@ describe("sync endpoint", () => {
     expect((await ok.json()).status).toBe("skipped"); // schedule disabled
   });
 });
+
+describe("cases on the list of Stop Femicidelor", () => {
+  it("publishes one the AI rejected, after a new look at its article", async () => {
+    await db.admin.query("update femicid.ingestion_settings set ai_monthly_budget_usd = 5, ai_max_calls_per_run = 20");
+    const { id, url, status } = await candidateByUrl("articol-cu-abonament");
+    expect(status).toBe("rejected");
+    const result = await review.importListed(admin, `${url}\nnu-este-o-adresa`);
+    expect(result).toMatchObject({ published: 0, restored: 0, queued: 1, refused: [] });
+    expect(result.invalid).toHaveLength(1);
+
+    await pipeline.runSync({ trigger: "import", triggeredBy: admin.userId, candidateIds: [id] });
+    const row = await candidateByUrl("articol-cu-abonament");
+    expect(row).toMatchObject({ status: "approved", reviewed_by: null });
+    // The analysis keeps the AI's reason and says why the case is published all the same.
+    expect(row.extraction.classification_reason).toBe(NOT_RELEVANT.classification_reason);
+    expect(JSON.stringify(row.extraction.notes)).toContain("lista Stop Femicidelor");
+    const { rows } = await db.admin.query(
+      `select c.workflow_status, (select count(*)::int from femicid.audit_logs l where l.case_id = c.id and l.action = 'case.listed') as marks
+         from femicid.cases c where c.id = $1`,
+      [row.case_id],
+    );
+    expect(rows[0]).toEqual({ workflow_status: "published", marks: 1 });
+    expect(await review.importListed(admin, url)).toMatchObject({ published: 1, restored: 0, queued: 0 });
+  }, 60_000);
+});

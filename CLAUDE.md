@@ -165,7 +165,9 @@ phones. All UI text in Romanian with comma-below ș/ț; code and docs in English
   2026 that the AI analysis decides on its own and its decision is final: it
   publishes femicides, adds later reports to their case (asking the AI whether an
   uncertain resemblance is the same incident), and rejects everything else. "Femicide" is
-  the definition on /metodologie (`FEMICIDE_DEFINITION`), not any killing of a woman; keep both in step. The
+  the definition on /metodologie (`FEMICIDE_DEFINITION`), not any killing of a woman; keep both in step. One
+  exception (owner's choice, 31 December 2026): every case on the list of Stop Femicidelor is on the site whatever
+  the AI decides; an administrator imports it with the tick on /admin/import (`importListed`). The
   owner checks the published cases afterwards (`src/lib/ingestion/auto-publish.ts`,
   `docs/AI_METHODOLOGY.md`). The rule-based analyser never publishes, rejects or
   merges anything; its results (AI off or declining) need an editor's decision.

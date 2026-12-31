@@ -4,7 +4,7 @@ import { gunzipSync } from "node:zlib";
 import type pg from "pg";
 import { revalidateTag } from "next/cache";
 import { AdminError } from "@/lib/admin/errors";
-import { restoreIfWithdrawnByAi } from "@/lib/admin/cases";
+import { publishListedCase, restoreIfWithdrawnByAi } from "@/lib/admin/cases";
 import { AI_ACTOR } from "@/lib/auth/types";
 import { PUBLIC_DATA_TAG } from "@/lib/data/published";
 import { getPool, type Queryable } from "@/lib/db/pool";
@@ -14,7 +14,7 @@ import { normalizeArticleUrl } from "@/lib/admin/urls";
 import { fetchArticlePage, TransientError } from "./article-page";
 import { AI_REANALYSIS_WHERE, AI_RUN_LIMIT_REASON, aiConfigured, analyzeMaterial, compareIncident, type AnalysisContext } from "./analyze";
 import type { IncidentSummary } from "./anthropic";
-import { autoDecision, noCaseDecision, type AutoDecision } from "./auto-publish";
+import { asListed, autoDecision, noCaseDecision, type AutoDecision } from "./auto-publish";
 import { approveIncident, associateIncident, getIncident } from "./incident-review";
 import { caseContexts, tellingQuotes } from "./case-context";
 import { fillMissingCounties, fillSeparatedCounties } from "./case-county";
@@ -33,7 +33,7 @@ import {
   sitemapMayCover,
   type DiscoveredEntry,
 } from "./discovery";
-import { METHODOLOGY_VERSION, readExtraction, withStatedDate, type SourceMaterial } from "./extraction";
+import { METHODOLOGY_VERSION, readExtraction, withCounty, withStatedDate, type SourceMaterial } from "./extraction";
 import { FeedParseError, parseFeed } from "./feeds";
 import { isOnSite } from "./detect";
 import { decodeText, FetchError, safeFetch, userAgent } from "./fetcher";
@@ -808,22 +808,42 @@ async function requeueForAi(ctx: RunContext): Promise<void> {
   if (rowCount) ctx.log("info", `${formatQuantity(rowCount, QUEUED_ARTICLE_NOUN)} sortate fără AI au fost trimise la analiza AI.`);
 }
 
-async function applyAutoDecision(ctx: RunContext, id: string, title: string, auto: Extract<AutoDecision, { kind: "publish" | "associate" }>): Promise<void> {
+/** Whether an administrator imported the article as a case on the list of Stop Femicidelor. */
+async function isListed(db: Queryable, row: CandidateRow): Promise<boolean> {
+  if (row.origin !== "batch" && row.origin !== "manual") return false;
+  const { rowCount } = await db.query(
+    "select 1 from femicid.audit_logs where action = 'candidate.listed' and entity_type = 'candidate' and entity_id = $1 limit 1",
+    [row.id],
+  );
+  return Boolean(rowCount);
+}
+
+async function applyAutoDecision(
+  ctx: RunContext,
+  id: string,
+  title: string,
+  auto: Extract<AutoDecision, { kind: "publish" | "associate" }>,
+  listedUrl: string | null,
+): Promise<void> {
   try {
     const view = await getIncident(id);
     if (!view) return;
+    let caseId: string;
     if (auto.kind === "publish") {
       const result = await approveIncident(AI_ACTOR, id, view.token, "publish");
+      caseId = result.caseId;
       if (result.published) ctx.autoPublished++;
       // Later articles about the same incident in this run match the case, not the article.
       for (const t of ctx.targets ?? []) {
         if (t.kind === "candidate" && view.members.some((m) => m.id === t.id)) Object.assign(t, { kind: "case", id: result.caseId });
       }
     } else {
-      await associateIncident(AI_ACTOR, id, view.token, auto.caseId, auto.reason);
+      caseId = auto.caseId;
+      await associateIncident(AI_ACTOR, id, view.token, caseId, auto.reason);
       ctx.autoAssociated++;
-      if (await restoreIfWithdrawnByAi(AI_ACTOR, auto.caseId)) ctx.autoPublished++;
+      if (await restoreIfWithdrawnByAi(AI_ACTOR, caseId)) ctx.autoPublished++;
     }
+    if (listedUrl && (await publishListedCase(AI_ACTOR, caseId, listedUrl))) ctx.autoPublished++;
   } catch (error) {
     if (!(error instanceof AdminError)) console.error(error);
     const why = error instanceof AdminError ? error.message : "eroare neașteptată";
@@ -871,6 +891,8 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
     // time, so two reports of the same new incident never become two cases.
     await ctx.serial(async () => {
       ctx.targets ??= await loadTargets(db);
+      const listed = analysis.method === "anthropic" && (await isListed(db, row));
+      if (listed) analysis.extraction = withCounty(asListed(analysis.extraction), title);
       const facts = {
         title,
         countyCode: analysis.extraction.county,
@@ -883,14 +905,14 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
       const duplicates = findDuplicates(facts, ctx.targets.filter((t) => !(t.kind === "candidate" && t.id === row.id)));
       // After the comparison on purpose: a date worked out by a rule must not hide a recorded case.
       analysis.extraction = withStatedDate(analysis.extraction, material, publishedOn, ctx.today);
-      let auto = autoDecision(analysis.extraction, analysis.method, duplicates, ctx.coverageStart);
+      let auto = autoDecision(analysis.extraction, analysis.method, duplicates, ctx.coverageStart, listed);
       if (auto.kind === "compare" || auto.kind === "publish") {
         // Before a new case is published, the AI compares the report with the
         // recorded cases it could be about: the ones it resembles, then others
         // of the same county (newspapers differ on many details of one killing).
         const similar = [...(auto.kind === "compare" ? auto.caseIds : []), ...casesToCompare(facts, ctx.targets)];
         const ids = [...new Set(similar)].slice(0, COMPARED_CASES);
-        auto = noCaseDecision(analysis.extraction, ctx.coverageStart);
+        auto = noCaseDecision(analysis.extraction, ctx.coverageStart, listed);
         if (ids.length) {
           const contexts = await caseContexts(db, ids);
           const byId = new Map(ctx.targets.filter((t) => t.kind === "case").map((t) => [t.id, t]));
@@ -999,7 +1021,7 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
       if (strongCandidate && !row.grouping_locked && !row.incident_group) await joinGroup(db, row.id, strongCandidate.id);
       ctx.targets.push(candidateTarget(row.id, title, publishedOn, analysis.extraction));
       ctx.counters.candidatesAnalyzed++;
-      if (auto.kind === "publish" || auto.kind === "associate") await applyAutoDecision(ctx, row.id, title, auto);
+      if (auto.kind === "publish" || auto.kind === "associate") await applyAutoDecision(ctx, row.id, title, auto, listed ? row.url : null);
     });
   } catch (error) {
     const permanent = error instanceof FetchError && (error.code === "invalid_url" || error.code === "blocked_address");

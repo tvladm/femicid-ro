@@ -16,7 +16,7 @@ import {
   sitemapMayCover,
   slugTitle,
 } from "@/lib/ingestion/discovery";
-import { autoDecision, noCaseDecision } from "@/lib/ingestion/auto-publish";
+import { asListed, autoDecision, noCaseDecision } from "@/lib/ingestion/auto-publish";
 import type { Extraction } from "@/lib/ingestion/extraction";
 import { matchesTopic } from "@/lib/ingestion/heuristic";
 import { mergeDates, mergeIncident, type IncidentMember } from "@/lib/ingestion/incident";
@@ -364,6 +364,23 @@ describe("the AI's final decisions", () => {
     expect(decide({}, [strongCase, weakCase])).toEqual({ kind: "compare", caseIds: ["c1", "c2"] });
     // Resembling an article that is not a case does not hold anything back.
     expect(decide({}, [weakCandidate])).toEqual({ kind: "publish" });
+  });
+
+  it("publishes a case on the list of Stop Femicidelor whatever the verdict was, inside the covered period", () => {
+    const listed = (e: Partial<Extraction>, d: Parameters<typeof autoDecision>[2] = []) => autoDecision(asListed({ ...clear, notes: [], ...e } as Extraction), "anthropic", d, start, true);
+    expect(listed({ classification: "not_relevant", is_candidate: false })).toEqual({ kind: "publish" });
+    expect(listed({ classification: "requires_review" })).toEqual({ kind: "publish" });
+    expect(listed({ classification: "not_relevant", report_type: "follow_up" })).toEqual({ kind: "publish" });
+    expect(listed({ classification: "not_relevant", incident_date: "2024-11-03" }).kind).toBe("reject");
+    // It never becomes a second case, and an article about an attempt is no source for a killing.
+    expect(listed({ classification: "not_relevant" }, [strongCase])).toEqual({ kind: "associate", caseId: "c1" });
+    expect(listed({ classification: "not_relevant" }, [weakCase])).toEqual({ kind: "compare", caseIds: ["c2"] });
+    expect(listed({ incident_type: "attempted_homicide" }).kind).toBe("reject");
+    // The record keeps the reason of the AI and says why the case is published.
+    const kept = asListed({ ...clear, notes: [], classification: "not_relevant" } as Extraction);
+    expect(kept.classification_reason).toBe("Motiv fictiv.");
+    expect(kept.notes[0]).toContain("Stop Femicidelor");
+    expect(asListed(clear)).toBe(clear);
   });
 
   it("keeps to the covered period for reports about cases not in the archive", () => {

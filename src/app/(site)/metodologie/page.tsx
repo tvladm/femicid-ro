@@ -113,9 +113,14 @@ export default async function MethodologyPage() {
           fost atacată pentru că este femeie.
         </p>
         <p>
-          Nu numărăm accidentele, sinuciderile, tentativele la care victima a supraviețuit și omorurile în care nu apare niciunul dintre aceste
-          semne.
+          Numărăm și cazurile pe care inițiativa civică{" "}
+          <a href="https://www.instagram.com/stop.femicidelor/" target="_blank" rel="noopener noreferrer">
+            Stop Femicidelor
+            <span className="sr-only"> (se deschide într-o filă nouă)</span>
+          </a>{" "}
+          le consideră femicide, chiar dacă articolul nu arată aceste semne. Și ele au ca sursă un articol din presă.
         </p>
+        <p>În rest, nu numărăm accidentele, sinuciderile, tentativele la care victima a supraviețuit și omorurile fără niciunul dintre aceste semne.</p>
         <p>
           Clasificarea este editorială, nu juridică. Orice persoană suspectată beneficiază de prezumția de nevinovăție până la o hotărâre
           definitivă.
@@ -131,7 +136,8 @@ export default async function MethodologyPage() {
         <p>
           Articolele care par să descrie uciderea unei femei sunt citite de un model de inteligență artificială, de la firma Anthropic. El
           hotărăște dacă este vorba despre un femicid, după definiția de mai sus. Dacă da, cazul este publicat sau articolul este adăugat la
-          cazul lui. Dacă nu, articolul este respins. Tot el unește cazurile care descriu același incident.
+          cazul lui. Dacă nu, articolul este respins. Tot el unește cazurile care descriu același incident. Cazurile de pe lista Stop
+          Femicidelor sunt adăugate de echipă și rămân pe site oricare ar fi răspunsul modelului.
         </p>
         <p>
           <strong>Cazurile nu sunt citite de o persoană înainte să apară pe site</strong> și pot conține greșeli. Echipa le verifică periodic și
