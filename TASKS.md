@@ -457,7 +457,7 @@ encrypted backups, private stage first).
       between the two countries on both maps, 37 districts, five named towns, years as underlined text. It has
       no cases and says so; the picture's numbers were only an example. Its map is an open one, because the
       picture's cannot be used and draws Chișinău three times too small (DATA_SOURCES.md)
-- [ ] Owner: approve updating `main` with the Republic of Moldova
+- [x] Owner: approve updating `main` with the Republic of Moldova (live on the private site since 1 January 2027)
 - [ ] Owner: find news sources from the Republic of Moldova; then its cases: a migration (country and
       districts, run by the owner in Supabase), the admin form, the definition for the AI (new
       `METHODOLOGY_VERSION`) and /metodologie, duplicates per country, archive and statistics filters
