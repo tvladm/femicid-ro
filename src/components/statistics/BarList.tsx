@@ -7,7 +7,9 @@ const MIN_DOMAIN = 5;
 /** Horizontal bars, one per row, with the value printed at their end. */
 export function BarList({ label, marks }: { label: string; marks: Mark[] }) {
   const domain = Math.max(MIN_DOMAIN, ...marks.map((m) => m.count));
-  const row = "grid min-h-10 grid-cols-[8.75rem_minmax(0,1fr)] items-center gap-x-3 md:min-h-12 md:grid-cols-[17rem_minmax(0,1fr)]";
+  // Phones: long labels ("Persoană necunoscută victimei") need the wider column to stay on two lines.
+  const labels = marks.some((m) => m.label.length > 20) ? "grid-cols-[10rem_minmax(0,1fr)]" : "grid-cols-[8.75rem_minmax(0,1fr)]";
+  const row = `grid min-h-10 ${labels} items-center gap-x-3 md:min-h-12 md:grid-cols-[17rem_minmax(0,1fr)]`;
   return (
     <ul aria-label={label}>
       {marks.map((m) => (
