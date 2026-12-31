@@ -430,7 +430,7 @@ encrypted backups, private stage first).
 - [x] Headlines are shown without the publication's own name at their end (owner's choice, 31 December 2026):
       " - Știrile ProTV" on 77 of the 103 cases in the owner's CSV, although the publication stands beside them.
       Also in the admin area and in the CSV; the stored title stays as the newspaper wrote it
-- [ ] Owner: approve updating `main` with the clean headlines
+- [x] Owner: approve updating `main` with the clean headlines (live on the private site since 1 January 2027)
 - [ ] Change `UPDATED_ON` in the methodology page whenever a rule described there changes
 - [x] Find where the cases of 2026 that are missing from the site were lost (31 December 2026). Two were
       reported only by local press: none of the 5,527 and 4,164 titles published by six national newspapers
