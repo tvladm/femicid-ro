@@ -116,7 +116,8 @@ production must never use demo data silently.
 - `src/lib/ingestion/` — Phases 4 and 5A (see ARCHITECTURE.md "Ingestion",
   `docs/AI_METHODOLOGY.md` and `docs/AUTOMATION.md`): discovery kinds
   (`discovery.ts`), detection and catalogue, backfill, incident grouping and
-  one-click decisions (`incident.ts`, `incident-review.ts`); sources stay
+  one-click decisions (`incident.ts`, `incident-review.ts`), cases the owner asks in chat to take
+  off the site (`corrections.ts`: neutral reasons, no names; applied once by the next sync); sources stay
   disabled until an admin confirms the publisher's terms; SSRF-safe fetcher (`FemicidBot`, robots.txt, per-host
   pauses), feeds, extraction schema + `sanitizeExtraction`, heuristic analyser
   (default), optional Anthropic analyser (only with key AND DB budget > 0; cached by

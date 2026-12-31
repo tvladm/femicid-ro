@@ -1,4 +1,5 @@
 import "server-only";
+import { actorLabel, OWNER_REQUEST_ACTOR } from "@/lib/auth/types";
 import { getPool } from "@/lib/db/pool";
 import { headlineOf } from "@/lib/formatting/headline";
 import { getCounty, isCountyCode } from "@/lib/geography/counties";
@@ -60,7 +61,7 @@ const CASES = `
          c.incident_date, a.published_on::text as published_on, a.url,
          (select count(*)::int from femicid.case_articles ca where ca.case_id = c.id) as articles,
          last.details->>'reason' as reason, c.id::text as id, c.merged_into_id::text as case_id, null::text as report_type,
-         (select jsonb_agg(jsonb_build_object('at', ${LOCAL_TIME("h.occurred_at")}, 'ai', h.actor_id is null, 'action', h.action,
+         (select jsonb_agg(jsonb_build_object('at', ${LOCAL_TIME("h.occurred_at")}, 'ai', h.actor_id is null and h.actor_label <> $1, 'action', h.action,
                                               'same', h.details->'sameIncident') order by h.id)
             from femicid.audit_logs h
            where h.case_id = c.id
@@ -138,7 +139,11 @@ function exportLine(r: ExportRow): string {
 
 export async function caseReviewCsv(maxBytes = MAX_EXPORT_BYTES): Promise<string> {
   const pool = getPool();
-  const [cases, articles, rejected] = await Promise.all([CASES, CASE_ARTICLES, REJECTED].map((sql) => pool.query<ExportRow>(sql)));
+  const [cases, articles, rejected] = await Promise.all([
+    pool.query<ExportRow>(CASES, [actorLabel(OWNER_REQUEST_ACTOR)]),
+    pool.query<ExportRow>(CASE_ARTICLES),
+    pool.query<ExportRow>(REJECTED),
+  ]);
   const lines = [EXPORT_COLUMNS.join(","), ...cases.rows.map(exportLine), ...articles.rows.map(exportLine)];
   let bytes = lines.reduce((sum, line) => sum + Buffer.byteLength(line) + 2, 3);
   for (const row of rejected.rows) {

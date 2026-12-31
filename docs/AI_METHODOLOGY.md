@@ -377,7 +377,8 @@ Nothing is deleted. The audit log keeps the reason (`case.unpublished`) and the
 answer (`case.definition_checked`); the latter also prevents a second check, so
 a case an administrator puts back stays. When a later article about a case the
 AI withdrew shows that it is a femicide, the case returns on its own
-(`restoreIfWithdrawnByAi`); a case an administrator withdrew does not. Cases on
+(`restoreIfWithdrawnByAi`); a case an administrator withdrew, or asked to have withdrawn
+(`corrections.ts`), does not. Cases on
 the list of Stop Femicidelor (next section) are never checked.
 
 ### Cases on the list of Stop Femicidelor (`importListed`)

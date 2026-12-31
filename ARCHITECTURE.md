@@ -203,6 +203,7 @@ touch the network, the database or secrets (a unit test checks this).
 | `src/lib/admin/case-export.ts` | Administrator download (`/admin/cazuri/descarca`): all cases with their merge history, the articles of each case, and the articles the AI rejected, with reasons (at most 4.2 MB) |
 | `merge-check.ts` | A second look, once per merge, at the AI's merges between reports that are months apart; separates different killings |
 | `definition-check.ts` | One AI check of the cases published before the AI followed the published definition: withdraws the others, corrects victims; a few cases in every run |
+| `corrections.ts` | Published cases the owner asked to have withdrawn without opening the admin area; the next synchronization withdraws each once, as an administrator's decision |
 | `case-county.ts` | County of cases whose articles name only a city: for later reports, and one pass over published cases per methodology version (no AI) |
 | `dedup.ts` | Duplicate scoring against cases and candidates (pure) |
 | `pipeline.ts` | `runSync`: advisory lock, discovery (all source kinds), backfill steps (≤ 40% of the run), claim with lease (`FOR UPDATE SKIP LOCKED`, new reports first, hosts interleaved), fetch, analyse, dedup, automatic grouping, backoff, retention cleanup, run log |

@@ -16,6 +16,7 @@ let fakeAi: Server;
 let news: NewsServer;
 let pipeline: typeof import("@/lib/ingestion/pipeline");
 let cases: typeof import("@/lib/admin/cases");
+let corrections: typeof import("@/lib/ingestion/corrections");
 let review: typeof import("@/lib/ingestion/review");
 let types: typeof import("@/lib/auth/types");
 let pool: typeof import("@/lib/db/pool");
@@ -68,6 +69,7 @@ beforeAll(async () => {
   });
   pipeline = await import("@/lib/ingestion/pipeline");
   cases = await import("@/lib/admin/cases");
+  corrections = await import("@/lib/ingestion/corrections");
   review = await import("@/lib/ingestion/review");
   types = await import("@/lib/auth/types");
   pool = await import("@/lib/db/pool");
@@ -83,16 +85,16 @@ afterAll(async () => {
 });
 
 let n = 0;
-async function publishedCase(title: string, o: { url?: string; ages?: (number | null)[]; basis?: string } = {}): Promise<string> {
+async function publishedCase(title: string, o: { id?: string; url?: string; ages?: (number | null)[]; basis?: string } = {}): Promise<string> {
   // A path the fictional site does not have: the article cannot be read again.
   const url = o.url ?? `https://stiri.fictiv.test/definitie-${++n}`;
   const ages = o.ages ?? [34];
   await db.admin.query("begin");
   const { rows: a } = await db.admin.query("insert into femicid.articles (url, title, publication_name, published_on) values ($1, $2, 'Publicație fictivă', '2026-12-04') returning id", [url, title]);
   const { rows } = await db.admin.query(
-    `insert into femicid.cases (workflow_status, classification_status, primary_article_id, county_code, victim_count, published_at)
-     values ('published', 'meets_criteria', $1, 'SV', $2, now()) returning id`,
-    [a[0].id, ages.length],
+    `insert into femicid.cases (id, workflow_status, classification_status, primary_article_id, county_code, victim_count, published_at)
+     values (coalesce($3::uuid, gen_random_uuid()), 'published', 'meets_criteria', $1, 'SV', $2, now()) returning id`,
+    [a[0].id, ages.length, o.id ?? null],
   );
   await db.admin.query("insert into femicid.case_articles (case_id, article_id) values ($1, $2)", [rows[0].id, a[0].id]);
   for (const [i, age] of ages.entries()) await db.admin.query("insert into femicid.victims (case_id, position, age) values ($1, $2, $3)", [rows[0].id, i + 1, age]);
@@ -211,6 +213,28 @@ describe("published cases against the definition", () => {
     expect(await review.importListed(admin, text)).toMatchObject({ published: 2, restored: 0, queued: 0 });
     expect(await audit(neighbour, "case.listed")).toHaveLength(1);
   });
+
+  it("withdraws the cases the owner asked for, once, and a later report does not bring them back", async () => {
+    const [{ caseId, reason }] = corrections.WITHDRAWALS;
+    const other = await publishedCase("Caz fictiv care rămâne pe site");
+    await publishedCase("Caz fictiv retras la cerere", { id: caseId });
+
+    const first = await run();
+    expect(first.log).toContain("Retrase de pe site la cererea administratorului: 1 caz.");
+    expect(await caseRow(caseId)).toMatchObject({ status: "unpublished", classification: "meets_criteria" });
+    expect(await caseRow(other)).toMatchObject({ status: "published" });
+    expect(await audit(caseId, "case.unpublished")).toEqual([{ actor_label: "Site-ul (la cererea administratorului)", details: { from: "published", to: "unpublished", reason } }]);
+    // It is the administrator's decision, not the AI's.
+    expect(await cases.restoreIfWithdrawnByAi(types.AI_ACTOR, caseId)).toBe(false);
+    const { caseReviewCsv } = await import("@/lib/admin/case-export");
+    expect((await caseReviewCsv()).split("\r\n").find((l) => l.includes(`,${caseId},`))).toContain("Administrator a retras cazul de pe site");
+
+    // Put back by an administrator, it stays.
+    const { rows } = await db.admin.query("select version from femicid.cases where id = $1", [caseId]);
+    await cases.transitionCase(admin, caseId, rows[0].version, "republish", null);
+    expect((await run()).log).not.toContain("la cererea administratorului");
+    expect(await caseRow(caseId)).toMatchObject({ status: "published" });
+  }, 60_000);
 
   it("lists every case, its articles and every rejected article, with the reason, in one file", async () => {
     await cases.mergeCase(admin, decided, (await db.admin.query("select version from femicid.cases where id = $1", [decided])).rows[0].version, family);

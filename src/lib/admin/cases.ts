@@ -1,6 +1,6 @@
 import "server-only";
 import type pg from "pg";
-import { actorLabel, type Actor, type AdminUser } from "@/lib/auth/types";
+import { actorLabel, OWNER_REQUEST_ACTOR, type Actor, type AdminUser } from "@/lib/auth/types";
 import { getPool, withTransaction, type Queryable } from "@/lib/db/pool";
 import { headlineOf, type Headline } from "@/lib/formatting/headline";
 import type { CountyCode } from "@/lib/geography/counties";
@@ -558,8 +558,8 @@ export async function restoreIfWithdrawnByAi(admin: Actor, caseId: string): Prom
     const row = await lockCaseIn(db, caseId);
     if (!row || row.workflow_status !== "unpublished") return false;
     const { rows } = await db.query<{ by_ai: boolean }>(
-      "select actor_id is null as by_ai from femicid.audit_logs where case_id = $1 and action = 'case.unpublished' order by id desc limit 1",
-      [caseId],
+      "select actor_id is null and actor_label <> $2 as by_ai from femicid.audit_logs where case_id = $1 and action = 'case.unpublished' order by id desc limit 1",
+      [caseId, actorLabel(OWNER_REQUEST_ACTOR)],
     );
     if (!rows[0]?.by_ai) return false;
     await setClassificationIn(db, admin, row, "meets_criteria");

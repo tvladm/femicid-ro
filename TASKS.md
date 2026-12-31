@@ -446,9 +446,11 @@ encrypted backups, private stage first).
       an article whose page cannot be read or has no date waits at "De analizat" instead. Then 2026 has all
       47 incidents of the list and three others
 - [ ] Compare 2025 too: the owner has only sent their posts of 2026
-- [ ] Owner: import the lost case of 2025 (without the tick), and withdraw the published cases that are not
-      femicides of the covered period (an article about the law; a killing of 2024; two crimes of 20–25 years
-      ago counted in 2025)
+- [ ] Owner: import the lost case of 2025 (without the tick)
+- [x] Four published cases that are not femicides of the covered period (an article about the law; killings of
+      2024, 1999 and about 2005) are withdrawn by the next synchronization, at the owner's request (1 January
+      2027): `src/lib/ingestion/corrections.ts`, usable for later requests too
+- [ ] Owner: approve updating `main` with these withdrawals; then 2026 has two cases fewer and 2025 two fewer
 - [ ] About once a month, compare the archive with the list of Stop Femicidelor and import what is missing
 - [ ] Look again at a withdrawn case of January 2025 (Ilfov): one of its articles may mention a sign listed in
       the definition

@@ -23,6 +23,9 @@ export interface Actor {
 /** The AI analysis, which publishes and rejects on its own (owner's choice, 23 December 2026). */
 export const AI_ACTOR: Actor = { userId: null, email: "", displayName: "Analiza AI (automat)", role: "editor" };
 
+/** Corrections the owner asked for outside the admin area (`src/lib/ingestion/corrections.ts`): an administrator's decision, not the AI's. */
+export const OWNER_REQUEST_ACTOR: Actor = { userId: null, email: "", displayName: "Site-ul (la cererea administratorului)", role: "admin" };
+
 /** "Name <email>" snapshot stored with audit entries. */
 export function actorLabel(admin: Actor): string {
   return admin.email ? `${admin.displayName} <${admin.email}>` : admin.displayName;
