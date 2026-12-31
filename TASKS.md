@@ -450,7 +450,9 @@ encrypted backups, private stage first).
 - [x] Four published cases that are not femicides of the covered period (an article about the law; killings of
       2024, 1999 and about 2005) are withdrawn by the next synchronization, at the owner's request (1 January
       2027): `src/lib/ingestion/corrections.ts`, usable for later requests too
-- [ ] Owner: approve updating `main` with these withdrawals; then 2026 has two cases fewer and 2025 two fewer
+- [x] Owner: approve updating `main` with these withdrawals (live since 1 January 2027)
+- [ ] Check after the synchronization that 2026 has two cases fewer (about 50 with the list of Stop
+      Femicidelor complete) and 2025 two fewer
 - [ ] About once a month, compare the archive with the list of Stop Femicidelor and import what is missing
 - [ ] Look again at a withdrawn case of January 2025 (Ilfov): one of its articles may mention a sign listed in
       the definition
