@@ -3,7 +3,7 @@ import { account, main, signIn, storageState } from "./helpers";
 
 test.describe("access control", () => {
   test("signed-out visitors are sent to the sign-in page, which is not cached or indexed", async ({ page }) => {
-    for (const path of ["/admin", "/admin/cazuri", "/admin/setari", "/admin/jurnal"]) {
+    for (const path of ["/admin", "/admin/cazuri", "/admin/cazuri/descarca", "/admin/setari", "/admin/jurnal"]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/admin\/conectare$/);
     }

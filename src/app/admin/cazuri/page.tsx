@@ -49,9 +49,14 @@ export default async function AdminCasesPage({ searchParams }: PageProps<"/admin
         title="Cazuri"
         lead={`${total} ${total === 1 ? "caz" : "cazuri"} în selecție.`}
         actions={
-          <Link href="/admin/cazuri/nou" className={BUTTON.primary}>
-            Caz nou
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <a href="/admin/cazuri/descarca" download className={BUTTON.secondary}>
+              Descarcă lista (CSV)
+            </a>
+            <Link href="/admin/cazuri/nou" className={BUTTON.primary}>
+              Caz nou
+            </Link>
+          </div>
         }
       />
       {single(params.mesaj) === "sters" && (

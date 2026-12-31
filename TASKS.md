@@ -390,7 +390,10 @@ encrypted backups, private stage first).
       cases published earlier are checked once in ordinary runs, the others withdrawn, and victims
       count only women and girls killed (methodology `2026-12-v13`; tests use a fake model)
 - [ ] Owner: after the check, look through Admin → Cazuri → "Retrase" for cases withdrawn wrongly
-- [ ] Compare the published cases, case by case, with a public list of femicides, to find missed ones
+- [x] Admin → Cazuri: one CSV with every case (withdrawn and merged ones too) and the articles the AI
+      rejected, with the recorded reason, for comparing the archive with other lists
+- [ ] Compare that file, case by case, with the femicides of 2026 reported by the press (Stop Femicidelor
+      counted 48 on 29 December 2026, the site showed 43), and correct the rule that loses real cases
 - [ ] Check `src/lib/geography/cities.ts` against the official register of localities (SIRUTA)
 - [ ] Undo for a merged case (today a wrong merge can only be repaired by hand)
 - [ ] Owner: rotate `FEMICID_SYNC_SECRET` (it was pasted in a chat): Vercel + redeploy, GitHub

@@ -13,6 +13,15 @@ async function publicArchiveShows(browser: Browser, query: string, title: string
 }
 
 test.describe("editorial workflow", () => {
+  test("the list of cases can be downloaded in one file", async ({ page }) => {
+    await page.goto("/admin/cazuri");
+    const [download] = await Promise.all([page.waitForEvent("download"), main(page).getByRole("link", { name: "Descarcă lista (CSV)" }).click()]);
+    expect(download.suggestedFilename()).toBe("femicid-lista-verificare.csv");
+    const response = await page.request.get("/admin/cazuri/descarca");
+    expect(response.headers()["cache-control"]).toContain("no-store");
+    expect(await response.text()).toContain("caz,Publicat,");
+  });
+
   test("invalid input is rejected without losing what was typed", async ({ page }) => {
     await page.goto("/admin/cazuri/nou");
     const m = main(page);

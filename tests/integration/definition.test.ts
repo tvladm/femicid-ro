@@ -191,6 +191,27 @@ describe("published cases against the definition", () => {
     expect(await caseRow(neighbour)).toMatchObject({ status: "unpublished" });
   });
 
+  it("lists every case and rejected article with its reason in one file", async () => {
+    await cases.mergeCase(admin, decided, (await db.admin.query("select version from femicid.cases where id = $1", [decided])).rows[0].version, family);
+    await db.admin.query(
+      `insert into femicid.candidate_articles (origin, url, title, status, published_on, extraction, extraction_method, rejection_reason, reviewed_at)
+       values ('feed', 'https://stiri.fictiv.test/respins', '=Articol fictiv respins', 'rejected', '2026-12-05', '{"county": "SV"}', 'anthropic', 'Respins automat de analiza AI: motiv fictiv.', now())`,
+    );
+    const { caseReviewCsv } = await import("@/lib/admin/case-export");
+    const csv = await caseReviewCsv();
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    const lines = csv.trim().split("\r\n");
+    expect(lines[0]).toBe("tip,statut,titlu,judet,localitate,data_incidentului,data_articolului,adresa,nr_articole,motiv,id,unit_cu");
+    const line = (id: string) => lines.find((l) => l.includes(`,${id},`))!;
+    expect(line(partner)).toMatch(/^caz,Publicat,Femeie fictivă ucisă de soț,Suceava,,,2026-12-04,https:\/\/stiri\.fictiv\.test\/definitie-\d+,1,,/);
+    expect(line(noBasis)).toContain("caz,Retras,Caz fictiv fără criteriu,");
+    expect(line(noBasis)).toContain("Nu corespunde definiției femicidului: Explicație simulată.");
+    // A merged case keeps its headline and names the case that has its articles now.
+    expect(line(decided)).toMatch(new RegExp(`^caz,Unit cu alt caz,"Omor fictiv în familie, corectat de administrator",Suceava,.*,${decided},${family}$`));
+    expect(lines.at(-1)).toContain("articol respins,Respins,'=Articol fictiv respins,Suceava,");
+    expect(lines.at(-1)).toContain("motiv fictiv.");
+  });
+
   it("lets an administrator put a withdrawn case back for good", async () => {
     const { rows } = await db.admin.query("select version from femicid.cases where id = $1", [noBasis]);
     await db.admin.query("update femicid.cases set classification_status = 'meets_criteria' where id = $1", [noBasis]);
