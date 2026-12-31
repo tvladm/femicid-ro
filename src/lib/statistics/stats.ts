@@ -10,7 +10,8 @@ import {
 } from "@/lib/classification/categories";
 import type { PublicCase } from "@/lib/data/public-case";
 import { COUNTY_CODES, getCounty, type CountyCode } from "@/lib/geography/counties";
-import { filterByPeriod, sortByRecency } from "./aggregate";
+import { formatNumber } from "@/lib/formatting/plural";
+import { filterByPeriod } from "./aggregate";
 import type { Period, YearRange } from "./periods";
 
 /**
@@ -273,24 +274,6 @@ export function countyRanking(scoped: readonly PublicCase[]): CountyCount[] {
     .sort((a, b) => b.count - a.count || getCounty(a.code).name.localeCompare(getCounty(b.code).name, "ro"));
 }
 
-export interface CountyTier {
-  /** Incidents in each county of the tier. */
-  count: number;
-  codes: CountyCode[];
-}
-
-/** Counties grouped by their number of incidents, most first; counties without cases are left out. */
-export function countyTiers(ranking: readonly CountyCount[]): CountyTier[] {
-  const tiers: CountyTier[] = [];
-  for (const { code, count } of ranking) {
-    if (count === 0) continue;
-    const last = tiers[tiers.length - 1];
-    if (last?.count === count) last.codes.push(code);
-    else tiers.push({ count, codes: [code] });
-  }
-  return tiers;
-}
-
 // ---------------------------------------------------------------------------
 // Categorical distributions
 // ---------------------------------------------------------------------------
@@ -397,6 +380,15 @@ export function isSuppressed(count: number, opts: { minorGroup?: boolean; narrow
   return Boolean(opts.minorGroup) || opts.narrowScope;
 }
 
+/** What a suppressed small group shows instead of its size. */
+export const SUPPRESSED_COUNT = "1–2";
+
+/** A demographic count as the page prints it; `hidden` when it is a small group. */
+export function demographicCount(count: number, opts: { minorGroup?: boolean; narrowScope: boolean }): { text: string; hidden: boolean } {
+  const hidden = isSuppressed(count, opts);
+  return { text: hidden ? SUPPRESSED_COUNT : formatNumber(count), hidden };
+}
+
 /** Share rounded to whole percent; `null` when the denominator is zero. */
 export function share(count: number, denominator: number): number | null {
   if (denominator <= 0) return null;
@@ -408,11 +400,6 @@ export function largestCategory<K extends string>(d: Distribution<K>, unknownKey
   const [first, second] = d.categories.filter((c) => c.key !== unknownKey).sort((a, b) => b.count - a.count);
   if (!first || first.count === 0 || first.count === second?.count) return null;
   return first;
-}
-
-/** Newest case date in the scope, useful for "date până la" captions. */
-export function latestReferenceDate(scoped: readonly PublicCase[]): string | null {
-  return sortByRecency(scoped)[0]?.referenceDate ?? null;
 }
 
 /**

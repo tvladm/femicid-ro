@@ -6,8 +6,8 @@ import { CaseDate, PublishedOn } from "./CaseDate";
 import { ExternalLink } from "./ExternalLink";
 
 /**
- * One case in a list: when and where in the margin, the original headline as
- * the main element, the publication below. The headline opens the source.
+ * One case in a list: when and where on the left, the original headline in
+ * the middle, the publication on the right. The headline opens the source.
  */
 export function CaseRow({
   item,
@@ -16,52 +16,57 @@ export function CaseRow({
 }: {
   item: PublicCase;
   headingLevel: "h3" | "h4";
-  /** Extra facts after the publication name. */
+  /** Extra facts under the headline. */
   children?: ReactNode;
 }) {
   return (
-    <li className="grid gap-x-8 gap-y-1.5 border-t border-line py-4 sm:grid-cols-[10.5rem_minmax(0,1fr)] sm:py-[1.125rem]">
-      <p className="text-[0.875rem] leading-snug text-ink-2 sm:pt-[0.3rem]">
+    <li className="grid gap-x-10 gap-y-2 border-t border-line py-6 md:grid-cols-[11.5rem_minmax(0,1fr)] lg:grid-cols-[11.5rem_minmax(0,1fr)_11rem]">
+      <p className="text-[0.9375rem] leading-6 text-ink-2 md:pt-1">
         <CaseDate item={item} />
-        <span aria-hidden className="sm:hidden">
+        <span aria-hidden className="md:hidden">
           {" · "}
         </span>
-        <span className="text-muted sm:mt-0.5 sm:block">
+        <span className="text-muted md:block">
           {item.countyCode ? getCounty(item.countyCode).name : "Județ neidentificat"}
           {item.locality && `, ${item.locality}`}
         </span>
       </p>
       <div className="min-w-0">
-        <Heading className="font-serif text-[1.25rem] leading-[1.3] font-medium tracking-[-0.012em] text-pretty text-ink">
-          <ExternalLink href={item.primarySource.url} className="group underline-offset-[0.2em] hover:underline hover:decoration-1">
+        <Heading className="font-display text-[1.25rem] leading-[1.4] text-pretty md:text-[1.375rem]">
+          <ExternalLink href={item.primarySource.url} className="group transition-colors duration-150 hover:text-accent">
             <HeadlineText title={item.title} />
           </ExternalLink>
         </Heading>
-        <div className="mt-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[0.875rem] leading-snug text-muted">
-          <p>
-            <span className="text-ink-2">{item.primarySource.publicationName}</span>
-            {!item.referenceIsIncidentDate && (
-              <>
-                , <PublishedOn date={item.primarySource.publishedOn} />
-              </>
-            )}
-          </p>
-          {children}
-        </div>
+        {children}
       </div>
+      <p className="text-[0.9375rem] leading-6 text-ink-2 md:col-start-2 lg:col-start-3 lg:pt-1 lg:text-right">
+        {item.primarySource.publicationName}
+        {!item.referenceIsIncidentDate && (
+          <span className="text-muted lg:block">
+            <span aria-hidden className="lg:hidden">
+              {" · "}
+            </span>
+            <PublishedOn date={item.primarySource.publishedOn} />
+          </span>
+        )}
+      </p>
     </li>
   );
 }
 
 /** Headline with the external-link arrow kept on the line of its last word. */
-export function HeadlineText({ title, size = 16 }: { title: string; size?: number }) {
+export function HeadlineText({ title }: { title: string }) {
   const cut = title.lastIndexOf(" ") + 1;
   return (
     <>
       {title.slice(0, cut)}
       <span className="whitespace-nowrap">
         {title.slice(cut)}
-        <ArrowUpRight size={size} strokeWidth={1.75} aria-hidden className="ml-1 inline-block -translate-y-px text-muted group-hover:text-ink" />
+        <ArrowUpRight
+          aria-hidden
+          strokeWidth={1.75}
+          className="ml-1 inline-block size-[0.9em] -translate-y-px text-accent opacity-70 group-hover:opacity-100"
+        />
       </span>
     </>
   );

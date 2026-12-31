@@ -2,12 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 export function AdminNavLinks({ links }: { links: { href: string; label: string }[] }) {
   const pathname = usePathname();
+  const nav = useRef<HTMLElement>(null);
+  // On phones the menu scrolls sideways: keep the current page's link in view.
+  useEffect(() => {
+    const el = nav.current;
+    const link = el?.querySelector<HTMLElement>("[aria-current=page]");
+    if (el && link) el.scrollLeft = link.offsetLeft - el.offsetLeft - (el.clientWidth - link.offsetWidth) / 2;
+  }, [pathname]);
   return (
-    <nav aria-label="Administrare">
-      <ul className="flex flex-wrap gap-x-5 gap-y-1">
+    <nav ref={nav} aria-label="Administrare" className="mt-3 w-full overflow-x-auto border-b border-line [scrollbar-width:none]">
+      <ul className="flex gap-x-7">
         {links.map((l) => {
           const current = l.href === "/admin" ? pathname === "/admin" : pathname.startsWith(l.href);
           return (
@@ -15,7 +23,9 @@ export function AdminNavLinks({ links }: { links: { href: string; label: string 
               <Link
                 href={l.href}
                 aria-current={current ? "page" : undefined}
-                className={`text-[0.9375rem] underline-offset-[6px] hover:text-ink ${current ? "font-medium text-ink underline decoration-burgundy decoration-2" : "text-ink-2"}`}
+                className={`block border-b-2 py-3 text-[1rem] whitespace-nowrap transition-colors duration-150 ${
+                  current ? "border-accent font-semibold text-accent" : "border-transparent text-ink hover:text-accent"
+                }`}
               >
                 {l.label}
               </Link>

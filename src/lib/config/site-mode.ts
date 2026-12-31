@@ -29,17 +29,19 @@ const PAGE = `<!DOCTYPE html>
 <meta name="robots" content="noindex, nofollow">
 <title>Femicid România — în pregătire</title>
 <style>
-  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-         background: #ffffff; color: #161616; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 34rem; padding: 3rem 1.5rem; }
-  p.mark { margin: 0 0 1.5rem; color: #8b1e3f; font-weight: 600; letter-spacing: .01em; }
-  h1 { margin: 0 0 1rem; font: 400 2rem/1.2 Georgia, "Times New Roman", serif; }
-  p { margin: 0 0 1rem; color: #55514e; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; color: #341c26;
+         background: #fefcfd radial-gradient(ellipse 50% 31.5rem at 85% 3.5rem, #ffe6f1 0%, #fff1f6 50%, rgb(255 241 246 / 0) 100%) no-repeat;
+         font: 18px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 36rem; padding: 3rem 1.5rem; }
+  p.mark { margin: 0 0 2rem; color: #341c26; font: 700 1.75rem/1 Georgia, "Times New Roman", serif; letter-spacing: -.04em; }
+  p.mark span { color: #b71957; }
+  h1 { margin: 0 0 1.25rem; font: 400 2.5rem/1.15 Georgia, "Times New Roman", serif; letter-spacing: -.02em; text-wrap: balance; }
+  p { margin: 0 0 1rem; color: #66535c; }
 </style>
 </head>
 <body>
 <main>
-<p class="mark">femicid.ro</p>
+<p class="mark">femicid<span>.ro</span></p>
 <h1>Platforma este în pregătire</h1>
 <p>Femicid România documentează cazurile de femicid relatate public în România. Site-ul nu este încă deschis publicului.</p>
 </main>

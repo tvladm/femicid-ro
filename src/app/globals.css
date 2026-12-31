@@ -1,92 +1,155 @@
 @import "tailwindcss";
 
 /*
- * femicid.ro design tokens.
- * Black ink on white paper. Burgundy has one meaning: a documented case (map
- * fills, chart marks, the case count). Rules, buttons and navigation use ink.
+ * femicid.ro design tokens (the owner's design, December 2026).
+ *
+ * A nearly white page with one soft pink light in the top-right corner. Lora
+ * for headings, DM Sans for everything else. Crimson marks the case count, the
+ * current page and the highest value; paler pinks carry the other marks. Pink
+ * boxes and pills are the only surfaces; sections are separated by thin rules.
  * Text colours are tuned for WCAG AA contrast on the page background.
  */
 @theme {
-  --color-page: #ffffff;
+  --color-page: #fefcfd;
   --color-surface: #ffffff;
-  --color-ink: #161616;
-  --color-ink-2: #4c4c4a; /* secondary text, 8.6:1 */
-  --color-muted: #6a6a67; /* muted text, 5.4:1 */
-  --color-line: #e2e2df;
-  --color-line-strong: #c4c4c0;
-  --color-wash: #f4f4f2;
-  --color-burgundy: #8b1e3f;
-  --color-burgundy-dark: #63132d;
-  --color-burgundy-soft: #f7e9ed;
-  --color-map-bg: #edebe9;
-  /* Chart marks beside burgundy: another answer, and years shown for context. */
-  --color-mark-other: #868682;
-  --color-mark-context: #b0b0ab;
-  --color-mark-unknown: #a0a09b;
 
-  --font-serif: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-ink: #341c26;
+  --color-ink-2: #66535c; /* running text */
+  --color-muted: #786770; /* small print */
+  --color-line: #ede4e8;
+  --color-line-strong: #e4c3cf; /* outlined controls */
 
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  --color-accent: #b71957;
+  --color-accent-dark: #9a1544; /* filled buttons */
+  --color-accent-deep: #7d0f37; /* filled buttons, hovered */
+  --color-wine: #581b30; /* text on pink */
+  --color-tint: #ffeff5; /* pill tracks and quiet buttons */
+  --color-tint-strong: #ffe1ec; /* the same, hovered */
+  --color-wash: #fff3f8; /* boxes */
 
-  --shadow-float: 0 1px 2px rgb(28 28 28 / 0.05), 0 8px 24px -6px rgb(28 28 28 / 0.12);
-  --shadow-sheet: 0 -8px 30px -10px rgb(28 28 28 / 0.18);
+  /* Chart marks: a value, the highest or selected value, and "not reported". */
+  --color-mark: #f78fb2;
+  --color-mark-hover: #f06d9a;
+  --color-mark-top: #b71957;
+  --color-mark-unknown: #dccfd5;
+  --color-grid: #f5eef1;
+
+  --font-serif: var(--font-lora), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --radius-xs: 0.375rem;
+  --radius-sm: 0.625rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-box: 1.75rem;
+
+  --shadow-thumb: 0 1px 2px rgb(88 27 48 / 0.08), 0 4px 10px -2px rgb(88 27 48 / 0.12);
+  --shadow-float: 0 2px 6px rgb(88 27 48 / 0.05), 0 18px 44px -14px rgb(88 27 48 / 0.22);
+  --shadow-sheet: 0 -12px 40px -14px rgb(88 27 48 / 0.24);
 
   --breakpoint-xs: 26rem;
 }
 
 :root {
-  --header-height: 64px;
+  --header-height: 5rem;
   color-scheme: light;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 48rem) {
   :root {
-    --header-height: 70px;
+    --header-height: 6.375rem;
   }
 }
 
 @layer base {
+  /* The design is drawn at 1440px; larger screens scale it up a little. */
   html {
+    font-size: clamp(100%, 0.55rem + 0.5vw, 125%);
     background-color: var(--color-page);
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
   }
 
   body {
-    background-color: var(--color-page);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-feature-settings: "cv11", "ss01";
+    letter-spacing: -0.0125em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   ::selection {
-    background: var(--color-burgundy-soft);
-    color: var(--color-burgundy-dark);
+    background: var(--color-tint-strong);
+    color: var(--color-wine);
   }
 
   /* Visible, consistent keyboard focus. */
   :focus-visible {
-    outline: 2px solid var(--color-ink);
-    outline-offset: 2px;
-    border-radius: 2px;
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 }
 
-/*
- * Headings: Newsreader with its optical-size axis, so large sizes use the
- * sharper display cut instead of an enlarged text cut.
- */
+/* The pink light behind the top of every public page. */
+@utility page-glow {
+  background-image: radial-gradient(
+    ellipse 50% 31.5rem at 85% 3.5rem,
+    #ffe6f1 0%,
+    #fff1f6 50%,
+    rgb(255 241 246 / 0) 100%
+  );
+  background-repeat: no-repeat;
+}
+
+/* Headings: page titles are set tighter than section titles. */
 @utility font-display {
   font-family: var(--font-serif);
-  font-optical-sizing: auto;
-  font-weight: 500;
-  letter-spacing: -0.022em;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+}
+@utility title-page {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(2.5rem, 1.75rem + 2.9vw, 4rem);
+  line-height: 1.1;
+  letter-spacing: -0.042em;
   text-wrap: balance;
+}
+@utility title-section {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(1.625rem, 1.375rem + 1vw, 2.125rem);
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+@utility title-small {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(1.3125rem, 1.1875rem + 0.55vw, 1.5625rem);
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+}
+
+/* Native select with the arrow set in from the rounded end. */
+@utility select-chevron {
+  appearance: none;
+  padding-inline-end: 2.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23581b30' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 1.125rem center;
+  background-size: 0.875rem;
+  background-repeat: no-repeat;
+}
+
+/* Small capitals line above a title. */
+@utility eyebrow {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.138em;
+  text-transform: uppercase;
+  color: var(--color-accent);
 }
 
 /* Numbers in data contexts align vertically. */
@@ -94,12 +157,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Editorial link underline used for in-text links. */
+/* In-text links. */
 .link-underline {
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.22em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   transition: text-decoration-color 150ms ease;
 }
 .link-underline:hover {
@@ -117,45 +180,46 @@
   }
 }
 
-/* Long-form editorial text (About, Privacy). Layered so utilities can override. */
+/* Running text (Metodologie, Confidențialitate). Layered so utilities can override. */
 @layer components {
 .prose-editorial p,
-.prose-editorial li {
-  font-size: 1.0625rem;
-  line-height: 1.7;
+.prose-editorial li,
+.prose-editorial dd {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
   color: var(--color-ink-2);
 }
 .prose-editorial strong {
-  font-weight: 500;
-  color: var(--color-ink);
+  font-weight: 600;
 }
 .prose-editorial h3 {
-  margin-top: 1.75rem;
-  font-size: 1.0625rem;
-  font-weight: 500;
+  margin-top: 2rem;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
   color: var(--color-ink);
 }
 .prose-editorial ul,
-.prose-editorial ol.list {
+.prose-editorial ol {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.625rem;
   padding-left: 1.25rem;
 }
 .prose-editorial ul {
   list-style: disc;
 }
-.prose-editorial ol.list {
+.prose-editorial ol {
   list-style: decimal;
 }
 .prose-editorial li::marker {
-  color: var(--color-muted);
+  color: var(--color-accent);
 }
 .prose-editorial a:not([class]) {
-  color: var(--color-ink);
+  color: var(--color-accent);
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.22em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
 }
 .prose-editorial a:not([class]):hover {
   text-decoration-color: currentColor;

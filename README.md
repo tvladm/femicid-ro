@@ -5,11 +5,13 @@ Romania:
 
 - **Hartă** (`/`) — a large, interactive choropleth map of Romania's 42
   first-level administrative units, county popovers listing the source
-  articles, a period selector and the latest cases (Phase 1).
+  articles, a period selector, a county list and the latest cases (Phase 1).
 - **Cazuri** (`/cazuri`) — searchable, filterable, shareable archive (Phase 2).
-- **Statistici** (`/statistici`) — charts with denominators, missing-data coverage
-  and an aggregated CSV export (Phase 2).
-- **Despre proiect** (`/despre`) — mission and methodology; **Confidențialitate**
+- **Statistici** (`/statistici`) — one question per tab (months, counties,
+  victims, perpetrators), answered in a sentence and a chart, with tables and an
+  aggregated CSV export (Phase 2).
+- **Metodologie** (`/metodologie`; the old `/despre` redirects) — how cases are
+  counted, found and corrected; **Confidențialitate**
   (`/confidentialitate`); **Ai nevoie de ajutor?** (`/ajutor`).
 - **Administrare** (`/admin`) — invitation-only editorial area with
   authenticator-app sign-in: manual case creation, sources, review and
@@ -19,15 +21,17 @@ Romania:
   `/admin/cautare-istorica`; Phases 4 and 5A) — news feeds, sitemaps, listing
   pages and the GDELT index are monitored on a schedule, and the sources'
   archives can be searched for past years. Articles are analysed (rule-based by
-  default; optional language model within a monthly budget), reports of the
-  same incident are grouped, and each incident waits for one editor decision:
-  approve and publish, add to an existing case, or reject. Nothing is published
-  without an editor's decision. See [`docs/AUTOMATION.md`](docs/AUTOMATION.md)
-  and [`docs/AI_METHODOLOGY.md`](docs/AI_METHODOLOGY.md).
+  default; optional language model within a monthly budget) and reports of the
+  same incident are grouped. With the language model on, its decision is final
+  (owner's choice): it publishes femicides, adds later reports to their case and
+  rejects the rest, and editors check the published cases afterwards. The
+  rule-based analyser only prepares an editor's decision. See
+  [`docs/AUTOMATION.md`](docs/AUTOMATION.md) and
+  [`docs/AI_METHODOLOGY.md`](docs/AI_METHODOLOGY.md).
 
-> **No real data has been entered yet.** The demo build and the local database
-> use fictional demonstration data; every case, headline and publication shown
-> is invented and labelled as such in the interface.
+> **This repository contains no real cases.** The demo build and the local
+> database use fictional demonstration data; every case, headline and publication
+> shown is invented and labelled as such in the interface.
 
 The complete specification (all phases) is in [`SPEC.md`](SPEC.md); progress in
 [`TASKS.md`](TASKS.md); technical design in [`ARCHITECTURE.md`](ARCHITECTURE.md);
@@ -116,9 +120,10 @@ likewise `database-demo`, the fictional dataset imported into the database):
 
 ## Deploying a preview (Vercel)
 
-Not deployed yet; deployment requires the owner's approval. The production plan
-(services, free-plan limits, stages, who does what) is in
-[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). For a demo-only preview:
+The site runs on Vercel as a private site: visitors see a placeholder, and making it
+public requires the owner's approval. The production plan (services, free-plan limits,
+stages, who does what) is in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). For a
+demo-only preview:
 
 1. Import the GitHub repository in Vercel (framework preset: Next.js).
 2. Add the environment variable `FEMICID_DATA_SOURCE=demo` (optionally
@@ -137,17 +142,18 @@ public/geography/          Optimized TopoJSON (WGS84) for future consumers
 scripts/                   build-geography.mjs, generate-demo-data.ts, admin.ts (accounts),
                            db-import-demo.ts, e2e-admin-setup.ts, sync.ts (scheduled sync)
 supabase/                  config, migrations, local seed, Romanian auth e-mail templates
-src/app/(site)/            Public routes: / /cazuri /statistici /despre /confidentialitate /ajutor
+src/app/(site)/            Public routes: / /cazuri /statistici /metodologie /confidentialitate /ajutor
 src/app/admin/             Admin area (sign-in, MFA, cases, candidates, import, sources,
                            synchronization, journal, administrators, settings)
 src/app/api/sync/          Scheduled synchronization endpoint (bearer secret)
 src/app/                   Root layout, icons, robots, sitemap, 404
 src/proxy.ts               Session refresh + no-store/noindex for /admin
 src/components/layout/     Header, footer, wordmark, demo notice, article page layout
-src/components/map/        Map, tooltip, popover, bottom sheet, legend, period selector
+src/components/ui/         Page container, pill buttons, segmented control, select
+src/components/map/        Map, tooltip, popover, bottom sheet, legend, period selector, county list
 src/components/archive/    Archive explorer, search, filters, results, pagination
-src/components/statistics/ Statistics explorer, year calendar, county map, unit marks, data tables
-src/components/cases/      Recent cases list, data note, source links
+src/components/statistics/ Statistics explorer, one panel per tab, column and bar charts, data tables
+src/components/cases/      Case rows, recent cases list, methodology note, source links
 src/components/admin/      Admin forms, tables, workflow panel, audit list, ingestion UI
 src/data/demo/             Fictional deterministic dataset (JSON)
 src/data/geography/        Generated, pre-projected map geometry (JSON)

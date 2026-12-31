@@ -8,7 +8,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
   { href: "/", label: "Hartă" },
   { href: "/cazuri", label: "Cazuri" },
   { href: "/statistici", label: "Statistici" },
-  { href: "/despre", label: "Despre proiect" },
+  { href: "/metodologie", label: "Metodologie" },
 ];
 
 export const HELP_NAV: NavItem = { href: "/ajutor", label: "Ai nevoie de ajutor?" };

@@ -21,7 +21,7 @@ export function MergePanel({ caseId, version, candidates }: { caseId: string; ve
       {state.error && <Alert tone="error">{state.error}</Alert>}
       {candidates.length > 0 && (
         <fieldset>
-          <legend className="text-[0.875rem] font-medium text-ink">Posibile duplicate (același județ și aceeași lună)</legend>
+          <legend className="text-[0.9375rem] font-medium text-ink">Posibile duplicate (același județ și aceeași lună)</legend>
           <ul className="mt-2 divide-y divide-line border-y border-line">
             {candidates.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-[0.9375rem]">
@@ -29,13 +29,13 @@ export function MergePanel({ caseId, version, candidates }: { caseId: string; ve
                   <Link href={`/admin/cazuri/${c.id}`} className="text-ink underline-offset-4 hover:underline">
                     {c.title}
                   </Link>
-                  <span className="ml-2 text-[0.8125rem] text-muted">
+                  <span className="ml-2 text-[0.875rem] text-muted">
                     {c.incidentDate && c.incidentDatePrecision ? formatPartialDate({ value: c.incidentDate, precision: c.incidentDatePrecision }) : "dată necunoscută"}
                   </span>
                 </span>
                 <span className="flex items-center gap-3">
                   <StatusBadge status={c.workflowStatus} />
-                  <code className="text-[0.75rem] text-muted">{c.id}</code>
+                  <code className="text-[0.8125rem] text-muted">{c.id}</code>
                 </span>
               </li>
             ))}
@@ -53,9 +53,9 @@ export function MergePanel({ caseId, version, candidates }: { caseId: string; ve
         className="sm:max-w-[28rem]"
       />
       <label className="flex items-center gap-2 text-[0.9375rem] text-ink">
-        <input type="checkbox" name="confirm" className="size-4 accent-burgundy" /> Confirm că este același incident
+        <input type="checkbox" name="confirm" className="size-4 accent-accent" /> Confirm că este același incident
       </label>
-      {state.fieldErrors?.confirm && <p className="-mt-2 text-[0.8125rem] text-burgundy">{state.fieldErrors.confirm}</p>}
+      {state.fieldErrors?.confirm && <p className="-mt-2 text-[0.875rem] text-accent">{state.fieldErrors.confirm}</p>}
       <div>
         <Button type="submit" variant="danger" disabled={pending}>
           {pending ? "Se unesc…" : "Unește cazurile"}
@@ -72,7 +72,7 @@ export function UnmergePanel({ caseId, version }: { caseId: string; version: num
       <input type="hidden" name="id" value={caseId} />
       <input type="hidden" name="version" value={version} />
       <p>Dacă este alt incident, separați-l: își primește înapoi articolele și statutul de dinainte de unire.</p>
-      {state.error && <p className="text-burgundy">{state.error}</p>}
+      {state.error && <p className="text-accent">{state.error}</p>}
       <div>
         <Button type="submit" variant="secondary" disabled={pending}>
           {pending ? "Se separă…" : "Separă cazurile"}
@@ -93,7 +93,7 @@ export function DeleteDraftPanel({ caseId, version }: { caseId: string; version:
       </p>
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <label className="flex items-center gap-2 text-[0.9375rem] text-ink">
-        <input type="checkbox" name="confirm" className="size-4 accent-burgundy" /> Confirm ștergerea definitivă a ciornei
+        <input type="checkbox" name="confirm" className="size-4 accent-accent" /> Confirm ștergerea definitivă a ciornei
       </label>
       <div>
         <Button type="submit" variant="danger" disabled={pending}>

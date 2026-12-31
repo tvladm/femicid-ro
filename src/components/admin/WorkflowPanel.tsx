@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { transitionAction } from "@/app/admin/actions";
 import { WORKFLOW_ACTION_LABELS, type WorkflowAction } from "@/lib/admin/workflow";
-import { Alert, BUTTON } from "./ui";
+import { Alert, BUTTON, CONTROL } from "./ui";
 
 const PRIMARY: WorkflowAction[] = ["publish", "republish", "submit"];
 
@@ -52,11 +52,11 @@ export function WorkflowPanel({
           </button>
         )}
         {unpublishing && (
-          <div className="grid w-full gap-2 rounded-sm border border-line bg-page p-4">
-            <label htmlFor="reason" className="text-[0.875rem] font-medium text-ink">
+          <div className="grid w-full gap-2 rounded-lg bg-wash p-5 sm:p-6">
+            <label htmlFor="reason" className="text-[0.9375rem] font-medium text-ink">
               Motivul retragerii (obligatoriu, rămâne în jurnal)
             </label>
-            <textarea id="reason" name="reason" rows={2} maxLength={1000} required className="w-full rounded-sm border border-line-strong bg-surface px-3 py-2 text-[0.9375rem]" />
+            <textarea id="reason" name="reason" rows={2} maxLength={1000} required className={`${CONTROL} py-2.5`} />
             <div className="flex gap-3">
               <button type="submit" name="action" value="unpublish" disabled={pending} className={BUTTON.danger}>
                 Confirmă retragerea

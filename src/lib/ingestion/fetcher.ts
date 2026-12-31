@@ -34,7 +34,7 @@ export const ROBOTS_TOKEN = "FemicidBot";
 
 export function userAgent(): string {
   const site = getSiteUrl();
-  return site ? `${ROBOTS_TOKEN}/1.0 (+${new URL("/despre#automatizare", site).toString()})` : `${ROBOTS_TOKEN}/1.0`;
+  return site ? `${ROBOTS_TOKEN}/1.0 (+${new URL("/metodologie#automatizare", site).toString()})` : `${ROBOTS_TOKEN}/1.0`;
 }
 
 export type FetchErrorCode = "invalid_url" | "blocked_address" | "too_large" | "timeout" | "too_many_redirects" | "network";

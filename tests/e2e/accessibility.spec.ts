@@ -13,10 +13,15 @@ const PAGES = [
   "/cazuri?judet=cluj&an=2026",
   "/cazuri?q=inexistent",
   "/statistici",
-  "/statistici?an=2026&judet=cluj",
-  "/despre",
+  "/statistici?an=toti&judet=cluj",
+  "/statistici?vezi=judete",
+  "/statistici?vezi=victime",
+  "/statistici?vezi=autori",
+  "/statistici?vezi=autori&judet=cluj",
+  "/metodologie",
   "/confidentialitate",
   "/ajutor",
+  "/demonstrativ/articol/demo-art-0001",
   "/pagina-inexistenta",
 ];
 
@@ -43,9 +48,25 @@ test.describe("accessibility (axe-core)", () => {
     expect(violations, violations.join("\n")).toEqual([]);
   });
 
-  test("statistics table views have no violations", async ({ page }) => {
+  test("a statistics table has no violations", async ({ page }) => {
     await page.goto("/statistici?an=2025");
-    await page.getByText("Vezi datele ca tabele").click();
+    await page.getByRole("button", { name: "Vezi ca tabel" }).click();
+    await expect(page.getByRole("table")).toBeVisible();
+    const violations = await scan(page);
+    expect(violations, violations.join("\n")).toEqual([]);
+  });
+
+  test("the open rows of the methodology have no violations", async ({ page }) => {
+    await page.goto("/metodologie");
+    for (const row of await page.locator("main:visible details > summary").all()) await row.click();
+    await expect(page.locator("main:visible details:not([open])")).toHaveCount(0);
+    const violations = await scan(page);
+    expect(violations, violations.join("\n")).toEqual([]);
+  });
+
+  test("the archive's less common filters have no violations", async ({ page }) => {
+    await page.goto("/cazuri?mediu=rural");
+    await page.getByRole("button", { name: "Mai multe filtre" }).click();
     const violations = await scan(page);
     expect(violations, violations.join("\n")).toEqual([]);
   });

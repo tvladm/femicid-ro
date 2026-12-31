@@ -216,7 +216,7 @@ deployment. Hosted Supabase's free plan is sufficient. Do not buy add-ons.
    (the build fails until it is); the admin area does not exist yet then, so
    set it once in the SQL editor, e.g.
    `update femicid.dataset_settings set coverage_start = '2025-01-01';`
-   Only incidents on or after this date are published (see /despre), so the
+   Only incidents on or after this date are published (see /metodologie), so the
    historical search should start at the same date. Later changes go through
    `/admin/setari`, which records them in the audit log.
 5. **Invite the first administrator**:

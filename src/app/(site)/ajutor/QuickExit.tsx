@@ -15,9 +15,9 @@ export function QuickExit() {
     <button
       type="button"
       onClick={() => window.location.replace(NEUTRAL_URL)}
-      className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 inline-flex min-h-11 items-center gap-2 rounded-sm bg-ink px-4 text-[0.9375rem] font-medium text-white shadow-[var(--shadow-float)] transition-colors hover:bg-[#333] sm:right-6 sm:bottom-6"
+      className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 inline-flex min-h-13 items-center gap-3 rounded-full bg-wine px-6 text-[1.0625rem] font-medium text-white shadow-[var(--shadow-float)] transition-colors duration-150 hover:bg-ink focus-visible:rounded-full sm:right-8 sm:bottom-8"
     >
-      <LogOut size={17} strokeWidth={1.75} aria-hidden />
+      <LogOut aria-hidden strokeWidth={1.75} className="size-[1.125rem]" />
       Ieșire rapidă
     </button>
   );

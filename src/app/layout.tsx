@@ -1,19 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Newsreader } from "next/font/google";
+import { DM_Sans, Lora } from "next/font/google";
 import { SITE_DESCRIPTION, SITE_NAME, getSiteUrl, isIndexingAllowed } from "@/lib/config/site";
 import "./globals.css";
 
-const newsreader = Newsreader({
+/** Headings, the wordmark and case headlines. */
+const lora = Lora({
   subsets: ["latin", "latin-ext"],
-  variable: "--font-newsreader",
+  variable: "--font-lora",
   display: "swap",
-  // Optical size: headings get the display cut, small text the text cut.
-  axes: ["opsz"],
 });
 
-const inter = Inter({
+/** Everything else. */
+const dmSans = DM_Sans({
   subsets: ["latin", "latin-ext"],
-  variable: "--font-inter",
+  variable: "--font-dm-sans",
   display: "swap",
 });
 
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#fefcfd",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -53,11 +53,11 @@ export const viewport: Viewport = {
  */
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ro" className={`${newsreader.variable} ${inter.variable}`}>
+    <html lang="ro" className={`${lora.variable} ${dmSans.variable}`}>
       <body className="flex min-h-svh flex-col">
         <a
           href="#continut"
-          className="sr-only z-50 rounded-sm bg-ink px-4 py-2 text-sm text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+          className="sr-only z-50 rounded-full bg-accent-dark px-5 py-2.5 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
         >
           Sari la conținut
         </a>

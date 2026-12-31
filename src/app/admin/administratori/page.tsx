@@ -25,10 +25,10 @@ export default async function AdministratorsPage() {
             <div className="min-w-0">
               <p className="text-[0.9375rem] font-medium text-ink">
                 {a.displayName}
-                {a.userId === admin.userId && <span className="ml-2 text-[0.8125rem] font-normal text-muted">(dumneavoastră)</span>}
+                {a.userId === admin.userId && <span className="ml-2 text-[0.875rem] font-normal text-muted">(dumneavoastră)</span>}
               </p>
-              <p className="text-[0.875rem] text-ink-2">{a.email}</p>
-              <p className="mt-0.5 text-[0.8125rem] text-muted">
+              <p className="text-[0.9375rem] text-ink-2">{a.email}</p>
+              <p className="mt-0.5 text-[0.875rem] text-muted">
                 {a.role === "admin" ? "Administrator" : "Editor"} · {a.active ? "activ" : "dezactivat"} · adăugat {formatRomanianDateTime(a.createdAt)}
               </p>
             </div>
@@ -41,10 +41,10 @@ export default async function AdministratorsPage() {
           Conturile noi se creează prin invitație, din linia de comandă, de către persoana care administrează infrastructura (cheia secretă
           Supabase nu este disponibilă aplicației web):
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-sm bg-wash px-4 py-3 text-[0.8125rem] text-ink">
+        <pre className="mt-3 overflow-x-auto rounded-md bg-wash px-4 py-3 text-[0.875rem] text-ink">
           npm run admin -- invite --email adresa@exemplu.ro --name &quot;Nume&quot; --role editor
         </pre>
-        <p className="mt-3 max-w-[44rem] text-[0.875rem] text-muted">
+        <p className="mt-3 max-w-[44rem] text-[0.9375rem] text-muted">
           Persoana invitată primește un e-mail, își alege parola și configurează autentificarea în doi pași la prima conectare.
         </p>
       </Section>

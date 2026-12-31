@@ -3,10 +3,10 @@
 import { useSearchParams } from "next/navigation";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
+import { QUIET_PILL } from "@/components/ui/Pill";
 import {
   DEFAULT_FILTERS,
   MAX_QUERY_LENGTH,
-  activeFilterCount,
   applyArchiveFilters,
   countUnknownDateExclusions,
   indexCases,
@@ -18,7 +18,7 @@ import {
 import type { PublicCase } from "@/lib/data/public-case";
 import { getCounty } from "@/lib/geography/counties";
 import type { CoverageGap } from "@/types/case";
-import { ArchiveFiltersPanel } from "./ArchiveFiltersPanel";
+import { MainFilters, MoreFilters } from "./ArchiveFiltersPanel";
 import { ArchiveResults } from "./ArchiveResults";
 import { ArchiveSearch } from "./ArchiveSearch";
 
@@ -62,7 +62,7 @@ export function ArchiveExplorer({ cases, years, coverageGaps, minDate, maxDate }
     [urlFilters, draftQ],
   );
 
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [moreShown, setMoreShown] = useState(false);
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
   const searchTimer = useRef<number | undefined>(undefined);
 
@@ -125,63 +125,52 @@ export function ArchiveExplorer({ cases, years, coverageGaps, minDate, maxDate }
     return `Pentru ${county.locative} nu a existat o monitorizare sistematică în ${deferred.year}. Lipsa cazurilor nu înseamnă lipsa incidentelor.`;
   }, [coverageGaps, deferred.county, deferred.year]);
 
-  const filterCount = activeFilterCount(filters) - (filters.q.trim() ? 1 : 0);
-
   return (
-    <div className="grid gap-x-14 gap-y-8 lg:grid-cols-[17rem_minmax(0,1fr)]">
-      <div className="lg:col-start-2">
-        <ArchiveSearch
-          value={draftQ}
-          onChange={updateQuery}
-          onFocus={() => setSearchFocused(true)}
-          onBlur={() => {
-            setSearchFocused(false);
-            flushQuery(draftQ);
-          }}
-          onSubmit={() => flushQuery(draftQ)}
-        />
+    <div>
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_14rem_9.5rem_auto]">
+        <div className="md:col-span-full lg:col-span-1">
+          <ArchiveSearch
+            value={draftQ}
+            onChange={updateQuery}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => {
+              setSearchFocused(false);
+              flushQuery(draftQ);
+            }}
+            onSubmit={() => flushQuery(draftQ)}
+          />
+        </div>
+        <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-3 max-[21.5rem]:grid-cols-1 md:contents">
+          <MainFilters filters={filters} years={years} onChange={update} />
+        </div>
         <button
           type="button"
-          onClick={() => setFiltersOpen((v) => !v)}
-          aria-expanded={filtersOpen}
+          onClick={() => setMoreShown((v) => !v)}
+          aria-expanded={moreShown}
           aria-controls="filtre-arhiva"
-          className="mt-3 inline-flex h-11 items-center gap-2 rounded-sm border border-line-strong bg-surface px-3.5 text-[0.9375rem] font-medium text-ink hover:border-ink-2 lg:hidden"
+          className={`${QUIET_PILL} h-[3.125rem]`}
         >
-          <SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden />
-          {filtersOpen ? "Ascunde filtrele" : "Filtre"}
-          {filterCount > 0 && <span className="tabular">({filterCount})</span>}
+          <SlidersHorizontal aria-hidden strokeWidth={1.75} className="size-[1.0625rem]" />
+          Mai multe filtre
         </button>
       </div>
 
-      <aside
-        id="filtre-arhiva"
-        aria-label="Filtre"
-        className={`${filtersOpen ? "block" : "hidden"} lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block`}
-      >
-        <ArchiveFiltersPanel
-          filters={filters}
-          years={years}
-          minDate={minDate}
-          maxDate={maxDate}
-          onChange={update}
-          onReset={reset}
-        />
-      </aside>
-
-      <div className="min-w-0 lg:col-start-2">
-        <ArchiveResults
-          ref={resultsHeadingRef}
-          filters={filters}
-          page={page}
-          total={matching.length}
-          totalAll={cases.length}
-          unknownDateExcluded={unknownDateExcluded}
-          coverageNote={coverageNote}
-          onChange={update}
-          onReset={reset}
-          onPage={goToPage}
-        />
+      <div id="filtre-arhiva" hidden={!moreShown} className="mt-3">
+        <MoreFilters filters={filters} minDate={minDate} maxDate={maxDate} onChange={update} />
       </div>
+
+      <ArchiveResults
+        ref={resultsHeadingRef}
+        filters={filters}
+        page={page}
+        total={matching.length}
+        totalAll={cases.length}
+        unknownDateExcluded={unknownDateExcluded}
+        coverageNote={coverageNote}
+        onChange={update}
+        onReset={reset}
+        onPage={goToPage}
+      />
     </div>
   );
 }

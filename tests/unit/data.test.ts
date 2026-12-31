@@ -11,7 +11,7 @@ import {
   summarize,
   yearsWithData,
 } from "@/lib/statistics/aggregate";
-import { buildPeriodOptions, parsePeriodKey, type Period } from "@/lib/statistics/periods";
+import { buildPeriodOptions, defaultPeriod, parsePeriodKey, type Period } from "@/lib/statistics/periods";
 import type { Dataset } from "@/types/case";
 
 const data = dataset as Dataset;
@@ -84,12 +84,19 @@ describe("aggregation", () => {
 });
 
 describe("period options", () => {
-  it("always includes the current year, newest first, then all periods", () => {
+  it("always includes the current year, newest first, then all years", () => {
     const opts = buildPeriodOptions([2024, 2025], 2027);
-    expect(opts.map((o) => o.label)).toEqual(["2027", "2025", "2024", "Toate perioadele"]);
+    expect(opts.map((o) => o.label)).toEqual(["2027", "2025", "2024", "Toți anii"]);
     expect(parsePeriodKey("2025")).toEqual({ kind: "year", year: 2025 });
     expect(parsePeriodKey("all")).toEqual({ kind: "all" });
     expect(parsePeriodKey("x")).toBeNull();
+  });
+
+  it("opens on the newest year that has cases", () => {
+    expect(defaultPeriod([2024, 2025, 2026], 2026)).toEqual({ kind: "year", year: 2026 });
+    // On 1 January the new year is still empty.
+    expect(defaultPeriod([2024, 2025, 2026], 2027)).toEqual({ kind: "year", year: 2026 });
+    expect(defaultPeriod([], 2027)).toEqual({ kind: "year", year: 2027 });
   });
 });
 

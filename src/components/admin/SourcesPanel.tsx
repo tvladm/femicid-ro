@@ -5,7 +5,7 @@ import { useActionState, useState } from "react";
 import { addArticleAction, articleCommandAction, updateArticleAction, type ActionState } from "@/app/admin/actions";
 import type { AdminArticle } from "@/lib/admin/cases";
 import { formatRomanianDate } from "@/lib/formatting/dates";
-import { Alert, Button, BUTTON, TextField } from "./ui";
+import { Alert, Button, BUTTON, OpenMark, TextField } from "./ui";
 
 function ArticleFields({ state, initial, idPrefix }: { state: ActionState; initial?: AdminArticle; idPrefix: string }) {
   const v = (name: string, fallback = "") => {
@@ -52,15 +52,15 @@ function ArticleRow({ caseId, article, editable }: { caseId: string; article: Ad
   return (
     <li className="grid gap-3 py-4">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-        <div className="min-w-0">
-          <p className="text-[0.8125rem] text-muted">
+        <div className="min-w-0 flex-1 basis-[18rem]">
+          <p className="text-[0.875rem] text-muted">
             {article.publicationName} · <time dateTime={article.publishedOn}>{formatRomanianDate(article.publishedOn)}</time>
-            {article.isPrimary && <span className="ml-2 font-medium text-burgundy">Sursă principală</span>}
+            {article.isPrimary && <span className="ml-2 font-medium text-accent">Sursă principală</span>}
           </p>
           <a href={article.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-0.5 block text-[0.9375rem] text-ink underline-offset-4 hover:underline">
             {article.title}
           </a>
-          <p className="mt-0.5 truncate text-[0.8125rem] text-muted">{article.url}</p>
+          <p className="mt-0.5 truncate text-[0.875rem] text-muted">{article.url}</p>
         </div>
         {editable && (
           <form action={command} className="flex flex-wrap gap-2">
@@ -82,7 +82,7 @@ function ArticleRow({ caseId, article, editable }: { caseId: string; article: Ad
       </div>
       <StateAlert state={cmdState} />
       {editing && (
-        <form action={edit} className="grid gap-4 rounded-sm border border-line bg-page p-4" noValidate>
+        <form action={edit} className="grid gap-4 rounded-lg bg-wash p-5 sm:p-6" noValidate>
           <input type="hidden" name="id" value={caseId} />
           <input type="hidden" name="articleId" value={article.id} />
           <StateAlert state={editState} />
@@ -112,17 +112,20 @@ export function SourcesPanel({ caseId, articles, editable }: { caseId: string; a
         </ul>
       )}
       {editable && (
-        <details className="mt-6 rounded-sm border border-line bg-surface">
-          <summary className="cursor-pointer px-4 py-3 text-[0.9375rem] font-medium text-ink">Adaugă o sursă</summary>
-          <form action={add} className="grid gap-4 border-t border-line p-4" noValidate>
+        <details className="group mt-6 rounded-lg border border-line bg-surface">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg px-6 py-4 text-[1rem] text-accent [&::-webkit-details-marker]:hidden">
+            Adaugă o sursă
+            <OpenMark />
+          </summary>
+          <form action={add} className="grid gap-5 border-t border-line p-6" noValidate>
             <input type="hidden" name="id" value={caseId} />
-            <p className="text-[0.875rem] text-muted">
+            <p className="text-[0.9375rem] text-muted">
               Adăugați aici alte articole despre același incident. Mai multe articole nu înseamnă mai multe cazuri.
             </p>
             <StateAlert state={state} />
             <ArticleFields state={state} idPrefix="new-article" />
             <label className="flex items-center gap-2 text-[0.9375rem] text-ink">
-              <input type="checkbox" name="makePrimary" className="size-4 accent-burgundy" /> Folosește ca sursă principală
+              <input type="checkbox" name="makePrimary" className="size-4 accent-accent" /> Folosește ca sursă principală
             </label>
             <div>
               <Button type="submit" disabled={adding}>

@@ -6,20 +6,17 @@ interface WordmarkProps {
   asLink?: boolean;
 }
 
-/**
- * Typographic wordmark: "femicid" in charcoal, ".ro" in burgundy.
- * Set in the editorial serif with tight tracking; no accompanying icon.
- */
-export function Wordmark({ className = "", asLink = true }: WordmarkProps) {
+/** Typographic wordmark in bold Lora: "femicid" in ink, ".ro" in crimson. No icon. */
+export function Wordmark({ className = "text-[1.46875rem] md:text-[1.875rem]", asLink = true }: WordmarkProps) {
   const mark = (
-    <span className={`font-serif text-[1.625rem] leading-none font-semibold tracking-[-0.035em] ${className}`}>
+    <span className={`font-serif leading-none font-bold tracking-[-0.05em] whitespace-nowrap ${className}`}>
       <span className="text-ink">femicid</span>
-      <span className="text-burgundy">.ro</span>
+      <span className="text-accent">.ro</span>
     </span>
   );
   if (!asLink) return mark;
   return (
-    <Link href="/" aria-label="femicid.ro — pagina principală" className="inline-flex items-center rounded-xs">
+    <Link href="/" aria-label="femicid.ro — pagina principală" className="inline-flex items-center">
       {mark}
     </Link>
   );

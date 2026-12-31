@@ -18,6 +18,8 @@ import { CountyCasesPanel, type CountyCasesPanelProps } from "./CountyCasesPanel
 
 interface CountyPopoverProps extends Omit<CountyCasesPanelProps, "titleId" | "onClose"> {
   anchor: Element;
+  /** False while the reader is still moving through the county list with the arrow keys. */
+  takeFocus: boolean;
   onClose: () => void;
 }
 
@@ -29,7 +31,7 @@ const VIEWPORT_PADDING = 12;
  * the viewport, and constrains its height to the available space. Rendered
  * in a portal so the SVG never clips it. Non-modal: the map stays usable.
  */
-export function CountyPopover({ anchor, onClose, ...panel }: CountyPopoverProps) {
+export function CountyPopover({ anchor, takeFocus, onClose, ...panel }: CountyPopoverProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const titleId = `county-popover-title-${panel.county.code}`;
 
@@ -49,7 +51,7 @@ export function CountyPopover({ anchor, onClose, ...panel }: CountyPopoverProps)
       size({
         padding: VIEWPORT_PADDING,
         apply({ availableHeight, availableWidth, elements }) {
-          elements.floating.style.maxHeight = `${Math.max(220, Math.min(availableHeight, 480))}px`;
+          elements.floating.style.maxHeight = `${Math.max(240, Math.min(availableHeight, 540))}px`;
           elements.floating.style.maxWidth = `${Math.max(280, availableWidth)}px`;
         },
       }),
@@ -59,21 +61,22 @@ export function CountyPopover({ anchor, onClose, ...panel }: CountyPopoverProps)
   const dismiss = useDismiss(context, {
     // Clicks on counties are handled by the map (they switch or toggle the
     // selection), so they must not also count as an outside press.
-    outsidePress: (event) => !(event.target instanceof Element && event.target.closest("[data-county]")),
+    // The county list changes the selection itself, too.
+    outsidePress: (event) => !(event.target instanceof Element && event.target.closest("[data-county], [data-county-list]")),
   });
   const role = useRole(context, { role: "dialog" });
   const { getFloatingProps } = useInteractions([dismiss, role]);
 
   return (
     <FloatingPortal>
-      <FloatingFocusManager context={context} modal={false} initialFocus={headingRef} returnFocus={false} closeOnFocusOut={false}>
+      <FloatingFocusManager context={context} modal={false} initialFocus={takeFocus ? headingRef : -1} returnFocus={false} closeOnFocusOut={false}>
         <div
           // `setFloating` is a stable callback ref, not a ref value read during render.
           // eslint-disable-next-line react-hooks/refs
           ref={refs.setFloating}
           style={floatingStyles}
           aria-labelledby={titleId}
-          className="z-40 flex w-[380px] flex-col overflow-hidden rounded-md border border-line bg-surface shadow-[var(--shadow-float)] lg:w-[400px]"
+          className="z-40 flex w-[24rem] flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--shadow-float)]"
           {...getFloatingProps()}
         >
           <CountyCasesPanel ref={headingRef} titleId={titleId} onClose={onClose} {...panel} />

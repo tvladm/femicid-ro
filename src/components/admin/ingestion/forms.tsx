@@ -47,18 +47,18 @@ function Feedback({ state }: { state: ActionState }) {
 function TextArea({ id, label, hint, error, ...props }: { id: string; label: string; hint?: string; error?: string } & React.ComponentProps<"textarea">) {
   return (
     <div>
-      <label htmlFor={id} className="block text-[0.875rem] font-medium text-ink">
+      <label htmlFor={id} className="block text-[0.9375rem] font-medium text-ink">
         {label}
       </label>
       <textarea
         id={id}
         aria-describedby={hint || error ? `${id}-desc` : undefined}
         aria-invalid={error ? true : undefined}
-        className={`${CONTROL} mt-1.5 py-2 leading-relaxed`}
+        className={`${CONTROL} mt-1.5 py-2.5 leading-relaxed`}
         {...props}
       />
       {(hint || error) && (
-        <p id={`${id}-desc`} className={`mt-1.5 text-[0.8125rem] ${error ? "text-burgundy" : "text-muted"}`}>
+        <p id={`${id}-desc`} className={`mt-1.5 text-[0.875rem] ${error ? "text-accent" : "text-muted"}`}>
           {error ?? hint}
         </p>
       )}
@@ -159,7 +159,7 @@ export function CandidateDecisions({ candidate, status, reviewNote }: { candidat
               ))}
             </SelectField>
             <TextField id="reason" name="reason" label="Detalii (opțional dacă ați ales un motiv)" maxLength={300} error={state.fieldErrors?.reason} />
-            <p className="text-[0.8125rem] text-muted">
+            <p className="text-[0.875rem] text-muted">
               Detaliile extrase și citatele sunt șterse. Se păstrează doar adresa, titlul și motivul, ca articolul să nu fie importat din nou.
             </p>
             <div className="flex gap-3">
@@ -394,24 +394,24 @@ export function SourceForm({ initial, counties }: { initial: SourceFormValues; c
       <fieldset className="grid gap-3">
         <legend className="sr-only">Stare</legend>
         <label className="flex items-center gap-2 text-[0.9375rem] text-ink">
-          <input type="checkbox" name="enabled" defaultChecked={checked("enabled", initial.enabled)} className="h-4 w-4 accent-burgundy" />
+          <input type="checkbox" name="enabled" defaultChecked={checked("enabled", initial.enabled)} className="h-4 w-4 accent-accent" />
           Activă
         </label>
         <label className="flex items-start gap-2 text-[0.9375rem] text-ink">
-          <input type="checkbox" name="monitor" defaultChecked={checked("monitor", initial.monitor)} className="mt-1 h-4 w-4 accent-burgundy" />
+          <input type="checkbox" name="monitor" defaultChecked={checked("monitor", initial.monitor)} className="mt-1 h-4 w-4 accent-accent" />
           <span>
             Verificată la fiecare sincronizare
-            <span className="block text-[0.8125rem] text-muted">Debifați pentru o sursă folosită doar la căutarea în arhivă.</span>
+            <span className="block text-[0.875rem] text-muted">Debifați pentru o sursă folosită doar la căutarea în arhivă.</span>
           </span>
         </label>
         {initial.termsCheckedAt ? (
-          <p className="text-[0.8125rem] text-muted">Condițiile de utilizare au fost confirmate pe {initial.termsCheckedAt}.</p>
+          <p className="text-[0.875rem] text-muted">Condițiile de utilizare au fost confirmate pe {initial.termsCheckedAt}.</p>
         ) : (
           <label className="flex items-start gap-2 text-[0.9375rem] text-ink">
-            <input type="checkbox" name="termsChecked" defaultChecked={checked("termsChecked", false)} className="mt-1 h-4 w-4 accent-burgundy" aria-describedby="termsChecked-desc" />
+            <input type="checkbox" name="termsChecked" defaultChecked={checked("termsChecked", false)} className="mt-1 h-4 w-4 accent-accent" aria-describedby="termsChecked-desc" />
             <span>
               Am verificat condițiile de utilizare ale publicației
-              <span id="termsChecked-desc" className={`block text-[0.8125rem] ${err("termsChecked") ? "text-burgundy" : "text-muted"}`}>
+              <span id="termsChecked-desc" className={`block text-[0.875rem] ${err("termsChecked") ? "text-accent" : "text-muted"}`}>
                 {err("termsChecked") ??
                   "Necesar pentru activare. Platforma respectă automat robots.txt, dar nu poate citi termenii juridici ai fiecărui site."}
               </span>
@@ -493,10 +493,10 @@ export function EnableSourcesForm({ disabled, disabledNational }: { disabled: nu
       {disabled > 0 && (
         <>
           <label className="flex items-start gap-2 text-[0.9375rem] text-ink">
-            <input type="checkbox" name="termsChecked" className="mt-1 h-4 w-4 accent-burgundy" />
+            <input type="checkbox" name="termsChecked" className="mt-1 h-4 w-4 accent-accent" />
             <span>
               Am verificat condițiile de utilizare ale acestor publicații și permit citirea automată a titlurilor și a articolelor publice.
-              <span className="block text-[0.8125rem] text-muted">robots.txt este respectat automat la fiecare cerere.</span>
+              <span className="block text-[0.875rem] text-muted">robots.txt este respectat automat la fiecare cerere.</span>
             </span>
           </label>
           <div className="flex flex-wrap gap-3">
@@ -563,12 +563,12 @@ export function BackfillForm({
           name="repeat"
           checked={repeat}
           onChange={(e) => setRepeat(e.target.checked)}
-          className="mt-1 h-4 w-4 accent-burgundy"
+          className="mt-1 h-4 w-4 accent-accent"
           aria-describedby="repeat-desc"
         />
         <span>
           Caută din nou și în arhivele deja parcurse
-          <span id="repeat-desc" className="block text-[0.8125rem] text-muted">
+          <span id="repeat-desc" className="block text-[0.875rem] text-muted">
             Util după ce ați trecut filtrul articolelor descoperite pe „Larg” (Sincronizare): arhivele sunt citite din nou de la
             început, iar articolele deja cunoscute nu sunt adăugate a doua oară. Durează câteva zile.
           </span>
@@ -578,7 +578,7 @@ export function BackfillForm({
         <Button type="submit" disabled={pending || count === 0}>
           {pending ? "Se pornește…" : `Pornește căutarea în arhivă (surse: ${count})`}
         </Button>
-        <p className="mt-2 text-[0.8125rem] text-muted">
+        <p className="mt-2 text-[0.875rem] text-muted">
           {repeat
             ? "Sunt numărate toate sursele active cu sitemap, pagini de listă sau GDELT fără o căutare în desfășurare."
             : "Sunt numărate doar sursele active cu sitemap, pagini de listă sau GDELT a căror arhivă nu a fost încă parcursă integral."}
@@ -593,8 +593,8 @@ export function CancelBackfillButton({ id }: { id: string }) {
   return (
     <form action={action}>
       <input type="hidden" name="id" value={id} />
-      {state.error && <span className="mr-2 text-[0.8125rem] text-burgundy">{state.error}</span>}
-      <button type="submit" disabled={pending} className="text-[0.8125rem] font-medium text-burgundy underline-offset-4 hover:underline disabled:opacity-60">
+      {state.error && <span className="mr-2 text-[0.875rem] text-accent">{state.error}</span>}
+      <button type="submit" disabled={pending} className="text-[0.875rem] font-medium text-accent underline-offset-4 hover:underline disabled:opacity-60">
         Oprește
       </button>
     </form>
@@ -693,11 +693,11 @@ export function IngestionSettingsForm({ initial, aiConfigured }: { initial: Sett
           type="checkbox"
           name="scheduleEnabled"
           defaultChecked={state.values ? state.values.scheduleEnabled === "on" : initial.scheduleEnabled}
-          className="mt-1 h-4 w-4 accent-burgundy"
+          className="mt-1 h-4 w-4 accent-accent"
         />
         <span>
           Sincronizare programată activă
-          <span className="block text-[0.8125rem] text-muted">
+          <span className="block text-[0.875rem] text-muted">
             Permite apelurile programate către /api/sync (necesită FEMICID_SYNC_SECRET și un serviciu extern de programare).
           </span>
         </span>
@@ -819,7 +819,7 @@ export function IncidentDecision({ candidateId, token, articleCount, canApprove,
             Creează ciornă pentru editare
           </Button>
         </div>
-        <p className="text-[0.8125rem] leading-relaxed text-muted">
+        <p className="text-[0.875rem] leading-relaxed text-muted">
           {requiresSecondEditor
             ? "Aprobarea confirmă că incidentul îndeplinește criteriile publicate; cazul va fi publicat după confirmarea unui al doilea administrator."
             : "Aprobarea confirmă că incidentul îndeplinește criteriile publicate: cazul apare imediat pe site, cu titlul original al articolului principal."}{" "}
@@ -867,8 +867,8 @@ export function DetachButton({ candidateId, memberId, token }: { candidateId: st
       <input type="hidden" name="memberId" value={memberId} />
       <input type="hidden" name="incidentToken" value={token} />
       <input type="hidden" name="decision" value="detach" />
-      {state.error && <span className="mr-2 text-[0.8125rem] text-burgundy">{state.error}</span>}
-      <button type="submit" disabled={pending} className="text-[0.8125rem] font-medium text-burgundy underline-offset-4 hover:underline disabled:opacity-60">
+      {state.error && <span className="mr-2 text-[0.875rem] text-accent">{state.error}</span>}
+      <button type="submit" disabled={pending} className="text-[0.875rem] font-medium text-accent underline-offset-4 hover:underline disabled:opacity-60">
         Alt incident: scoate din grup
       </button>
     </form>

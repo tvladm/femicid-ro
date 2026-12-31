@@ -7,7 +7,6 @@ import {
   ageDistribution,
   compareWithPreviousYear,
   countyRanking,
-  countyTiers,
   coveredMonths,
   filterScope,
   isSuppressed,
@@ -97,15 +96,6 @@ describe("distributions", () => {
     expect(ranking).toHaveLength(42);
     expect(ranking[0].code).toBe("B");
     expect(ranking.reduce((s, r) => s + r.count, 0)).toBe(summarize(cases, { kind: "all" }).assignedToCounty);
-  });
-
-  it("groups counties with the same count and leaves out those without cases", () => {
-    const ranking = countyRanking(filterScope(cases, y2026));
-    const tiers = countyTiers(ranking);
-    expect(tiers[0]).toEqual({ count: 12, codes: ["B"] });
-    expect(tiers.map((t) => t.count)).toEqual([...new Set(ranking.map((r) => r.count).filter((n) => n > 0))]);
-    expect(tiers.reduce((s, t) => s + t.count * t.codes.length, 0)).toBe(ranking.reduce((s, r) => s + r.count, 0));
-    expect(countyTiers([])).toEqual([]);
   });
 
   it("names the largest known group only when there is one", () => {

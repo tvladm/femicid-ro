@@ -1,27 +1,21 @@
-import Link from "next/link";
 import { SiteChrome } from "@/components/layout/SiteChrome";
 import { Container } from "@/components/ui/Container";
+import { PillLink } from "@/components/ui/Pill";
 
 /** Rendered outside the "(site)" layout, so it brings the public chrome itself. */
 export default function NotFound() {
   return (
     <SiteChrome>
-    <main>
-      <Container className="pt-20 pb-16">
-        <div className="max-w-[40rem]">
-          <p className="text-[0.9375rem] text-ink-2">Eroare 404</p>
-          <h1 className="mt-3 font-display text-[2.75rem] leading-[1.02] text-ink">
-            Pagina nu a fost găsită
-          </h1>
-          <p className="mt-5 text-[1.0625rem] leading-relaxed text-ink-2">
-            Adresa accesată nu există sau a fost mutată.
+      <main>
+        <Container className="pt-7 pb-16 md:pt-14 md:pb-24">
+          <p className="eyebrow">Eroare 404</p>
+          <h1 className="title-page mt-2.5">Pagina nu a fost găsită</h1>
+          <p className="mt-4 text-[1.0625rem] leading-7 text-ink-2 md:mt-6 md:text-[1.125rem]">Adresa nu există sau pagina a fost mutată.</p>
+          <p className="mt-9">
+            <PillLink href="/">Vezi harta</PillLink>
           </p>
-          <Link href="/" className="link-underline mt-8 inline-block text-[1rem] text-ink">
-            Înapoi la hartă
-          </Link>
-        </div>
-      </Container>
-    </main>
+        </Container>
+      </main>
     </SiteChrome>
   );
 }

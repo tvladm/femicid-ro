@@ -64,7 +64,7 @@ export function getAnthropicConfig(env: Record<string, string | undefined> = pro
 }
 
 /**
- * The definition published on /despre (UNODC and UN Women statistical
+ * The definition published on /metodologie (UNODC and UN Women statistical
  * framework, 2022), as given to the model for every decision about femicide.
  */
 export const FEMICIDE_DEFINITION = `Definition used by the archive (statistical framework of UNODC and UN Women, 2022). A killing is a femicide only when both are true:

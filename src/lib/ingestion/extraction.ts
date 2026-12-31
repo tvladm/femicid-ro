@@ -62,7 +62,7 @@ export const ModelExtractionSchema = z.object({
 export type ModelExtraction = z.infer<typeof ModelExtractionSchema>;
 
 /**
- * Which part of the published definition a killing meets (/despre, UN
+ * Which part of the published definition a killing meets (/metodologie, UN
  * statistical framework): the killer is her partner, her family, or somebody
  * else with a gender-related motive.
  */

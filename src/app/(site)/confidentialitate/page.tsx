@@ -1,24 +1,35 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArticlePage, ArticleSection, type TocItem } from "@/components/layout/ArticlePage";
+import { ArticleDetails, ArticlePage, ArticleSection, type TocItem } from "@/components/layout/ArticlePage";
 import { getContactEmail } from "@/lib/config/site";
 
 export const metadata: Metadata = {
   title: "Confidențialitate",
-  description: "Ce date colectează platforma Femicid România (pe scurt: niciuna despre vizitatori), cum sunt tratate datele despre cazuri și cât timp sunt păstrate.",
+  description: "Ce date păstrează Femicid România (pe scurt: niciuna despre vizitatori), cum sunt tratate datele despre cazuri și cât timp sunt păstrate.",
 };
 
 const TOC: TocItem[] = [
   { id: "pe-scurt", label: "Pe scurt" },
   { id: "vizitatori", label: "Date despre vizitatori" },
-  { id: "ajutor", label: "Pagina de ajutor" },
   { id: "cazuri", label: "Date despre cazuri" },
-  { id: "articole", label: "Articole analizate automat" },
-  { id: "linkuri", label: "Linkuri externe" },
+  { id: "articole", label: "Articole analizate" },
   { id: "echipa", label: "Echipa editorială" },
   { id: "pastrare", label: "Păstrarea datelor" },
-  { id: "solicitari", label: "Solicitări și corecturi" },
-  { id: "stadiu", label: "Stadiul acestei politici" },
+  { id: "solicitari", label: "Cereri și corecturi" },
+  { id: "stadiu", label: "Stadiul documentului" },
+];
+
+const RETENTION: [term: string, description: string][] = [
+  [
+    "Cazuri publicate",
+    "Cât timp funcționează site-ul, ca arhivă de interes public. Le corectăm când apar informații noi și le retragem dacă nu mai îndeplinesc criteriile.",
+  ],
+  ["Articole respinse", "Cel mult 12 luni, doar legătura, titlul și motivul respingerii. Informațiile extrase automat sunt șterse la respingere."],
+  ["Articole găsite automat", "Până la decizie. Cele care nu au putut fi citite sunt șterse după 90 de zile, la fel și lista adreselor deja verificate."],
+  ["Cereri de corectare", "Până la rezolvare și cel mult 12 luni după aceea. Datele de contact nu sunt publicate și nu sunt folosite în alt scop."],
+  ["Conturile echipei", "Sunt dezactivate când accesul nu mai este necesar. Jurnalul modificărilor rămâne cât timp funcționează site-ul."],
+  ["Jurnale tehnice", "Cel mult 30 de zile, cu excepția cercetării unui incident de securitate."],
+  ["Date despre vizitatori", "Nu sunt colectate."],
 ];
 
 export default function PrivacyPage() {
@@ -26,149 +37,106 @@ export default function PrivacyPage() {
 
   return (
     <ArticlePage
-      title="Confidențialitate"
-      lead={<p>Cum tratează platforma datele vizitatorilor și informațiile despre cazurile documentate.</p>}
-      meta="Proiect de politică, versiunea din decembrie 2026. Va fi revizuit înainte de lansarea publică."
+      eyebrow="Confidențialitate"
+      title="Ce date păstrăm"
+      lead={<p>Nu colectăm date despre cei care vizitează site-ul. Mai jos scrie ce păstrăm despre cazuri și cât timp.</p>}
       toc={TOC}
     >
       <ArticleSection id="pe-scurt" title="Pe scurt">
         <ul>
-          <li>Nu există conturi pentru vizitatori, formulare sau abonamente.</li>
-          <li>Nu folosim instrumente de analiză a traficului, publicitate, pixeli de urmărire sau rețele sociale încorporate.</li>
-          <li>Paginile publice nu setează cookie-uri. Singurele cookie-uri sunt cele de sesiune ale echipei editoriale, folosite doar în zona de administrare.</li>
-          <li>Fonturile, harta și datele sunt servite direct de site, fără cereri către servicii terțe.</li>
+          <li>Nu ai nevoie de cont și nu există formulare sau abonamente.</li>
+          <li>Nu folosim reclame, instrumente de analiză a traficului, pixeli de urmărire sau module ale rețelelor sociale.</li>
+          <li>Paginile publice nu setează cookie-uri.</li>
+          <li>Fonturile, harta și datele vin direct de pe acest site, fără cereri către alte firme.</li>
         </ul>
       </ArticleSection>
 
       <ArticleSection id="vizitatori" title="Date despre vizitatori">
         <p>
-          Platforma nu colectează și nu stochează date personale despre vizitatori. Filtrele din arhivă și din statistici sunt păstrate doar în
-          adresa paginii (URL), pentru ca legăturile să poată fi distribuite; ele nu sunt trimise nicăieri altundeva.
+          Filtrele alese în arhivă și în statistici rămân doar în adresa paginii, ca să poți trimite linkul mai departe. Fișierul CSV din
+          statistici este creat în browserul tău și conține doar numere pe categorii.
         </p>
         <p>
-          Fișierul CSV din pagina de statistici este generat direct în browser și conține doar date agregate (numere pe categorii), nu cazuri
-          individuale.
+          Site-ul este găzduit de Vercel, iar baza de date este la Supabase, în Irlanda. Ca orice gazdă, ele pot păstra pentru scurt timp
+          jurnale tehnice (de exemplu, adresa IP și tipul browserului), necesare pentru funcționare și securitate.
         </p>
         <p>
-          Ca orice site, platforma va fi găzduită de un furnizor de servicii de găzduire, care poate păstra temporar jurnale tehnice ale
-          serverului (de exemplu, adresa IP și tipul browserului), necesare pentru funcționare și securitate. Furnizorul nu a fost încă ales;
-          numele lui și perioada de păstrare a jurnalelor vor fi indicate aici înainte de lansare.
+          Articolele se deschid într-o filă nouă, iar celălalt site nu află de pe ce pagină ai venit. Acolo se aplică regulile acelui site.
+        </p>
+        <p>
+          Pagina <Link href="/ajutor">Ai nevoie de ajutor?</Link> nu cere nicio informație. Butonul „Ieșire rapidă” deschide un site neutru, dar
+          nu șterge istoricul browserului. O fereastră privată (incognito) este mai sigură.
         </p>
       </ArticleSection>
 
-      <ArticleSection id="ajutor" title="Pagina de ajutor">
-        <p>
-          Pagina{" "}
-          <Link href="/ajutor" className="link-underline text-ink">
-            Ai nevoie de ajutor?
-          </Link>{" "}
-          nu conține niciun instrument de urmărire și nu cere nicio informație. Butonul de ieșire rapidă deschide un site neutru, dar nu șterge
-          istoricul browserului și nu garantează confidențialitatea. Pentru mai multă siguranță, poți folosi o fereastră privată
-          (incognito) sau poți șterge manual istoricul.
-        </p>
-      </ArticleSection>
-
-      <ArticleSection id="cazuri" title="Date despre cazuri">
-        <p>Informațiile despre cazuri provin exclusiv din surse publice. Pentru a proteja victimele, familiile lor și alte persoane implicate:</p>
+      <ArticleDetails id="cazuri" title="Cum protejăm victimele și familiile lor?">
+        <p>Informațiile despre cazuri provin doar din surse publice.</p>
         <ul>
-          <li>nu publicăm fotografii ale victimelor, adrese sau numele suspecților;</li>
-          <li>nu publicăm detalii despre minori; vârsta victimelor apare doar pe grupe, iar minorii apar doar ca „sub 18 ani”;</li>
-          <li>în statistici, grupele foarte mici sunt afișate ca interval („1–2”) pentru a nu permite identificarea;</li>
-          <li>titlurile care conțin detalii de identificare sau formulări senzaționale sunt înlocuite cu un titlu editorial neutru;</li>
-          <li>nu creăm profiluri ale victimelor sau ale altor persoane.</li>
+          <li>Nu publicăm fotografii ale victimelor, adrese sau numele suspecților.</li>
+          <li>Nu publicăm detalii despre minori. Vârsta apare doar pe grupe, iar minorii apar doar ca „sub 18 ani”.</li>
+          <li>În statistici, grupele foarte mici apar ca „1–2”, ca nimeni să nu poată fi recunoscut.</li>
+          <li>Un titlu care permite identificarea sau este senzațional este înlocuit cu unul neutru.</li>
+          <li>Nu creăm profiluri ale victimelor sau ale altor persoane.</li>
         </ul>
-      </ArticleSection>
+      </ArticleDetails>
 
-      <ArticleSection id="articole" title="Articole analizate automat">
+      <ArticleDetails id="articole" title="Ce păstrăm din articolele analizate?">
         <p>
-          Platforma caută automat articole în surse publice de știri (fluxuri RSS, fișiere sitemap, indexul GDELT; vezi{" "}
-          <Link href="/despre#automatizare" className="link-underline text-ink">
-            Despre proiect
-          </Link>
-          ). Pentru fiecare articol găsit se păstrează intern doar legătura, titlul, publicația, data, rezumatul publicat de site și informațiile
-          extrase, cu scurte citate ca dovezi. Textul integral nu este stocat. Aceste date nu sunt publice.
+          Păstrăm legătura, titlul, publicația, data, rezumatul publicat de site și informațiile extrase, cu scurte citate ca dovezi. Nu
+          păstrăm textul întreg. Aceste date nu sunt publice.
         </p>
         <p>
-          Dacă echipa activează analiza cu un model de limbaj, textul articolelor analizate (care este deja public) este trimis furnizorului
-          acelui serviciu (în prezent, Anthropic). Nu sunt trimise date despre vizitatori.
+          Când analiza cu inteligență artificială este pornită, textul articolului, care este deja public, este trimis firmei Anthropic. Nu
+          sunt trimise date despre vizitatori. Vezi și <Link href="/metodologie#automatizare">cum găsim cazurile</Link>.
         </p>
-      </ArticleSection>
+      </ArticleDetails>
 
-      <ArticleSection id="linkuri" title="Linkuri externe">
+      <ArticleDetails id="echipa" title="Cine are acces la administrare?">
         <p>
-          Titlurile cazurilor trimit către articolele originale de pe alte site-uri. Linkurile se deschid într-o filă nouă și nu transmit
-          site-ului de destinație pagina de pe care ai venit. Odată ajuns acolo, se aplică politica de confidențialitate a acelui site.
+          Doar echipa editorială, prin invitație și cu autentificare. Pentru fiecare cont păstrăm adresa de e-mail, numele afișat și rolul.
         </p>
-      </ArticleSection>
+        <p>La conectare, zona de administrare folosește cookie-uri de sesiune. Vizitatorii paginilor publice nu le primesc.</p>
+        <p>
+          Fiecare modificare a unui caz este notată într-un jurnal intern: cine, ce și când. Jurnalul nu este public, iar notele interne nu sunt
+          copiate în el.
+        </p>
+      </ArticleDetails>
 
-      <ArticleSection id="echipa" title="Echipa editorială">
-        <p>
-          Cazurile sunt adăugate de membri ai echipei editoriale sau publicate automat de analiza cu inteligență artificială și verificate
-          ulterior de echipă, într-o zonă de administrare separată, accesibilă doar prin invitație și cu autentificare. Pentru fiecare cont păstrăm adresa de e-mail, numele afișat și rolul.
-        </p>
-        <p>
-          La conectare se setează cookie-uri de sesiune, necesare autentificării, valabile doar în zona de administrare; vizitatorii paginilor
-          publice nu le primesc. Fiecare modificare a unui caz este înregistrată într-un jurnal intern (cine, ce și când), pentru ca
-          corecturile să poată fi urmărite. Jurnalul nu este public, iar notele interne ale echipei nu sunt copiate în el.
-        </p>
-      </ArticleSection>
-
-      <ArticleSection id="pastrare" title="Păstrarea datelor">
-        <p>Propunere de politică de păstrare, care va fi confirmată înainte de lansarea publică:</p>
-        <dl className="mt-2 divide-y divide-line border-y border-line">
-          {[
-            [
-              "Cazuri publicate",
-              "Păstrate cât timp funcționează platforma, ca arhivă de interes public. Sunt actualizate sau corectate când apar informații noi. Un caz care nu mai îndeplinește criteriile este retras din paginile publice.",
-            ],
-            [
-              "Articole evaluate și respinse",
-              "Doar legătura, titlul și motivul respingerii, cel mult 12 luni, pentru a evita reevaluarea repetată; informațiile extrase automat sunt șterse la respingere. Conținutul integral al articolelor nu este stocat.",
-            ],
-            [
-              "Articole găsite automat",
-              "Până la decizia echipei editoriale. Articolele care nu au putut fi procesate sunt șterse după 90 de zile, iar lista adreselor deja verificate din fluxuri după 90 de zile.",
-            ],
-            [
-              "Solicitări de corectare",
-              "Păstrate până la rezolvare și cel mult 12 luni după aceea, pentru evidența modificărilor. Datele de contact ale persoanei care trimite solicitarea nu sunt publicate și nu sunt folosite în alt scop.",
-            ],
-            [
-              "Conturile echipei și jurnalul modificărilor",
-              "Conturile sunt dezactivate când accesul nu mai este necesar. Jurnalul modificărilor este păstrat cât timp funcționează platforma, pentru trasabilitatea corecturilor.",
-            ],
-            ["Jurnale tehnice ale serverului", "Cel mult 30 de zile, cu excepția situațiilor în care sunt necesare pentru investigarea unui incident de securitate."],
-            ["Date despre vizitatori", "Nu sunt colectate."],
-          ].map(([term, desc]) => (
-            <div key={term} className="grid gap-1 py-3 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-6">
-              <dt className="text-[1rem] font-medium text-ink">{term}</dt>
-              <dd className="text-[0.9375rem] leading-relaxed text-ink-2">{desc}</dd>
+      <ArticleDetails id="pastrare" title="Cât timp păstrăm datele?">
+        <dl>
+          {RETENTION.map(([term, description]) => (
+            <div key={term} className="grid gap-x-8 gap-y-1 border-t border-line py-4 first:border-t-0 first:pt-0 sm:grid-cols-[13rem_minmax(0,1fr)]">
+              <dt className="text-[1.125rem] leading-7 text-ink">{term}</dt>
+              <dd>{description}</dd>
             </div>
           ))}
         </dl>
-      </ArticleSection>
+      </ArticleDetails>
 
-      <ArticleSection id="solicitari" title="Solicitări și corecturi">
+      <ArticleDetails id="solicitari" title="Cum ceri corectarea sau ștergerea unei informații?">
         <p>
-          Dacă o informație publicată te privește direct sau privește o persoană apropiată, poți cere corectarea, anonimizarea sau retragerea
-          ei. Fiecare solicitare este analizată, ținând cont de interesul public al informației și de protecția persoanelor implicate.
+          Dacă o informație te privește pe tine sau pe cineva apropiat, poți cere corectarea, anonimizarea sau retragerea ei. Analizăm fiecare
+          cerere, ținând cont de interesul public și de protecția persoanelor implicate.
         </p>
         {contactEmail ? (
           <p>
-            Solicitările pot fi trimise la <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
+            Scrie-ne la <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
           </p>
         ) : (
-          <p>O adresă de contact pentru aceste solicitări va fi publicată înainte de lansarea publică a platformei.</p>
+          <p>O adresă de contact va fi publicată aici înainte de lansarea publică.</p>
         )}
-      </ArticleSection>
+      </ArticleDetails>
 
-      <ArticleSection id="stadiu" title="Stadiul acestei politici">
+      <ArticleDetails id="stadiu" title="În ce stadiu este acest document?">
         <p>
-          Acest text descrie funcționarea actuală a platformei și intențiile pentru lansare. Nu reprezintă o evaluare juridică a conformității
-          cu legislația privind protecția datelor. O astfel de evaluare, inclusiv identificarea operatorului de date și a temeiurilor legale,
-          va fi făcută înainte ca platforma să publice date reale.
+          Este un proiect, versiunea din decembrie 2026. Perioadele de păstrare de mai sus sunt propuneri și vor fi confirmate înainte de
+          lansarea publică.
         </p>
-      </ArticleSection>
+        <p>
+          Textul nu este o evaluare juridică a conformității cu legislația privind protecția datelor. Evaluarea, inclusiv stabilirea operatorului
+          de date și a temeiurilor legale, va fi făcută înainte de lansarea publică.
+        </p>
+      </ArticleDetails>
     </ArticlePage>
   );
 }

@@ -7,8 +7,8 @@ and the analyser (`heuristic` or `anthropic`) that produced it.
 This document describes how candidate news articles are found, analysed and
 grouped. By the owner's choice (23–24 December 2026) the AI analysis decides on
 its own and its decision is final (see "The AI's decision is final" below);
-the rule-based analyser only prepares an editor's decision.
-**No candidate is published without a human decision.** An editor either
+the rule-based analyser only prepares an editor's decision and never publishes
+anything. For the articles that wait for a person, an editor either
 approves an incident in one step (which confirms that it meets the published
 criteria and publishes it, or sends it to a second editor when independent
 approval is required), or creates a draft with
@@ -92,7 +92,7 @@ Romanian diacritics and looks for explicit phrasings:
   victim/perpetrator role words, and prior violence, protection orders or
   threats when stated.
 
-Scope is Romania only (as /despre states). When no Romanian county is found
+Scope is Romania only (as /metodologie states). When no Romanian county is found
 and the headline places the incident abroad ("ucisă în Spania", "în Ucraina"),
 the article is `not_relevant` and the reason says why; it goes to the "likely
 irrelevant" list, not the review queue, and stays visible there. The language
@@ -157,7 +157,7 @@ rules, which mirror SPEC §22:
 
 **The definition (`FEMICIDE_DEFINITION`).** The same text is given to the model
 for every decision about femicide, and it mirrors the criteria published on
-/despre (UNODC and UN Women statistical framework, 2022): a woman or girl was
+/metodologie (UNODC and UN Women statistical framework, 2022): a woman or girl was
 killed in Romania by the intentional act of another person, **and** the killer
 is her current or former partner (`partner`), a member of her family
 (`family`), or somebody else while the article states at least one sign of a
@@ -335,7 +335,7 @@ visible to editors only, so they are not collected again as new incidents.
 ### Published cases against the definition (`definition-check.ts`)
 
 Until version 13 the AI accepted any killing of a woman, wider than the
-definition on /despre. The cases published before are therefore checked once
+definition on /metodologie. The cases published before are therefore checked once
 (owner's choice, 29 December 2026), a few in every ordinary run after the new
 articles, within the same budget and per-run call limit. Cases with an article
 analysed under the definition, and cases created after the check began, are
@@ -345,7 +345,7 @@ three of them read again where robots.txt and the publisher allow it.
 - *not a femicide* (or a femicide verdict that names no part of the
   definition): the case is withdrawn, with the classification "Exclus";
 - *unclear*, although an article could be read: withdrawn as "Informații
-  insuficiente", as /despre says; with no article to read, the case stays and
+  insuficiente", as /metodologie says; with no article to read, the case stays and
   the run log counts it;
 - *femicide*: the case stays, and its victims are reduced to the women and
   girls who were killed when the answer gives fewer than recorded. Victims an
@@ -492,7 +492,7 @@ deleted after 12 months, failed ones after 90 days.
 
 - **2026-12-v13** (29 December 2026, owner's choice, after comparing the totals
   with those of a civil society monitor): the article prompt follows the
-  definition published on /despre instead of accepting any killing of a woman;
+  definition published on /metodologie instead of accepting any killing of a woman;
   new field `femicide_basis`; victims are only the women and girls who were
   killed; cases published earlier are checked once against the definition. The
   duplicate rules and the discovery rules are unchanged (duplicates have their

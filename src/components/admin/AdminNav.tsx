@@ -24,15 +24,14 @@ export async function AdminNav() {
       : []),
   ];
   return (
-    <div className="flex flex-1 flex-wrap items-center justify-between gap-x-6 gap-y-2">
-      <AdminNavLinks links={links} />
-      <div className="flex items-center gap-4 text-[0.875rem] text-ink-2">
-        <span>
-          {admin.displayName}
-          <span className="text-muted"> · {admin.role === "admin" ? "administrator" : "editor"}</span>
+    <>
+      <div className="ml-auto flex min-h-11 items-center gap-5 text-[0.9375rem] text-ink-2">
+        <span className="max-sm:hidden">
+          {admin.displayName}, {admin.role === "admin" ? "administrator" : "editor"}
         </span>
-        <SignOutButton className="text-[0.875rem] font-medium text-burgundy hover:underline" />
+        <SignOutButton />
       </div>
-    </div>
+      <AdminNavLinks links={links} />
+    </>
   );
 }

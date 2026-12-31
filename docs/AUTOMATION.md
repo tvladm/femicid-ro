@@ -94,7 +94,7 @@ directly from the publishers' servers, and the GDELT API at
 development sandbox used to build the project blocks these hosts, which is why
 real-site verification needs either an allowance for specific hosts or a
 deployment.) Pages are requested by `FemicidBot/1.0` with a link to
-`/despre#automatizare`; publishers can block it in robots.txt and the
+`/metodologie#automatizare`; publishers can block it in robots.txt and the
 application obeys.
 
 ### Time limits

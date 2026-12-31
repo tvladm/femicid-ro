@@ -93,8 +93,8 @@ export function CaseForm({ mode, caseId, version, initial = EMPTY, published = f
 
       {mode === "create" && (
         <fieldset className="grid gap-5 border-t border-line pt-6">
-          <legend className="font-serif text-[1.25rem] text-ink">Sursa principală</legend>
-          <p className="-mt-2 text-[0.875rem] text-muted">
+          <legend className="title-small pr-4">Sursa principală</legend>
+          <p className="-mt-2 text-[0.9375rem] text-muted">
             Articolul de presă care descrie incidentul. Se păstrează doar titlul, publicația, data și linkul, niciodată conținutul.
           </p>
           <TextField
@@ -125,7 +125,7 @@ export function CaseForm({ mode, caseId, version, initial = EMPTY, published = f
       )}
 
       <fieldset className="grid gap-5 border-t border-line pt-6">
-        <legend className="font-serif text-[1.25rem] text-ink">Incidentul</legend>
+        <legend className="title-small pr-4">Incidentul</legend>
         <TextField
           id="displayTitle"
           name="displayTitle"
@@ -155,7 +155,7 @@ export function CaseForm({ mode, caseId, version, initial = EMPTY, published = f
             />
           )}
         </div>
-        <p className="-mt-2 text-[0.8125rem] text-muted">Data publicării articolului nu se folosește niciodată în locul datei incidentului.</p>
+        <p className="-mt-2 text-[0.875rem] text-muted">Data publicării articolului nu se folosește niciodată în locul datei incidentului.</p>
 
         <div className="grid gap-5 sm:grid-cols-3">
           <SelectField id="countyCode" name="countyCode" label="Județ" defaultValue={v("countyCode", initial.countyCode ?? "")}>
@@ -176,7 +176,7 @@ export function CaseForm({ mode, caseId, version, initial = EMPTY, published = f
       </fieldset>
 
       <fieldset className="grid gap-5 border-t border-line pt-6">
-        <legend className="font-serif text-[1.25rem] text-ink">Victime și context</legend>
+        <legend className="title-small pr-4">Victime și context</legend>
         <div className="grid gap-5 sm:grid-cols-[14rem_minmax(0,1fr)]">
           <TextField
             id="victimCount"
@@ -190,7 +190,7 @@ export function CaseForm({ mode, caseId, version, initial = EMPTY, published = f
           />
           {count > 0 && (
             <div className="min-w-0">
-              <p className="text-[0.875rem] font-medium text-ink">Vârsta fiecărei victime</p>
+              <p className="text-[0.9375rem] font-medium text-ink">Vârsta fiecărei victime</p>
               <div className="mt-1.5 flex flex-wrap gap-2">
                 {Array.from({ length: count }, (_, i) => (
                   <input
@@ -200,11 +200,11 @@ export function CaseForm({ mode, caseId, version, initial = EMPTY, published = f
                     inputMode="numeric"
                     placeholder="?"
                     defaultValue={ageAt(i)}
-                    className={`${CONTROL} h-10 w-20`}
+                    className={`${CONTROL} h-11 w-24!`}
                   />
                 ))}
               </div>
-              <p className="mt-1.5 text-[0.8125rem] text-muted">
+              <p className="mt-1.5 text-[0.875rem] text-muted">
                 {err("victimAges") ?? "Gol dacă nu se cunoaște. Vârsta exactă nu este publicată: pe site apar doar grupe de vârstă."}
               </p>
             </div>
@@ -233,16 +233,16 @@ export function CaseForm({ mode, caseId, version, initial = EMPTY, published = f
             </SelectField>
           ))}
         </div>
-        <p className="-mt-2 text-[0.8125rem] text-muted">Alegeți „Nu” doar dacă sursele o afirmă explicit. Lipsa informației înseamnă „Necunoscut”.</p>
+        <p className="-mt-2 text-[0.875rem] text-muted">Alegeți „Nu” doar dacă sursele o afirmă explicit. Lipsa informației înseamnă „Necunoscut”.</p>
       </fieldset>
 
       <fieldset className="grid gap-5 border-t border-line pt-6">
-        <legend className="font-serif text-[1.25rem] text-ink">Clasificare</legend>
+        <legend className="title-small pr-4">Clasificare</legend>
         <SelectField
           id="classificationStatus"
           name="classificationStatus"
           label="Statut metodologic"
-          hint="Doar cazurile care îndeplinesc criteriile publicate pot fi publicate (vezi /despre#metodologie)."
+          hint="Doar cazurile care îndeplinesc criteriile publicate pot fi publicate (vezi /metodologie#femicid)."
           defaultValue={v("classificationStatus", initial.classificationStatus)}
           className="sm:max-w-[24rem]"
         >
@@ -252,9 +252,9 @@ export function CaseForm({ mode, caseId, version, initial = EMPTY, published = f
             </option>
           ))}
         </SelectField>
-        {err("classificationStatus") && <p className="-mt-3 text-[0.8125rem] text-burgundy">{err("classificationStatus")}</p>}
+        {err("classificationStatus") && <p className="-mt-3 text-[0.875rem] text-accent">{err("classificationStatus")}</p>}
         <div>
-          <label htmlFor="internalNotes" className="block text-[0.875rem] font-medium text-ink">
+          <label htmlFor="internalNotes" className="block text-[0.9375rem] font-medium text-ink">
             Note interne
           </label>
           <textarea
@@ -266,7 +266,7 @@ export function CaseForm({ mode, caseId, version, initial = EMPTY, published = f
             aria-describedby="internalNotes-desc"
             className={`${CONTROL} mt-1.5 py-2 leading-relaxed`}
           />
-          <p id="internalNotes-desc" className="mt-1.5 text-[0.8125rem] text-muted">
+          <p id="internalNotes-desc" className="mt-1.5 text-[0.875rem] text-muted">
             {err("internalNotes") ?? "Vizibile doar administratorilor. Nu notați date personale inutile."}
           </p>
         </div>
@@ -276,7 +276,7 @@ export function CaseForm({ mode, caseId, version, initial = EMPTY, published = f
         <Button type="submit" disabled={pending}>
           {pending ? "Se salvează…" : candidate ? "Creează ciorna din articol" : mode === "create" ? "Creează ciorna" : "Salvează modificările"}
         </Button>
-        {mode === "create" && <span className="text-[0.875rem] text-muted">Cazul este creat ca ciornă și nu apare pe site până la publicare.</span>}
+        {mode === "create" && <span className="text-[0.9375rem] text-muted">Cazul este creat ca ciornă și nu apare pe site până la publicare.</span>}
       </div>
     </form>
   );

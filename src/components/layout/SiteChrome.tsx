@@ -9,11 +9,13 @@ export function SiteChrome({ children }: Readonly<{ children: React.ReactNode }>
   return (
     <>
       {demo && <DemoNotice />}
-      <SiteHeader />
-      <div id="continut" className="flex-1">
-        {children}
+      <div className="page-glow flex flex-1 flex-col">
+        <SiteHeader />
+        <div id="continut" className="flex-1">
+          {children}
+        </div>
+        <SiteFooter demo={demo} />
       </div>
-      <SiteFooter demo={demo} />
     </>
   );
 }

@@ -14,8 +14,8 @@ Phase 4 adds article discovery and analysis feeding a human review queue
 ```
 app/layout.tsx              html/body, fonts, skip link (no site chrome)
 app/(site)/layout.tsx       SiteChrome: DemoNotice · SiteHeader · SiteFooter
-app/(site)/…                public pages: / /cazuri /statistici /despre /confidentialitate /ajutor
-                            /demonstrativ/articol/[id]
+app/(site)/…                public pages: / /cazuri /statistici /metodologie /confidentialitate /ajutor
+                            /demonstrativ/articol/[id]; /despre redirects to /metodologie
 app/admin/layout.tsx        admin chrome (noindex), AdminNav; "unavailable" without DB/Auth config
 app/admin/…                 sign-in + MFA flow, overview, cases, journal, administrators, settings
 proxy.ts                    /admin only: refreshes the Supabase session; no-store + noindex headers
@@ -28,35 +28,35 @@ app/(site)/layout.tsx        DemoNotice · SiteHeader (client: active link, mobi
 lib/data/published.ts        getPublishedData() ── "use cache", cacheLife("hours"),
                              cacheTag("published-cases"): public cases, years, range, today and
                              current year (Europe/Bucharest). Admin changes call updateTag().
-app/page.tsx   (server)      getHomepageData() (derived from getPublishedData)
-  ├─ <h1>
-  ├─ MapExplorer (client)     period, selection, hover state
+app/(site)/page.tsx (server) getHomepageData() (derived from getPublishedData)
+  ├─ MapExplorer (client)     first screen: title, period, selection, hover state
   │    ├─ summary sentence    nationalSummary()
-  │    ├─ PeriodSelector      radiogroup (≤ 6 options) or <select>
-  │    ├─ RomaniaMap (memo)   42 <path role=button>, overlays, labels
+  │    ├─ PeriodSelector      Segmented radiogroup (≤ 4 options) or PillSelect
+  │    ├─ CountySelect        text alternative to the map (all counties + counts)
+  │    ├─ RomaniaMap (memo)   42 <path role=button>, outlines, labels
   │    ├─ MapTooltip          imperative positioning on pointermove (no re-render)
   │    ├─ CountyPopover       Floating UI, portal, non-modal dialog   (≥ 768px)
   │    ├─ CountyBottomSheet   modal dialog, drag-to-dismiss            (< 768px)
-  │    ├─ MapLegend           from CASE_COLOR_BINS
-  │    └─ CountyIndex         text alternative (all counties + counts)
-  ├─ RecentCases (server)    first 8 of the sorted case list
-  └─ DataNote    (server)
+  │    └─ MapLegend           from binsFor(period)
+  ├─ RecentCases (server)    first 6 of the sorted case list
+  └─ MethodologyNote (server) also under the statistics
 ```
 
 Archive and statistics pages:
 
 ```
-app/cazuri/page.tsx      static shell (heading, last update) + <Suspense>
+app/(site)/cazuri/page.tsx      static shell (heading, last update) + <Suspense>
   └─ RequestTimeArchive  awaits searchParams ⇒ rendered per request (◐ PPR)
        └─ ArchiveExplorer (client)   URL = source of truth for filters
             ├─ ArchiveSearch         local draft text, written to URL after 300 ms (replaceState)
-            ├─ ArchiveFiltersPanel   selects / date inputs → pushState
+            ├─ ArchiveFiltersPanel   county and year always; the others under "Mai multe filtre"
             └─ ArchiveResults        count (live region), tags, month groups, Pagination (<a href>)
-app/statistici/page.tsx  same pattern → StatisticsExplorer (client)
-  ├─ YearCalendar                    one row per year, one column per month; months link to the archive
-  ├─ CountyMap                       small map, pointer shortcut for the county filter
-  ├─ Units                           the marks: one mark = one case (columns, rows, grid)
-  └─ StatParts                       section frame and data tables (one <details> with every figure)
+app/(site)/statistici/page.tsx  same pattern → StatisticsExplorer (client): county, year, four tabs
+  ├─ MonthsPanel, CountiesPanel, VictimsPanel, PerpetratorsPanel   one question each
+  │    ├─ StatPanel                  question, answer in a sentence, chart, notes, table on request, CSV
+  │    ├─ ColumnChart, BarList       HTML marks; months, counties and relationships link to the archive
+  │    └─ marks.ts                   what one mark carries (value, words, tone, link)
+  └─ lib/statistics/report.ts        buildStatisticsReport(): everything the page and the CSV show
 ```
 
 - **URL state** uses `window.history.pushState/replaceState`, which Next.js
@@ -64,8 +64,10 @@ app/statistici/page.tsx  same pattern → StatisticsExplorer (client)
   (back/forward, links from the map or header) re-sync the search draft.
 - **Filtering** is pure: `src/lib/archive/filters.ts` (parse/serialize params,
   normalized search index, `applyArchiveFilters`, `paginate`). Statistics come
-  from `src/lib/statistics/stats.ts`; categories and labels from
-  `src/lib/classification/categories.ts`, shared by both pages.
+  from `src/lib/statistics/stats.ts`, gathered by `report.ts`; the sentences above
+  the charts come from `findings.ts` and the address format from `url.ts`.
+  Categories and labels are in `src/lib/classification/categories.ts`, shared by
+  both pages.
 - **Rules encoded in the statistics library**: unknown is a category, never "no";
   shares use known values as denominator; victims vs incidents counted separately;
   months after the data cut-off are "unavailable", not zero; partial years flagged;
@@ -77,8 +79,9 @@ Homepage:
 - **Period changes** are pure client computations over the already-loaded case
   list (`summarize`, `casesInCounty`) — no network requests, no reloads.
 - **Current year** is computed in Europe/Bucharest inside the cached server
-  function, revalidated hourly, so the default period rolls over on 1 January
-  without hardcoding.
+  function, revalidated hourly. The map and the statistics open on the newest year
+  that has cases (`defaultPeriod`), so January does not start with an empty map;
+  the new year can be chosen from 1 January.
 - **Hover** updates only `hovered` state; the tooltip moves imperatively, keeping
   pointer movement between counties smooth. `RomaniaMap` is memoized and receives
   stable callbacks.
@@ -235,41 +238,55 @@ extraction is unverified material shown only in `/admin`.
 3. The browser only receives the pre-projected path strings (~110 KB raw,
    bundled once); no projection code ships to the client.
 
-Map rendering details: white 1.1px non-scaling borders, a subtle exterior
-outline, highlight overlays drawn on top (hover, keyboard focus, selection),
-labels sized in screen pixels with a halo in the county's own fill,
-`pointer-events: none` on labels, and an enlarged invisible hit target for
-Bucharest when it renders smaller than ~22px.
+Map rendering details: page-coloured non-scaling borders, outlines drawn on top
+(hover, keyboard focus, selection), labels sized by the width of the map (container
+queries) with `pointer-events: none`. Bucharest is drawn as a circle on top of
+Ilfov, large enough to read and to press.
 
 ## Colour scale
 
-`CASE_COLOR_BINS` (0, 1, 2, 3–4, 5–7, 8–10, 11+) with fixed thresholds for
-comparability across periods; `NO_COVERAGE_STYLE` for missing coverage (hatched).
-`getCaseColor(count)` is the single mapping used by map and legend.
+`src/lib/map/color-scale.ts`: five colours with fixed thresholds. Every single year
+uses the same steps (0, 1, 2, 3, 4+), so years stay comparable; all years together
+use wider ones (0, 1–2, 3–5, 6–9, 10+). `binsFor(period)` feeds both the fills
+(`getColorBin`) and the legend; `NO_COVERAGE_STYLE` marks missing coverage (hatched).
+
+## Look
+
+The owner's design (mock-ups of 31 December 2026), as tokens and utilities in
+`src/app/globals.css`: a nearly white page with one soft pink light in the
+top-right corner (`page-glow`), Lora for headings (`title-page`, `title-section`,
+`title-small`), DM Sans for everything else, thin rules between sections, pills for
+controls, pink rounded boxes (`rounded-box bg-wash`) for the few things that stand
+apart. Crimson (`accent`) marks the case count, the current page and the highest
+value. `src/components/ui/` holds the shared controls (`Container`, `QUIET_PILL` and
+`PillLink`, `Segmented`, `PillSelect`), `src/components/admin/ui.tsx` those of the
+admin area. The page is drawn at 1440 px; larger screens scale it up a little
+(root font size).
 
 ## Charts
 
-Hand-built HTML/SVG, no chart library. One mark is one documented case (or one
-victim, where the text says so), so the small numbers can be counted and need no
-axis; above 40 marks a row or column becomes a solid bar (`Units.tsx`). Colour
-roles are tokens in `globals.css`: burgundy for the cases being read, gray for
-another answer or for years shown as context, hollow marks for information that
-was not reported. Every value is printed next to its marks, so nothing depends on
-hovering, and all figures are repeated as tables at the end of the page. A grid is
-not drawn when its squares would reveal a suppressed count.
+Hand-built HTML, no chart library: columns for months and ages, horizontal bars for
+counties and relationships, on a whole-number scale from zero (`chartScale`). The
+value is printed next to every mark, so nothing depends on hovering. Pink is a
+value, crimson exactly what the sentence above the chart speaks about, grey what the
+articles did not say. A mark whose count is suppressed ("1–2") is not drawn, because
+its length would give the number away. "Vezi ca tabel" shows the same figures as a
+table.
 
 ## Testing
 
 - `tests/unit` — county registry, geometry integrity, colour scale, Romanian
   grammar and dates, aggregation invariants, demo-data ethics, archive URL
-  parsing/search/filters/pagination, statistics invariants and privacy rules.
-- `tests/e2e` — real-browser checks of map size/centring, period switching,
-  tooltip, popover placement/viewport containment, Escape/focus return, empty
-  states, multi-source expansion, recent-case ordering, keyboard access, mobile
-  bottom sheet, overflow, 404, console cleanliness; archive search/filters/URL
-  sync/back button/pagination focus; statistics filters, partial-year labels,
-  month links, map filter, data tables, small-group suppression, CSV download;
-  axe-core WCAG 2.1 A/AA scans (`accessibility.spec.ts`, plus mobile).
+  parsing/search/filters/pagination, statistics invariants, chart sentences and
+  privacy rules.
+- `tests/e2e` — real-browser checks of map size, period switching, tooltip,
+  popover placement/viewport containment, Escape/focus return, empty states,
+  recent-case ordering, keyboard access, county list, mobile bottom sheet,
+  overflow, 404, console cleanliness; archive search/filters/URL sync/back
+  button/pagination focus; statistics tabs, year and county in the address,
+  links from marks to their cases, data tables, small-group suppression, CSV
+  download; axe-core WCAG 2.1 A/AA scans (`accessibility.spec.ts`, plus mobile).
+  They do not depend on the calendar year.
 - `tests/integration` (`npm run test:db`) — against a throwaway database on
   the local Supabase stack: privileges of the application role, append-only
   audit log, URL constraint, rate limiting, demo import equals the bundled

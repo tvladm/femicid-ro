@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { ADMIN_WIDTH } from "@/components/admin/ui";
 import { Wordmark } from "@/components/layout/Wordmark";
 import { getSupabaseConfig } from "@/lib/auth/config";
 import { isDemoMode, usesDatabase } from "@/lib/config/site";
@@ -22,15 +23,13 @@ export const metadata: Metadata = {
 export default function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const available = usesDatabase() && getSupabaseConfig() !== null;
   return (
-    <>
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex min-h-14 w-full max-w-[90rem] flex-wrap items-center gap-x-6 gap-y-2 px-5 py-2 sm:px-8">
-          <div className="flex items-baseline gap-3">
-            <Wordmark className="text-[1.25rem]" />
-            <span className="text-[0.8125rem] font-medium tracking-[0.06em] text-muted uppercase">Administrare</span>
-            {isDemoMode() && (
-              <span className="rounded-xs bg-burgundy-soft px-2 py-0.5 text-[0.75rem] font-medium text-burgundy-dark">Date demonstrative</span>
-            )}
+    <div className="page-glow flex flex-1 flex-col">
+      <header>
+        <div className={`mx-auto flex flex-wrap items-center gap-x-6 pt-6 ${ADMIN_WIDTH}`}>
+          <div className="flex min-h-11 min-w-0 flex-1 flex-wrap items-baseline gap-x-4 pt-1.5">
+            <Wordmark className="text-[1.625rem]" />
+            <span className="text-[1rem] text-ink-2">Administrare</span>
+            {isDemoMode() && <span className="rounded-full bg-tint-strong px-3 py-0.5 text-[0.875rem] whitespace-nowrap text-wine">Date demonstrative</span>}
           </div>
           {available && (
             <Suspense fallback={null}>
@@ -41,20 +40,20 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
       </header>
       <div id="continut" className="flex-1">
         {available ? (
-          <Suspense fallback={<p className="px-8 py-10 text-[0.9375rem] text-muted">Se încarcă…</p>}>{children}</Suspense>
+          <Suspense fallback={<p className={`mx-auto py-10 text-[1rem] text-muted ${ADMIN_WIDTH}`}>Se încarcă…</p>}>{children}</Suspense>
         ) : (
           <AdminUnavailable />
         )}
       </div>
-    </>
+    </div>
   );
 }
 
 function AdminUnavailable() {
   return (
     <main className="mx-auto w-full max-w-[40rem] px-5 pt-16 pb-20">
-      <h1 className="font-serif text-[2rem] leading-[1.15] font-normal text-ink">Administrarea nu este disponibilă</h1>
-      <p className="mt-4 text-[1rem] leading-relaxed text-ink-2">
+      <h1 className="font-display text-[2.5rem] leading-[1.15] tracking-[-0.03em] text-ink">Administrarea nu este disponibilă</h1>
+      <p className="mt-5 text-[1.0625rem] leading-relaxed text-ink-2">
         Această versiune a platformei afișează setul de date demonstrativ inclus în cod și nu este conectată la o bază de date. Administrarea
         cazurilor necesită o bază de date PostgreSQL și Supabase Auth (vezi docs/DATABASE.md).
       </p>

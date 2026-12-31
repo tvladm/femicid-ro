@@ -1,7 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
-import { buildPeriodOptions, type PeriodOption } from "@/lib/statistics/periods";
-import type { YearRange } from "@/lib/statistics/periods";
+import { buildPeriodOptions, defaultPeriod, periodKey, type PeriodKey, type PeriodOption, type YearRange } from "@/lib/statistics/periods";
 import type { DatasetMeta } from "@/types/case";
 import { getPublishedData } from "./published";
 import type { PublicCase } from "./public-case";
@@ -11,6 +10,7 @@ export interface HomepageData {
   /** All published cases (client-safe projection), newest first. */
   cases: PublicCase[];
   periodOptions: PeriodOption[];
+  initialPeriod: PeriodKey;
   currentYear: number;
   range: YearRange | null;
 }
@@ -25,6 +25,7 @@ export async function getHomepageData(): Promise<HomepageData> {
     meta,
     cases,
     periodOptions: buildPeriodOptions(years, currentYear),
+    initialPeriod: periodKey(defaultPeriod(years, currentYear)),
     currentYear,
     range,
   };

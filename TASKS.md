@@ -103,7 +103,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 - [ ] Hosting provider and server-log retention to be named on /confidentialitate; legal review
       of the privacy page (data controller, legal bases).
 - [ ] Configure `FEMICID_CONTACT_EMAIL` with a real, monitored address (never invented).
-- [ ] Correction/submission form (Phase 5) — /despre currently says it will be published before launch.
+- [ ] Correction/submission form (Phase 5) — /metodologie currently says it will be published before launch.
 
 ### Known issues / limitations
 - [~] The archive filters the full public dataset in the browser. Fine for thousands of cases;
@@ -411,6 +411,13 @@ encrypted backups, private stage first).
       per case, one calendar instead of four time charts, counties grouped by count with a small map,
       findings in words, all tables in one place; the cumulative chart was dropped. The homepage no longer
       says that a person checks every case before it is published
+- [x] The whole interface rebuilt after the owner's own design (mock-ups of 31 December 2026): light pink
+      look, Lora + DM Sans, pills; homepage with the text beside the map and a county list; /statistici with
+      one question per tab (months, counties, victims, perpetrators) and its choices in the address; /despre
+      became /metodologie (redirect) with folded sections; archive, help, privacy, 404, private placeholder,
+      icons and the admin area in the same style. The map and the statistics open on the newest year with
+      cases, so January does not start empty; public browser tests pass with the clock in 2026 and in 2027
+- [ ] Owner: look at the new interface on a phone and approve updating `main`
 - [ ] Owner: import the two cases reported only by local press, and withdraw the two published cases that
       are not femicides of the covered period (an article about the law; a killing of 2024)
 - [ ] An autopsy that shows a woman was not killed does not reach her published case: the article is

@@ -7,7 +7,7 @@ test.describe("cases archive", () => {
   test("lists every case without console errors", async ({ page }) => {
     const consoleTracker = trackConsole(page);
     await page.goto("/cazuri");
-    await expect(page.getByRole("heading", { level: 1, name: "Cazuri" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Toate cazurile" })).toBeVisible();
     await expect(page.locator(heading)).toHaveText("135 de cazuri");
     await expect(page.getByRole("status")).toContainText("afișate 1–20");
     await expect(page.locator("ol > li h4")).toHaveCount(20);
@@ -29,6 +29,7 @@ test.describe("cases archive", () => {
     await page.getByLabel("An", { exact: true }).selectOption("2025");
     await expect(page).toHaveURL(/\?an=2025$/);
     await expect(page.locator(heading)).toHaveText("48 de cazuri");
+    await page.getByRole("button", { name: "Mai multe filtre" }).click();
     await page.getByLabel("Luna").selectOption("10");
     await expect(page).toHaveURL(/\?an=2025&luna=10$/);
     await page.goBack();
@@ -46,18 +47,19 @@ test.describe("cases archive", () => {
     await page.getByLabel("Mediu de rezidență").selectOption("rural");
     await expect(page).toHaveURL(/\?mediu=rural$/);
 
-    // A shared link with one of these filters opens the section by itself.
+    // A shared link names the filter above the results, also while the section is closed.
     await page.goto("/cazuri?mediu=rural");
-    await expect(page.getByRole("button", { name: /Mai multe filtre/ })).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByLabel("Mediu de rezidență")).toHaveValue("rural");
+    await expect(page.getByRole("button", { name: "Mai multe filtre" })).toHaveAttribute("aria-expanded", "false");
+    await page.getByRole("button", { name: /rural.*elimină filtrul/i }).click();
+    await expect(page).toHaveURL(/\/cazuri$/);
   });
 
   test("removing a filter tag and resetting filters", async ({ page }) => {
-    await page.goto("/cazuri?judet=iasi&an=2025");
+    await page.goto("/cazuri?judet=iasi&an=2025&luna=10");
     await expect(page.getByLabel("Județ")).toHaveValue("IS");
-    await page.getByRole("button", { name: /An: 2025/ }).click();
-    await expect(page).toHaveURL(/\?judet=iasi$/);
-    await page.getByRole("button", { name: "Resetează filtrele" }).first().click();
+    await page.getByRole("button", { name: /Luna: octombrie/ }).click();
+    await expect(page).toHaveURL(/\?judet=iasi&an=2025$/);
+    await page.getByRole("button", { name: "Resetează filtrele" }).click();
     await expect(page).toHaveURL(/\/cazuri$/);
     await expect(page.locator(heading)).toHaveText("135 de cazuri");
   });
@@ -74,6 +76,8 @@ test.describe("cases archive", () => {
     await page.goto("/cazuri?q=inexistent");
     await expect(page.locator(heading)).toHaveText("0 cazuri");
     await expect(page.getByText("Niciun caz nu corespunde criteriilor selectate.")).toBeVisible();
+    await page.getByRole("button", { name: "Arată toate cazurile" }).click();
+    await expect(page.locator(heading)).toHaveText("135 de cazuri");
   });
 
   test("date range notes cases with unknown incident dates", async ({ page }) => {

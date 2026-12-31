@@ -21,6 +21,16 @@ export async function clickCounty(page: Page, code: string) {
   await path.click({ position: await interiorPoint(page, code) });
 }
 
+/**
+ * Chooses the period of the map. The control is a row of segments, or a list
+ * once there are more than four choices (every January adds a year).
+ */
+export async function choosePeriod(page: Page, label: string) {
+  const segment = page.getByRole("radio", { name: label });
+  if ((await segment.count()) > 0) await segment.click();
+  else await page.getByLabel("Perioada afișată pe hartă").selectOption({ label });
+}
+
 /** A point inside the county (its label anchor), relative to the path's bounding box. */
 export async function interiorPoint(page: Page, code: string) {
   return page.evaluate((c) => {

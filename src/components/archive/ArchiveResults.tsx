@@ -1,11 +1,13 @@
 "use client";
 
-import { forwardRef, useId } from "react";
-import { ChevronDown, X } from "lucide-react";
+import { forwardRef } from "react";
+import { X } from "lucide-react";
 import { CaseRow } from "@/components/cases/CaseRow";
+import { QUIET_PILL } from "@/components/ui/Pill";
+import { PillSelect } from "@/components/ui/PillSelect";
 import { activeFilterTags, monthGroupLabel } from "@/lib/archive/describe";
 import { activeFilterCount, type ArchiveFilters, type Page } from "@/lib/archive/filters";
-import { getAgeGroup, getArea, getRelationship } from "@/lib/classification/categories";
+import { getAgeGroup, getRelationship } from "@/lib/classification/categories";
 import type { PublicCase } from "@/lib/data/public-case";
 import { CASE_NOUN, formatNumber, formatQuantity, quantityNoun } from "@/lib/formatting/plural";
 import { Pagination } from "./Pagination";
@@ -28,79 +30,68 @@ export const ArchiveResults = forwardRef<HTMLHeadingElement, ArchiveResultsProps
   { filters, page, total, totalAll, unknownDateExcluded, coverageNote, onChange, onReset, onPage },
   headingRef,
 ) {
-  const sortId = useId();
   const filtered = activeFilterCount(filters) > 0;
   const tags = activeFilterTags(filters);
   const groups = groupByMonth(page.items);
 
   return (
-    <section aria-labelledby="rezultate-titlu">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div>
-          <h2
-            ref={headingRef}
-            id="rezultate-titlu"
-            tabIndex={-1}
-            className="scroll-mt-[calc(var(--header-height)+1rem)] font-display text-[1.75rem] leading-tight text-ink outline-none"
-          >
-            <span className="tabular">{formatNumber(total)}</span> {quantityNoun(total, CASE_NOUN)}
+    <section aria-labelledby="rezultate-titlu" className="mt-12 md:mt-16">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+          <h2 ref={headingRef} id="rezultate-titlu" tabIndex={-1} className="title-section scroll-mt-6 outline-none">
+            {formatNumber(total)} {quantityNoun(total, CASE_NOUN)}
           </h2>
-          <p role="status" className="mt-1 text-[0.9375rem] text-ink-2">
-            {filtered
-              ? `${total === 1 ? "corespunde" : "corespund"} criteriilor selectate, din ${formatQuantity(totalAll, CASE_NOUN)} documentate`
-              : "documentate în arhivă"}
-            {total > 0 && page.pageCount > 1 && (
-              <span className="text-muted">
-                {" "}
-                · afișate {page.start}–{page.end}
-              </span>
-            )}
+          <p role="status" className="text-[1rem] text-ink-2">
+            {[
+              filtered && `din ${formatNumber(totalAll)} documentate`,
+              total > 0 && page.pageCount > 1 && `afișate ${page.start}–${page.end}`,
+            ]
+              .filter(Boolean)
+              .join(", ")}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor={sortId} className="text-[0.875rem] text-ink-2">
-            Ordonare
-          </label>
-          <div className="relative">
-            <select
-              id={sortId}
-              value={filters.sort}
-              onChange={(e) => onChange({ sort: e.target.value as ArchiveFilters["sort"] })}
-              className="h-10 appearance-none rounded-sm border border-line-strong bg-surface pr-9 pl-3 text-[0.9375rem] text-ink hover:border-ink-2"
-            >
-              <option value="recent">Cele mai recente</option>
-              <option value="oldest">Cele mai vechi</option>
-            </select>
-            <ChevronDown
-              size={16}
-              strokeWidth={1.75}
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted"
-            />
-          </div>
-        </div>
+        <PillSelect
+          look="plain"
+          aria-label="Ordonare"
+          text={SORT_LABELS[filters.sort]}
+          value={filters.sort}
+          onChange={(e) => onChange({ sort: e.target.value as ArchiveFilters["sort"] })}
+        >
+          {Object.entries(SORT_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </PillSelect>
       </div>
 
-      {tags.length > 0 && (
-        <ul aria-label="Filtre active" className="mt-4 flex flex-wrap gap-2">
-          {tags.map((tag) => (
-            <li key={tag.label}>
-              <button
-                type="button"
-                onClick={() => onChange(tag.clears)}
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-xs border border-line-strong bg-surface py-1 pr-2 pl-2.5 text-left text-[0.8125rem] text-ink hover:border-ink-2"
-              >
-                <span>{tag.label}</span>
-                <X size={13} strokeWidth={2} aria-hidden className="shrink-0 text-muted" />
-                <span className="sr-only">(elimină filtrul)</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      {filtered && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+          {tags.length > 0 && (
+            <ul aria-label="Alte filtre active" className="flex flex-wrap gap-2">
+              {tags.map((tag) => (
+                <li key={tag.label}>
+                  <button
+                    type="button"
+                    onClick={() => onChange(tag.clears)}
+                    className="inline-flex min-h-9 items-center gap-2 rounded-full bg-tint py-1.5 pr-3 pl-4 text-left text-[0.9375rem] text-wine transition-colors duration-150 hover:bg-tint-strong"
+                  >
+                    <span>{tag.label}</span>
+                    <X aria-hidden strokeWidth={2} className="size-3.5 shrink-0" />
+                    <span className="sr-only">(elimină filtrul)</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button type="button" onClick={onReset} className="link-underline min-h-9 text-[0.9375rem] text-accent">
+            Resetează filtrele
+          </button>
+        </div>
       )}
 
       {(coverageNote || unknownDateExcluded > 0) && (
-        <div className="mt-4 space-y-1.5 text-[0.875rem] leading-relaxed text-ink-2">
+        <div className="mt-5 max-w-[44rem] space-y-1.5 text-[1rem] leading-6 text-ink-2">
           {coverageNote && <p>{coverageNote}</p>}
           {unknownDateExcluded > 0 && (
             <p>
@@ -113,27 +104,23 @@ export const ArchiveResults = forwardRef<HTMLHeadingElement, ArchiveResultsProps
       )}
 
       {total === 0 ? (
-        <div className="py-10">
-          <p className="font-display text-[1.375rem] leading-snug text-ink">Niciun caz nu corespunde criteriilor selectate.</p>
-          <p className="mt-3 max-w-xl text-[0.9375rem] leading-relaxed text-ink-2">
-            Încearcă o căutare mai scurtă sau elimină unele filtre. Absența cazurilor documentate nu înseamnă că astfel de
-            incidente nu au avut loc.
+        <div className="mt-8 rounded-box bg-wash px-6 py-8 md:px-12 md:py-11">
+          <p className="title-small">Niciun caz nu corespunde criteriilor selectate.</p>
+          <p className="mt-3 max-w-[40rem] text-[1.0625rem] leading-7 text-ink-2">
+            Încearcă o căutare mai scurtă sau elimină unele filtre. Absența cazurilor documentate nu înseamnă că astfel de incidente nu au
+            avut loc.
           </p>
           {filtered && (
-            <button
-              type="button"
-              onClick={onReset}
-              className="mt-5 inline-flex h-10 items-center rounded-sm border border-line-strong bg-surface px-4 text-[0.9375rem] font-medium text-ink hover:border-ink-2"
-            >
-              Resetează filtrele
+            <button type="button" onClick={onReset} className={`${QUIET_PILL} mt-6 bg-tint-strong hover:bg-line-strong`}>
+              Arată toate cazurile
             </button>
           )}
         </div>
       ) : (
-        <div>
+        <>
           {groups.map((group) => (
-            <section key={group.key} aria-labelledby={`luna-${group.key}`} className="mt-10 border-t-2 border-ink pt-3 first:mt-6">
-              <h3 id={`luna-${group.key}`} className="pb-3 text-[1rem] font-semibold text-ink">
+            <section key={group.key} aria-labelledby={`luna-${group.key}`} className="mt-12 first-of-type:mt-9">
+              <h3 id={`luna-${group.key}`} className="eyebrow pb-4">
                 {group.label}
               </h3>
               <ol>
@@ -144,22 +131,27 @@ export const ArchiveResults = forwardRef<HTMLHeadingElement, ArchiveResultsProps
             </section>
           ))}
           <Pagination page={page.page} pageCount={page.pageCount} filters={filters} onPage={onPage} />
-        </div>
+        </>
       )}
     </section>
   );
 });
+
+const SORT_LABELS: Record<ArchiveFilters["sort"], string> = {
+  recent: "Cele mai recente",
+  oldest: "Cele mai vechi",
+};
 
 function ArchiveCaseItem({ item }: { item: PublicCase }) {
   const details = caseDetails(item);
   return (
     <CaseRow item={item} headingLevel="h4">
       {details.length > 0 && (
-        <dl className="flex flex-wrap gap-x-4 gap-y-1">
+        <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-0.5 text-[0.9375rem] leading-6 text-ink-2">
           {details.map(([term, value]) => (
             <div key={term} className="flex gap-1.5">
-              <dt>{term}:</dt>
-              <dd className="text-ink-2">{value}</dd>
+              <dt className="text-muted">{term}:</dt>
+              <dd>{value}</dd>
             </div>
           ))}
         </dl>
@@ -180,7 +172,6 @@ function caseDetails(item: PublicCase): [string, string][] {
     out.push([item.victimAgeGroups.length > 1 ? "Victimele" : "Victima", knownAges.map((g) => getAgeGroup(g).label).join(", ")]);
   }
   if (item.relationship) out.push(["Autorul", getRelationship(item.relationship).label.toLowerCase()]);
-  if (item.areaType) out.push(["Mediu", getArea(item.areaType).label.replace("Mediu ", "")]);
   return out;
 }
 

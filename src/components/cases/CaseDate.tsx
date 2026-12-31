@@ -16,7 +16,8 @@ export function CaseDate({ item }: { item: PublicCase }) {
 export function PublishedOn({ date }: { date: string }) {
   return (
     <span>
-      publicat pe <time dateTime={date}>{formatRomanianDate(date)}</time>
+      publicat pe{" "}
+      <time dateTime={date} className="whitespace-nowrap">{formatRomanianDate(date)}</time>
     </span>
   );
 }

@@ -77,33 +77,33 @@ export default async function SourcesPage({ searchParams }: PageProps<"/admin/su
           <table className="w-full min-w-[64rem] border-collapse text-left text-[0.9375rem]">
             <caption className="sr-only">Surse monitorizate</caption>
             <thead>
-              <tr className="border-b border-line-strong text-[0.8125rem] text-muted">
-                <th scope="col" className="py-2 pr-4 font-medium">Sursa</th>
-                <th scope="col" className="py-2 pr-4 font-medium">Tip</th>
-                <th scope="col" className="py-2 pr-4 font-medium">Stare</th>
-                <th scope="col" className="py-2 pr-4 font-medium">Ultima verificare reușită</th>
-                <th scope="col" className="py-2 pr-4 font-medium">Următoarea verificare</th>
-                <th scope="col" className="py-2 text-right font-medium">Articole</th>
+              <tr className="border-b border-line text-[0.9375rem] text-ink-2">
+                <th scope="col" className="py-3 pr-5 font-normal">Sursa</th>
+                <th scope="col" className="py-3 pr-5 font-normal">Tip</th>
+                <th scope="col" className="py-3 pr-5 font-normal">Stare</th>
+                <th scope="col" className="py-3 pr-5 font-normal">Ultima verificare reușită</th>
+                <th scope="col" className="py-3 pr-5 font-normal">Următoarea verificare</th>
+                <th scope="col" className="py-3 text-right font-normal">Articole</th>
               </tr>
             </thead>
             <tbody>
               {sources.map((s) => (
                 <tr key={s.id} className="border-b border-line align-top">
-                  <td className="py-2.5 pr-4">
+                  <td className="py-3.5 pr-5">
                     <Link href={`/admin/surse/${s.id}`} className="text-ink underline-offset-4 hover:underline">
                       {s.name}
                     </Link>
-                    <span className="block text-[0.8125rem] break-all text-muted">{s.kind === "gdelt" ? s.searchQuery : s.feedUrl}</span>
+                    <span className="block text-[0.875rem] break-all text-muted">{s.kind === "gdelt" ? s.searchQuery : s.feedUrl}</span>
                   </td>
-                  <td className="py-2.5 pr-4 text-[0.875rem] text-ink-2">
+                  <td className="py-3.5 pr-5 text-[0.9375rem] text-ink-2">
                     {KIND_LABELS[s.kind]}
-                    <span className="block text-[0.8125rem] text-muted">{scopeLabel(s)}</span>
+                    <span className="block text-[0.875rem] text-muted">{scopeLabel(s)}</span>
                   </td>
-                  <td className="py-2.5 pr-4 text-[0.875rem]">
+                  <td className="py-3.5 pr-5 text-[0.9375rem]">
                     {!s.enabled ? (
                       <span className="text-muted">Inactivă</span>
                     ) : s.lastError ? (
-                      <span className="text-burgundy">
+                      <span className="text-accent">
                         Eroare{s.consecutiveFailures > 1 ? ` (${s.consecutiveFailures} la rând)` : ""}: {s.lastError}
                       </span>
                     ) : s.monitor ? (
@@ -112,11 +112,11 @@ export default async function SourcesPage({ searchParams }: PageProps<"/admin/su
                       <span className="text-ink-2">Doar pentru arhivă</span>
                     )}
                   </td>
-                  <td className="py-2.5 pr-4 text-[0.875rem] whitespace-nowrap text-ink-2">{s.lastSuccessAt ? formatRomanianDateTime(s.lastSuccessAt) : "—"}</td>
-                  <td className="py-2.5 pr-4 text-[0.875rem] whitespace-nowrap text-ink-2">
+                  <td className="py-3.5 pr-5 text-[0.9375rem] whitespace-nowrap text-ink-2">{s.lastSuccessAt ? formatRomanianDateTime(s.lastSuccessAt) : "—"}</td>
+                  <td className="py-3.5 pr-5 text-[0.9375rem] whitespace-nowrap text-ink-2">
                     {s.enabled && s.monitor ? (s.nextCheckAt ? formatRomanianDateTime(s.nextCheckAt) : "la următoarea sincronizare") : "—"}
                   </td>
-                  <td className="tabular py-2.5 text-right text-ink-2">{s.candidates}</td>
+                  <td className="tabular py-3.5 text-right text-ink-2">{s.candidates}</td>
                 </tr>
               ))}
             </tbody>

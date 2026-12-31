@@ -67,7 +67,7 @@ export function CountyBottomSheet({ onClose, ...panel }: CountyBottomSheetProps)
   return createPortal(
     <div className="fixed inset-0 z-50">
       <div
-        className={`absolute inset-0 bg-ink/15 transition-opacity duration-200 ${entered ? "opacity-100" : "opacity-0"}`}
+        className={`absolute inset-0 bg-ink/25 transition-opacity duration-200 ${entered ? "opacity-100" : "opacity-0"}`}
         onClick={onClose}
         aria-hidden="true"
       />
@@ -76,14 +76,14 @@ export function CountyBottomSheet({ onClose, ...panel }: CountyBottomSheetProps)
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="absolute inset-x-0 bottom-0 flex max-h-[min(78svh,640px)] flex-col rounded-t-[10px] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-sheet)] transition-transform duration-200 ease-out"
+        className="absolute inset-x-0 bottom-0 flex max-h-[min(78svh,640px)] flex-col rounded-t-[1.75rem] bg-surface pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-sheet)] transition-transform duration-200 ease-out"
         style={{
           transform: entered ? `translateY(${dragOffset}px)` : "translateY(100%)",
           transitionDuration: dragging ? "0ms" : undefined,
         }}
       >
         <div
-          className="flex h-6 shrink-0 cursor-grab touch-none items-center justify-center"
+          className="-mb-2 flex h-7 shrink-0 cursor-grab touch-none items-center justify-center"
           onPointerDown={onDragStart}
           onPointerMove={onDragMove}
           onPointerUp={onDragEnd}

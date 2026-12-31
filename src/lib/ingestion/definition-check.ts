@@ -21,7 +21,7 @@ import { aiSpendThisMonth } from "./settings";
 
 /**
  * One check of the cases published before the AI followed the definition on
- * /despre (it used to accept any killing of a woman; owner's choice, 29
+ * /metodologie (it used to accept any killing of a woman; owner's choice, 29
  * December 2026). Each case is judged once, a few in every run, with its
  * articles read again where allowed. What does not meet the definition leaves
  * the site and stays in the database ("Retras"), with the reason in the audit

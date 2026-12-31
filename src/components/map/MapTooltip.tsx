@@ -10,21 +10,17 @@ export interface MapTooltipHandle {
 interface MapTooltipProps {
   title: string | null;
   detail: string;
-  hint: string;
 }
 
 const OFFSET = 16;
 const MARGIN = 8;
 
 /**
- * Lightweight cursor-following tooltip. Position updates are applied
+ * Small label that follows the cursor. Position updates are applied
  * imperatively on pointer move to keep hovering smooth; it flips to the other
  * side of the cursor near viewport edges so it never leaves the screen.
  */
-export const MapTooltip = forwardRef<MapTooltipHandle, MapTooltipProps>(function MapTooltip(
-  { title, detail, hint },
-  ref,
-) {
+export const MapTooltip = forwardRef<MapTooltipHandle, MapTooltipProps>(function MapTooltip({ title, detail }, ref) {
   const elRef = useRef<HTMLDivElement>(null);
   const last = useRef<[number, number] | null>(null);
 
@@ -55,15 +51,14 @@ export const MapTooltip = forwardRef<MapTooltipHandle, MapTooltipProps>(function
     <div
       ref={elRef}
       aria-hidden="true"
-      className={`pointer-events-none fixed top-0 left-0 z-30 max-w-[17rem] rounded-sm border border-line bg-surface px-3.5 py-2.5 shadow-[var(--shadow-float)] transition-opacity duration-150 ${
+      className={`pointer-events-none fixed top-0 left-0 z-30 max-w-[18rem] rounded-md bg-surface px-4 py-2.5 shadow-[var(--shadow-float)] transition-opacity duration-150 ${
         title ? "opacity-100" : "opacity-0"
       }`}
     >
       {title && (
         <>
-          <p className="text-[0.9375rem] leading-tight font-semibold text-ink">{title}</p>
-          <p className="tabular mt-1 text-[0.875rem] leading-snug text-ink-2">{detail}</p>
-          <p className="mt-1.5 text-[0.75rem] leading-snug text-muted">{hint}</p>
+          <p className="text-[1rem] leading-6 font-bold">{title}</p>
+          <p className="text-[0.9375rem] leading-5 text-ink-2">{detail}</p>
         </>
       )}
     </div>

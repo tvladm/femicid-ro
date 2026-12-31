@@ -91,7 +91,12 @@ production must never use demo data silently.
 - `src/lib/formatting/*` — Romanian dates (no `Date` parsing of stored dates),
   plural grammar ("20 de cazuri"), summary sentences.
 - `src/lib/statistics/*` — pure aggregation (`aggregate.ts` for the map, `stats.ts` for
-  /statistici); every displayed number comes from here. Mark colours are tokens in `globals.css`.
+  /statistici); every displayed number comes from here. `report.ts` gathers everything
+  /statistici and its CSV show, `findings.ts` writes the sentence above each chart (and
+  says which marks are crimson), `url.ts` holds the address (keep the names stable).
+- `src/components/ui/` — `Container`, `Pill` (`QUIET_PILL`, `PillLink`), `Segmented`,
+  `PillSelect`: the controls of the public pages. `src/components/admin/ui.tsx` — those of
+  the admin area. Use them instead of styling a control again.
 - `src/lib/classification/categories.ts` — age groups, relationships, area types,
   Romanian labels and URL slugs (shared by archive and statistics).
 - `src/lib/archive/filters.ts` — archive URL format, search normalization, filtering,
@@ -125,14 +130,18 @@ production must never use demo data silently.
 
 ## Design principles
 
-Editorial, calm, airy; the map is the centerpiece and must stay large. No KPI
-cards, gradients, glassmorphism, emojis, heavy shadows, pill shapes, or sensational
-imagery. Black ink on white; Newsreader headings (`font-display`, optical-size axis)
-+ Inter (UI). Burgundy means a documented case (map, chart marks, the count); rules,
-links, buttons and navigation are ink. On /statistici one mark is one case: print the
-value next to the marks, state the finding with its denominator in words, and do not
-add a second chart for something a chart on the page already shows. All UI text in Romanian with comma-below ș/ț; code and docs
-in English.
+The look is the owner's own design (mock-ups of 31 December 2026, "make it as clean as
+possible"); keep to it: a nearly white page with one soft pink light in the top-right
+corner (`page-glow`), Lora headings (`title-page`, `title-section`, `title-small`), DM Sans
+for everything else, thin rules between sections, much white space, few words. Pills for
+controls; pink rounded boxes only for the few things that stand apart. Crimson is for the
+case count, the current page and the highest value. The map is the centerpiece and must
+stay large (map and legend fit the first screen). Do not add KPI cards, other gradients,
+glassmorphism, emojis, heavy shadows, or sensational imagery or wording. On /statistici
+each tab answers one question: the answer with its denominator in a sentence, one chart
+with the value printed next to every mark, tables only on request; no second chart for
+something a chart already shows. Check pages at 320–1920 px wide; most visitors come on
+phones. All UI text in Romanian with comma-below ș/ț; code and docs in English.
 
 ## Data & privacy rules
 
@@ -156,7 +165,7 @@ in English.
   2026 that the AI analysis decides on its own and its decision is final: it
   publishes femicides, adds later reports to their case (asking the AI whether an
   uncertain resemblance is the same incident), and rejects everything else. "Femicide" is
-  the definition on /despre (`FEMICIDE_DEFINITION`), not any killing of a woman; keep both in step. The
+  the definition on /metodologie (`FEMICIDE_DEFINITION`), not any killing of a woman; keep both in step. The
   owner checks the published cases afterwards (`src/lib/ingestion/auto-publish.ts`,
   `docs/AI_METHODOLOGY.md`). The rule-based analyser never publishes, rejects or
   merges anything; its results (AI off or declining) need an editor's decision.

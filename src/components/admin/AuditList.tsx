@@ -20,7 +20,7 @@ export function AuditList({ entries, showCaseLinks = false }: { entries: AuditRe
         return (
           <li key={e.id} className="grid gap-1.5 py-3 text-[0.9375rem]">
             <p className="text-ink">
-              <time dateTime={e.occurredAt.toISOString()} className="tabular text-[0.8125rem] text-muted">
+              <time dateTime={e.occurredAt.toISOString()} className="tabular text-[0.875rem] text-muted">
                 {formatRomanianDateTime(e.occurredAt)}
               </time>
               <span className="mx-2 text-line-strong" aria-hidden>
@@ -30,7 +30,7 @@ export function AuditList({ entries, showCaseLinks = false }: { entries: AuditRe
               {showCaseLinks && e.caseId && e.action !== "case.deleted" && (
                 <>
                   {" "}
-                  <Link href={`/admin/cazuri/${e.caseId}`} className="text-burgundy underline decoration-burgundy/40 underline-offset-4 hover:decoration-burgundy">
+                  <Link href={`/admin/cazuri/${e.caseId}`} className="text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent">
                     deschide cazul
                   </Link>
                 </>
@@ -38,7 +38,7 @@ export function AuditList({ entries, showCaseLinks = false }: { entries: AuditRe
             </p>
             {reason && <p className="text-ink-2">Motiv: {reason}</p>}
             {changes && Object.keys(changes).length > 0 && (
-              <dl className="grid gap-0.5 text-[0.875rem]">
+              <dl className="grid gap-0.5 text-[0.9375rem]">
                 {Object.entries(changes).map(([field, change]) => (
                   <div key={field} className="flex flex-wrap gap-x-2">
                     <dt className="text-muted">{fieldLabel(field)}:</dt>

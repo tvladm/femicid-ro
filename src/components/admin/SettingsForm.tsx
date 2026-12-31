@@ -22,7 +22,7 @@ export function SettingsForm({ coverageStart, coverageGaps }: { coverageStart: s
         required
       />
       <div>
-        <label htmlFor="coverageGaps" className="block text-[0.875rem] font-medium text-ink">
+        <label htmlFor="coverageGaps" className="block text-[0.9375rem] font-medium text-ink">
           Județe fără monitorizare sistematică
         </label>
         <textarea
@@ -32,9 +32,9 @@ export function SettingsForm({ coverageStart, coverageGaps }: { coverageStart: s
           defaultValue={coverageGaps}
           placeholder="2024: MH, SJ"
           aria-describedby="coverageGaps-desc"
-          className={`${CONTROL} mt-1.5 max-w-[28rem] py-2 font-mono text-[0.875rem]`}
+          className={`${CONTROL} mt-1.5 max-w-[28rem] py-2 font-mono text-[0.9375rem]`}
         />
-        <p id="coverageGaps-desc" className={`mt-1.5 text-[0.8125rem] ${state.fieldErrors?.coverageGaps ? "text-burgundy" : "text-muted"}`}>
+        <p id="coverageGaps-desc" className={`mt-1.5 text-[0.875rem] ${state.fieldErrors?.coverageGaps ? "text-accent" : "text-muted"}`}>
           {state.fieldErrors?.coverageGaps ?? "Un rând pe an: anul, două puncte, codurile județelor separate prin virgulă. Sunt afișate public ca lipsă de acoperire."}
         </p>
       </div>

@@ -1,221 +1,105 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
-import { activeFilterCount, isValidDay, type ArchiveFilters } from "@/lib/archive/filters";
+import { useId, type ReactNode } from "react";
+import { PillSelect } from "@/components/ui/PillSelect";
+import { isValidDay, type ArchiveFilters } from "@/lib/archive/filters";
 import { AGE_GROUPS, AREAS, RELATIONSHIPS } from "@/lib/classification/categories";
 import { ROMANIAN_MONTHS } from "@/lib/formatting/dates";
 import { COUNTIES_BY_NAME } from "@/lib/geography/counties";
 
-interface ArchiveFiltersPanelProps {
+interface FilterProps {
   filters: ArchiveFilters;
-  /** Years with data, ascending. */
-  years: number[];
-  minDate: string;
-  maxDate: string;
   onChange: (patch: Partial<ArchiveFilters>) => void;
-  onReset: () => void;
 }
 
 const ALL = "";
 
-export function ArchiveFiltersPanel({ filters, years, minDate, maxDate, onChange, onReset }: ArchiveFiltersPanelProps) {
-  const count = activeFilterCount(filters);
-  const moreId = useId();
-  // The less common filters stay folded away until needed; they open by themselves when one of them comes into use
-  // (for example from a shared link or a statistics page link).
-  const moreCount = [filters.from, filters.to, filters.age, filters.relationship, filters.area].filter((v) => v !== null).length;
-  const [moreShown, setMoreShown] = useState(moreCount > 0);
-  const [seenCount, setSeenCount] = useState(moreCount);
-  if (moreCount !== seenCount) {
-    setSeenCount(moreCount);
-    if (moreCount > seenCount) setMoreShown(true);
-  }
-
+/** County and year: the two filters that are always in view. */
+export function MainFilters({ filters, years, onChange }: FilterProps & { /** Ascending. */ years: number[] }) {
   return (
-    <div className="border-t border-line pt-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:border-t-0 lg:pt-0">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-[1rem] font-semibold text-ink">Filtre</h2>
-        {count > 0 && (
-          <button
-            type="button"
-            onClick={onReset}
-            className="link-underline text-[0.875rem] text-ink"
-          >
-            Resetează filtrele
-          </button>
-        )}
-      </div>
+    <>
+      <FilterSelect
+        label="Județ"
+        value={filters.county ?? ALL}
+        options={[[ALL, "Toate județele"], ...COUNTIES_BY_NAME.map((c): Option => [c.code, c.name])]}
+        onChange={(v) => onChange({ county: (v || null) as ArchiveFilters["county"] })}
+      />
+      <FilterSelect
+        label="An"
+        value={filters.year === null ? ALL : String(filters.year)}
+        options={[[ALL, "Toți anii"], ...[...years].reverse().map((y): Option => [String(y), String(y)])]}
+        onChange={(v) => onChange({ year: v ? Number(v) : null })}
+      />
+    </>
+  );
+}
 
-      <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
+/** The less common filters; the ones in use are also listed above the results (`activeFilterTags`). */
+export function MoreFilters({ filters, minDate, maxDate, onChange }: FilterProps & { minDate: string; maxDate: string }) {
+  return (
+    <div className="rounded-box bg-wash p-5 md:p-7">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <FilterSelect
-          label="Județ"
-          value={filters.county ?? ALL}
-          onChange={(v) => onChange({ county: (v || null) as ArchiveFilters["county"] })}
-        >
-          <option value={ALL}>Toate județele</option>
-          {COUNTIES_BY_NAME.map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.name}
-            </option>
-          ))}
-        </FilterSelect>
-
-        <div className="grid grid-cols-2 gap-3">
-          <FilterSelect
-            label="An"
-            value={filters.year === null ? ALL : String(filters.year)}
-            onChange={(v) => onChange({ year: v ? Number(v) : null })}
-          >
-            <option value={ALL}>Toți anii</option>
-            {[...years].reverse().map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect
-            label="Luna"
-            value={filters.month === null ? ALL : String(filters.month)}
-            onChange={(v) => onChange({ month: v ? Number(v) : null })}
-          >
-            <option value={ALL}>Toate</option>
-            {ROMANIAN_MONTHS.map((m, i) => (
-              <option key={m} value={i + 1}>
-                {m}
-              </option>
-            ))}
-          </FilterSelect>
-        </div>
-
-      </div>
-
-      <button
-        type="button"
-        aria-expanded={moreShown}
-        aria-controls={moreId}
-        onClick={() => setMoreShown((v) => !v)}
-        className="mt-5 inline-flex items-center gap-1.5 text-[0.875rem] font-medium text-ink-2 hover:text-ink"
-      >
-        Mai multe filtre
-        {moreCount > 0 && <span className="tabular text-ink">({moreCount})</span>}
-        <ChevronDown
-          size={15}
-          strokeWidth={1.75}
-          aria-hidden
-          className={`transition-transform ${moreShown ? "rotate-180" : ""}`}
+          label="Luna"
+          value={filters.month === null ? ALL : String(filters.month)}
+          options={[[ALL, "Toate lunile"], ...ROMANIAN_MONTHS.map((m, i): Option => [String(i + 1), m.charAt(0).toUpperCase() + m.slice(1)])]}
+          onChange={(v) => onChange({ month: v ? Number(v) : null })}
         />
-      </button>
-
-      <div id={moreId} hidden={!moreShown} className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
-        <fieldset className="sm:col-span-2 lg:col-span-1">
-          <legend className="text-[0.875rem] font-medium text-ink">Data incidentului</legend>
-          <div className="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-1 lg:gap-2.5">
-            <DateInput
-              label="De la"
-              value={filters.from}
-              min={minDate}
-              max={filters.to ?? maxDate}
-              onChange={(from) => onChange({ from })}
-            />
-            <DateInput
-              label="Până la"
-              value={filters.to}
-              min={filters.from ?? minDate}
-              max={maxDate}
-              onChange={(to) => onChange({ to })}
-            />
-          </div>
-          <p className="mt-1.5 text-[0.8125rem] leading-snug text-muted">
-            Intervalul folosește doar data incidentului, nu data publicării.
-          </p>
-        </fieldset>
-
         <FilterSelect
           label="Vârsta victimei"
           value={filters.age ?? ALL}
+          options={[[ALL, "Toate vârstele"], ...AGE_GROUPS.map((g): Option => [g.key, g.label])]}
           onChange={(v) => onChange({ age: (v || null) as ArchiveFilters["age"] })}
-        >
-          <option value={ALL}>Toate vârstele</option>
-          {AGE_GROUPS.map((g) => (
-            <option key={g.key} value={g.key}>
-              {g.label}
-            </option>
-          ))}
-        </FilterSelect>
-
+        />
         <FilterSelect
           label="Relația cu autorul"
           value={filters.relationship ?? ALL}
+          options={[[ALL, "Toate relațiile"], ...RELATIONSHIPS.map((r): Option => [r.key, r.label])]}
           onChange={(v) => onChange({ relationship: (v || null) as ArchiveFilters["relationship"] })}
-        >
-          <option value={ALL}>Toate relațiile</option>
-          {RELATIONSHIPS.map((r) => (
-            <option key={r.key} value={r.key}>
-              {r.label}
-            </option>
-          ))}
-        </FilterSelect>
-
+        />
         <FilterSelect
           label="Mediu de rezidență"
           value={filters.area ?? ALL}
+          options={[[ALL, "Urban și rural"], ...AREAS.map((a): Option => [a.key, a.label])]}
           onChange={(v) => onChange({ area: (v || null) as ArchiveFilters["area"] })}
-        >
-          <option value={ALL}>Urban și rural</option>
-          {AREAS.map((a) => (
-            <option key={a.key} value={a.key}>
-              {a.key === "unknown" ? a.label : a.label.replace("Mediu ", "")}
-            </option>
-          ))}
-        </FilterSelect>
+        />
+        <DateInput label="De la" value={filters.from} min={minDate} max={filters.to ?? maxDate} onChange={(from) => onChange({ from })} />
+        <DateInput label="Până la" value={filters.to} min={filters.from ?? minDate} max={maxDate} onChange={(to) => onChange({ to })} />
       </div>
-
-      <p className="mt-6 border-t border-line pt-4 text-[0.8125rem] leading-relaxed text-muted">
-        Clasificările reflectă informațiile raportate public. Când o informație nu este raportată, cazul apare la „Informație
-        indisponibilă”, nu ca răspuns negativ.
+      <p className="mt-4 px-1 text-[0.9375rem] leading-6 text-ink-2">
+        Intervalul folosește data incidentului, nu data articolului. „Informație indisponibilă” înseamnă că articolele nu spun asta.
       </p>
     </div>
   );
 }
 
-const CONTROL =
-  "h-11 w-full rounded-sm border border-line-strong bg-surface text-[0.9375rem] text-ink hover:border-ink-2 focus:border-ink-2";
+type Option = [value: string, text: string];
 
 function FilterSelect({
   label,
   value,
+  options,
   onChange,
-  children,
 }: {
   label: string;
   value: string;
+  options: Option[];
   onChange: (value: string) => void;
-  children: ReactNode;
-}) {
-  const id = useId();
+}): ReactNode {
   return (
-    <div className="min-w-0">
-      <label htmlFor={id} className="block text-[0.875rem] font-medium text-ink">
-        {label}
-      </label>
-      <div className="relative mt-2">
-        <select
-          id={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className={`${CONTROL} appearance-none truncate pr-9 pl-3 ${value ? "font-medium" : ""}`}
-        >
-          {children}
-        </select>
-        <ChevronDown
-          size={16}
-          strokeWidth={1.75}
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted"
-        />
-      </div>
-    </div>
+    <PillSelect
+      aria-label={label}
+      text={options.find(([v]) => v === value)?.[1] ?? options[0]![1]}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="max-sm:pr-5 max-sm:pl-5 max-[23.4375rem]:gap-2 max-[23.4375rem]:pr-4 max-[23.4375rem]:pl-4"
+    >
+      {options.map(([v, text]) => (
+        <option key={v} value={v}>
+          {text}
+        </option>
+      ))}
+    </PillSelect>
   );
 }
 
@@ -234,8 +118,8 @@ function DateInput({
 }) {
   const id = useId();
   return (
-    <div className="min-w-0">
-      <label htmlFor={id} className="block text-[0.8125rem] text-ink-2">
+    <div className="flex h-[3.125rem] items-center gap-3 rounded-full border border-line-strong bg-surface pr-5 pl-6 text-wine transition-colors duration-150 hover:border-accent/60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-accent max-sm:pl-5">
+      <label htmlFor={id} className="shrink-0 text-[1rem]">
         {label}
       </label>
       <input
@@ -251,7 +135,7 @@ function DateInput({
           if (v === "") onChange(null);
           else if (isValidDay(v)) onChange(v);
         }}
-        className={`${CONTROL} mt-1 px-2.5 tabular`}
+        className={`min-w-0 flex-1 bg-transparent text-[1rem] outline-none [&::-webkit-calendar-picker-indicator]:opacity-60 ${value ? "" : "text-muted"}`}
       />
     </div>
   );

@@ -64,15 +64,15 @@ export default async function BackfillPage() {
             <table className="w-full min-w-[60rem] border-collapse text-left text-[0.9375rem]">
               <caption className="sr-only">Căutări istorice</caption>
               <thead>
-                <tr className="border-b border-line-strong text-[0.8125rem] text-muted">
-                  <th scope="col" className="py-2 pr-4 font-medium">Sursa</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">Perioada</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">Stare</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">Pași</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">Adrese văzute</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">Articole reținute</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">De analizat</th>
-                  <th scope="col" className="py-2 font-medium">
+                <tr className="border-b border-line text-[0.9375rem] text-ink-2">
+                  <th scope="col" className="py-3 pr-5 font-normal">Sursa</th>
+                  <th scope="col" className="py-3 pr-5 font-normal">Perioada</th>
+                  <th scope="col" className="py-3 pr-5 font-normal">Stare</th>
+                  <th scope="col" className="py-3 pr-5 text-right font-normal">Pași</th>
+                  <th scope="col" className="py-3 pr-5 text-right font-normal">Adrese văzute</th>
+                  <th scope="col" className="py-3 pr-5 text-right font-normal">Articole reținute</th>
+                  <th scope="col" className="py-3 pr-5 text-right font-normal">De analizat</th>
+                  <th scope="col" className="py-3 font-normal">
                     <span className="sr-only">Acțiuni</span>
                   </th>
                 </tr>
@@ -80,26 +80,26 @@ export default async function BackfillPage() {
               <tbody>
                 {jobs.map((j) => (
                   <tr key={j.id} className="border-b border-line align-top">
-                    <td className="py-2.5 pr-4">
+                    <td className="py-3.5 pr-5">
                       {j.sourceName}
-                      <span className="block text-[0.8125rem] text-muted">{KIND[j.sourceKind] ?? j.sourceKind}</span>
+                      <span className="block text-[0.875rem] text-muted">{KIND[j.sourceKind] ?? j.sourceKind}</span>
                     </td>
-                    <td className="py-2.5 pr-4 text-[0.875rem] whitespace-nowrap text-ink-2">
+                    <td className="py-3.5 pr-5 text-[0.9375rem] whitespace-nowrap text-ink-2">
                       {formatRomanianDate(j.fromDate)} – {formatRomanianDate(j.toDate)}
                     </td>
-                    <td className="py-2.5 pr-4 text-[0.875rem]">
-                      <span className={j.status === "failed" ? "text-burgundy" : "text-ink-2"}>{STATUS[j.status]}</span>
-                      {j.lastError && <span className="block text-[0.8125rem] text-muted">{j.lastError}</span>}
-                      {j.lastStepAt && <span className="block text-[0.8125rem] text-muted">Ultimul pas: {formatRomanianDateTime(j.lastStepAt)}</span>}
+                    <td className="py-3.5 pr-5 text-[0.9375rem]">
+                      <span className={j.status === "failed" ? "text-accent" : "text-ink-2"}>{STATUS[j.status]}</span>
+                      {j.lastError && <span className="block text-[0.875rem] text-muted">{j.lastError}</span>}
+                      {j.lastStepAt && <span className="block text-[0.875rem] text-muted">Ultimul pas: {formatRomanianDateTime(j.lastStepAt)}</span>}
                     </td>
-                    <td className="tabular py-2.5 pr-4 text-right text-ink-2">
+                    <td className="tabular py-3.5 pr-5 text-right text-ink-2">
                       {j.steps} / {j.maxSteps}
-                      {j.pendingSitemaps ? <span className="block text-[0.8125rem] text-muted">{j.pendingSitemaps} fișiere rămase</span> : null}
+                      {j.pendingSitemaps ? <span className="block text-[0.875rem] text-muted">{j.pendingSitemaps} fișiere rămase</span> : null}
                     </td>
-                    <td className="tabular py-2.5 pr-4 text-right text-ink-2">{j.itemsSeen}</td>
-                    <td className="tabular py-2.5 pr-4 text-right text-ink-2">{j.candidatesCreated}</td>
-                    <td className="tabular py-2.5 pr-4 text-right text-ink-2">{j.queued}</td>
-                    <td className="py-2.5 text-right">{(j.status === "queued" || j.status === "running") && <CancelBackfillButton id={j.id} />}</td>
+                    <td className="tabular py-3.5 pr-5 text-right text-ink-2">{j.itemsSeen}</td>
+                    <td className="tabular py-3.5 pr-5 text-right text-ink-2">{j.candidatesCreated}</td>
+                    <td className="tabular py-3.5 pr-5 text-right text-ink-2">{j.queued}</td>
+                    <td className="py-3.5 text-right">{(j.status === "queued" || j.status === "running") && <CancelBackfillButton id={j.id} />}</td>
                   </tr>
                 ))}
               </tbody>

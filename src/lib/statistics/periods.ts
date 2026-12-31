@@ -1,7 +1,4 @@
-/**
- * Time-period selection shared by the map, the heading and (later) the
- * statistics page.
- */
+/** Time-period selection shared by the map and the statistics page. */
 
 export type Period = { kind: "year"; year: number } | { kind: "all" };
 
@@ -25,7 +22,7 @@ export function parsePeriodKey(key: string): Period | null {
 
 /**
  * Options: the current year (always, even without data yet), every earlier
- * year that has data, newest first, then "Toate perioadele".
+ * year that has data, newest first, then "Toți anii".
  */
 export function buildPeriodOptions(yearsWithData: readonly number[], currentYear: number): PeriodOption[] {
   const years = new Set<number>([currentYear]);
@@ -33,8 +30,17 @@ export function buildPeriodOptions(yearsWithData: readonly number[], currentYear
   const options: PeriodOption[] = [...years]
     .sort((a, b) => b - a)
     .map((year) => ({ key: String(year) as PeriodKey, label: String(year), period: { kind: "year", year } }));
-  options.push({ key: "all", label: "Toate perioadele", period: { kind: "all" } });
+  options.push({ key: "all", label: "Toți anii", period: { kind: "all" } });
   return options;
+}
+
+/**
+ * What a page shows first: the newest year with at least one case, so the
+ * first days of January do not open on an empty map.
+ */
+export function defaultPeriod(yearsWithData: readonly number[], currentYear: number): Period {
+  const years = yearsWithData.filter((y) => y <= currentYear);
+  return { kind: "year", year: years.length > 0 ? Math.max(...years) : currentYear };
 }
 
 export interface YearRange {

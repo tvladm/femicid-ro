@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AuditList } from "@/components/admin/AuditList";
-import { AdminPage, BUTTON, PageHeading } from "@/components/admin/ui";
+import { AdminPage, PageHeading, PageLinks } from "@/components/admin/ui";
 import { AUDIT_PAGE_SIZE, listAudit } from "@/lib/admin/audit-read";
 import { requireAdmin } from "@/lib/auth/session";
 
@@ -25,15 +24,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/jurn
       <div className="mt-6">
         <AuditList entries={entries} showCaseLinks />
       </div>
-      {pages > 1 && (
-        <nav aria-label="Paginare" className="mt-6 flex items-center gap-4 text-[0.9375rem]">
-          {page > 1 ? <Link href={`/admin/jurnal?pagina=${page - 1}`} className={BUTTON.link}>← Mai noi</Link> : <span className="text-muted">← Mai noi</span>}
-          <span className="text-ink-2">
-            Pagina {page} din {pages}
-          </span>
-          {page < pages ? <Link href={`/admin/jurnal?pagina=${page + 1}`} className={BUTTON.link}>Mai vechi →</Link> : <span className="text-muted">Mai vechi →</span>}
-        </nav>
-      )}
+      <PageLinks page={page} pages={pages} hrefFor={(p) => `/admin/jurnal?pagina=${p}`} labels={["Mai noi", "Mai vechi"]} />
     </AdminPage>
   );
 }

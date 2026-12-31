@@ -1,21 +1,20 @@
 import { getAgeGroup, getArea, getRelationship } from "@/lib/classification/categories";
 import { ROMANIAN_MONTHS, formatRomanianDate } from "@/lib/formatting/dates";
-import { getCounty } from "@/lib/geography/counties";
 import type { ArchiveFilters } from "./filters";
 
-/** One removable description of an active filter, e.g. "Județ: Cluj". */
+/** One removable description of an active filter, e.g. "Luna: octombrie". */
 export interface ActiveFilterTag {
   /** Which filter fields removing this tag clears. */
   clears: Partial<ArchiveFilters>;
   label: string;
 }
 
+/**
+ * The filters in use that are folded away under "Mai multe filtre". The
+ * search text, the county and the year are always visible in their own fields.
+ */
 export function activeFilterTags(f: ArchiveFilters): ActiveFilterTag[] {
   const tags: ActiveFilterTag[] = [];
-  const q = f.q.trim();
-  if (q) tags.push({ label: `Căutare: „${q}”`, clears: { q: "" } });
-  if (f.county) tags.push({ label: `Județ: ${getCounty(f.county).name}`, clears: { county: null } });
-  if (f.year !== null) tags.push({ label: `An: ${f.year}`, clears: { year: null } });
   if (f.month !== null) tags.push({ label: `Luna: ${ROMANIAN_MONTHS[f.month - 1]}`, clears: { month: null } });
   if (f.from || f.to) {
     const label =

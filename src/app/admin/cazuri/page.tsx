@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CaseTable } from "@/components/admin/CaseTable";
 import { FlashMessage } from "@/components/admin/FlashMessage";
-import { AdminPage, BUTTON, CONTROL, PageHeading } from "@/components/admin/ui";
+import { AdminPage, BUTTON, CONTROL, FilterLinks, PageHeading, PageLinks } from "@/components/admin/ui";
 import { ADMIN_PAGE_SIZE, listCases, NO_COUNTY, type CaseListQuery } from "@/lib/admin/cases";
 import { WORKFLOW_STATUS_LABELS } from "@/lib/admin/workflow";
 import { WORKFLOW_STATUSES, type WorkflowStatus } from "@/lib/admin/validation";
@@ -65,35 +65,31 @@ export default async function AdminCasesPage({ searchParams }: PageProps<"/admin
         </div>
       )}
 
-      <nav aria-label="Statut" className="mt-6">
-        <ul className="flex flex-wrap gap-x-5 gap-y-2 border-b border-line">
-          {TABS.map((t) => (
-            <li key={t.key}>
-              <Link
-                href={href({ statut: t.key === "active" ? null : t.key, pagina: null })}
-                aria-current={status === t.key ? "page" : undefined}
-                className={`-mb-px inline-block border-b-2 pb-2 text-[0.9375rem] ${status === t.key ? "border-burgundy font-medium text-ink" : "border-transparent text-ink-2 hover:text-ink"}`}
-              >
-                {t.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <div className="mt-8">
+        <FilterLinks
+          label="Statut"
+          items={TABS.map((t) => ({
+            key: String(t.key),
+            label: t.label,
+            href: href({ statut: t.key === "active" ? null : t.key, pagina: null }),
+            current: status === t.key,
+          }))}
+        />
+      </div>
 
       <form role="search" action="/admin/cazuri" className="mt-5 flex flex-wrap items-end gap-3">
         {status !== "active" && <input type="hidden" name="statut" value={status ?? ""} />}
         <div className="min-w-[16rem] flex-1">
-          <label htmlFor="q" className="block text-[0.875rem] font-medium text-ink">
+          <label htmlFor="q" className="block text-[0.9375rem] font-medium text-ink">
             Caută
           </label>
-          <input id="q" name="q" type="search" defaultValue={q ?? ""} placeholder="Titlu, localitate, publicație, adresă sau identificator" className={`${CONTROL} mt-1.5 h-10`} />
+          <input id="q" name="q" type="search" defaultValue={q ?? ""} placeholder="Titlu, localitate, publicație, adresă sau identificator" className={`${CONTROL} mt-1.5 h-11`} />
         </div>
         <div className="w-56">
-          <label htmlFor="judet" className="block text-[0.875rem] font-medium text-ink">
+          <label htmlFor="judet" className="block text-[0.9375rem] font-medium text-ink">
             Județ
           </label>
-          <select id="judet" name="judet" defaultValue={county ?? ""} className={`${CONTROL} mt-1.5 h-10`}>
+          <select id="judet" name="judet" defaultValue={county ?? ""} className={`${CONTROL} select-chevron mt-1.5 h-11`}>
             <option value="">Toate</option>
             <option value={NO_COUNTY}>Fără județ</option>
             {COUNTIES_BY_NAME.map((c) => (
@@ -112,15 +108,7 @@ export default async function AdminCasesPage({ searchParams }: PageProps<"/admin
         <CaseTable items={items} caption="Lista cazurilor" />
       </div>
 
-      {pages > 1 && (
-        <nav aria-label="Paginare" className="mt-6 flex items-center gap-4 text-[0.9375rem]">
-          {page > 1 ? <Link href={href({ pagina: String(page - 1) })} className={BUTTON.link}>← Anterioare</Link> : <span className="text-muted">← Anterioare</span>}
-          <span className="text-ink-2">
-            Pagina {page} din {pages}
-          </span>
-          {page < pages ? <Link href={href({ pagina: String(page + 1) })} className={BUTTON.link}>Următoare →</Link> : <span className="text-muted">Următoare →</span>}
-        </nav>
-      )}
+      <PageLinks page={page} pages={pages} hrefFor={(p) => href({ pagina: String(p) })} />
     </AdminPage>
   );
 }

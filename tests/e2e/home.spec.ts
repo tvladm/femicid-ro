@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { clickCounty, interiorPoint, trackConsole } from "./helpers";
+import { choosePeriod, clickCounty, interiorPoint, trackConsole } from "./helpers";
 
 test.describe("homepage", () => {
   test("renders the map, summary and demo notice without console errors", async ({ page }) => {
@@ -8,37 +8,40 @@ test.describe("homepage", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Femicidul în România" })).toBeVisible();
     await expect(page.locator("path[data-county]")).toHaveCount(42);
     await expect(page.getByText("Versiune demonstrativă.").first()).toBeVisible();
-    await expect(page.getByText("În 2026, până în prezent, au fost documentate 46 de cazuri de femicid în România.")).toBeVisible();
+    await expect(page.getByText("În 2026 am documentat 46 de cazuri de femicid în România.")).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "ro");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     await page.waitForLoadState("networkidle");
     consoleTracker.expectClean();
   });
 
-  test("map is large and centred", async ({ page }) => {
+  test("map and legend are large and fit the first screen", async ({ page }) => {
     await page.goto("/");
-    const svg = page.locator("svg[role=group]");
-    const box = (await svg.boundingBox())!;
+    const box = (await page.locator("svg[role=group]").boundingBox())!;
     const viewport = page.viewportSize()!;
     expect(box.height / viewport.height).toBeGreaterThan(0.55);
-    const centre = box.x + box.width / 2;
-    expect(Math.abs(centre - viewport.width / 2)).toBeLessThan(12);
-    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+    expect(box.width / viewport.width).toBeGreaterThan(0.5);
+    const legend = (await page.locator("#dupa-harta").boundingBox())!;
+    expect(legend.y + legend.height).toBeLessThanOrEqual(viewport.height);
   });
 
   test("period selector updates the summary, colours and labels", async ({ page }) => {
     await page.goto("/");
     const bucharest = page.locator('path[data-county="B"]');
+    const legend = page.getByLabel("Legenda hărții");
     await expect(bucharest).toHaveAttribute("aria-label", "București: 12 cazuri documentate în 2026");
-    const fill2026 = await bucharest.getAttribute("fill");
-    await page.getByRole("radio", { name: "2024" }).click();
-    await expect(page.getByText("În 2024 au fost documentate 41 de cazuri de femicid în România.")).toBeVisible();
+    const neamt = page.locator('path[data-county="NT"]'); // 3 cases in 2026, one in 2024
+    const fill2026 = await neamt.getAttribute("fill");
+    await choosePeriod(page, "2024");
+    await expect(page.getByText("În 2024 am documentat 41 de cazuri de femicid în România.")).toBeVisible();
     await expect(bucharest).toHaveAttribute("aria-label", "București: 7 cazuri documentate în 2024");
-    expect(await bucharest.getAttribute("fill")).not.toBe(fill2026);
+    await expect(neamt).toHaveAttribute("aria-label", "Neamț: 1 caz documentat în 2024");
+    expect(await neamt.getAttribute("fill")).not.toBe(fill2026);
     await expect(page.locator('path[data-county="MH"]')).toHaveAttribute("fill", /url\(#/);
-    await expect(page.getByText("Fără acoperire").first()).toBeVisible();
-    await page.getByRole("radio", { name: "Toate perioadele" }).click();
-    await expect(page.getByText("Din 2024 până în prezent au fost documentate 135 de cazuri de femicid în România.")).toBeVisible();
+    await expect(legend.getByText("Fără acoperire")).toBeVisible();
+    await choosePeriod(page, "Toți anii");
+    await expect(page.getByText("Din 2024 până în 2026 am documentat 135 de cazuri de femicid în România.")).toBeVisible();
+    await expect(legend.getByText("Fără acoperire")).toHaveCount(0);
   });
 
   test("hover shows a tooltip with the county name and count", async ({ page }) => {
@@ -47,7 +50,6 @@ test.describe("homepage", () => {
     await cluj.hover({ position: await interiorPoint(page, "CJ") });
     const tooltip = page.locator("div[aria-hidden=true].fixed").filter({ hasText: "Cluj" });
     await expect(tooltip).toContainText("6 cazuri documentate în 2026");
-    await expect(tooltip).toContainText("Apasă pentru a vedea cazurile");
     await page.mouse.move(5, 5);
     await expect(tooltip).toHaveCount(0);
   });
@@ -110,7 +112,7 @@ test.describe("homepage", () => {
 
   test("a case links to one publication only", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("radio", { name: "Toate perioadele" }).click();
+    await choosePeriod(page, "Toți anii");
     await page.getByRole("button", { name: /^București/ }).focus();
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog");
@@ -134,7 +136,7 @@ test.describe("homepage", () => {
 
   test("keyboard users can reach and open counties", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("radio", { name: "2026" }).focus();
+    await page.getByLabel("Alege un județ").focus();
     await page.keyboard.press("Tab"); // skip link
     await page.keyboard.press("Tab"); // first county
     const focused = page.locator("path[data-county]:focus");
@@ -145,17 +147,26 @@ test.describe("homepage", () => {
 
   test("county list offers a text alternative to the map", async ({ page }) => {
     await page.goto("/");
-    await page.getByText("Vezi lista județelor").click();
-    await page.locator("details").getByRole("button", { name: /^Ilfov/ }).click();
-    await expect(page.getByRole("dialog").getByRole("heading", { name: "Ilfov" })).toBeVisible();
+    const list = page.getByLabel("Alege un județ");
+    await expect(list.locator("option")).toHaveCount(43);
+    await expect(list.locator('option[value="CJ"]')).toHaveText("Cluj (6)");
+    await list.selectOption("CJ");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Cluj" })).toBeVisible();
+    await expect(dialog).toContainText("6 cazuri documentate în 2026");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(list).toBeFocused();
+    await expect(list).toHaveValue("");
   });
 });
 
 test.describe("other pages", () => {
   for (const [path, heading] of [
     ["/cazuri", "Cazuri"],
-    ["/statistici", "Statistici"],
-    ["/despre", "Despre proiect"],
+    ["/statistici", "46 de cazuri în 2026"],
+    ["/metodologie", "Cum numărăm cazurile"],
+    ["/confidentialitate", "Ce date păstrăm"],
     ["/ajutor", "Ai nevoie de ajutor?"],
   ] as const) {
     test(`${path} renders intentionally`, async ({ page }) => {
@@ -172,7 +183,15 @@ test.describe("other pages", () => {
     await expect(page.locator("#rezultate-titlu")).toHaveText("6 cazuri");
     await expect(page.getByLabel("Județ")).toHaveValue("CJ");
     await expect(page.getByLabel("An", { exact: true })).toHaveValue("2026");
-    await expect(page.getByRole("button", { name: /Județ: Cluj/ })).toBeVisible();
+    await expect(page.getByRole("status")).toContainText("din 135 documentate");
+    await expect(page.getByRole("button", { name: "Resetează filtrele" })).toBeVisible();
+  });
+
+  test("the old address of the methodology leads to the new page and section", async ({ page }) => {
+    await page.goto("/despre#femicid");
+    await expect(page).toHaveURL("/metodologie#femicid");
+    // The section is a closed row; a link to it opens it.
+    await expect(page.locator("details#femicid")).toHaveAttribute("open", "");
   });
 
   test("help page offers emergency numbers and a quick exit", async ({ page }) => {

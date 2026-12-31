@@ -16,22 +16,20 @@ export default async function CasesPage({ searchParams }: PageProps<"/cazuri">) 
 
   return (
     <main>
-      <Container className="pt-12 pb-20 sm:pt-16">
-        <header className="max-w-[46rem]">
-          <h1 className="font-display text-[2.75rem] leading-[1.02] text-ink sm:text-[3.5rem]">Cazuri</h1>
-          <p className="mt-4 text-[1.0625rem] leading-relaxed text-ink-2 sm:text-[1.125rem]">
-            Toate cazurile documentate și publicate pe platformă. Fiecare caz corespunde unui singur incident, indiferent de
-            numărul de articole, iar titlurile trimit către sursele publice originale.
-          </p>
+      <Container className="pt-7 pb-6 md:pt-14 md:pb-8">
+        <p className="eyebrow">Cazuri</p>
+        <h1 className="title-page mt-2.5">Toate cazurile</h1>
+        <p className="mt-4 max-w-[39rem] text-[1.0625rem] leading-7 text-ink-2 md:mt-6 md:text-[1.125rem]">
+          Fiecare rând este un incident. Titlul deschide articolul original.
           {meta.lastUpdated && (
-            <p className="mt-3 text-[0.875rem] text-muted">
-              Ultima actualizare: <time dateTime={meta.lastUpdated}>{formatRomanianDate(meta.lastUpdated)}</time>
-            </p>
+            <span className="block">
+              Actualizat la <time dateTime={meta.lastUpdated}>{formatRomanianDate(meta.lastUpdated)}</time>.
+            </span>
           )}
-        </header>
+        </p>
 
-        <div className="mt-10 sm:mt-12">
-          <Suspense fallback={<p className="text-[0.9375rem] text-ink-2">Se încarcă arhiva…</p>}>
+        <div className="mt-8 min-h-[60vh] md:mt-11">
+          <Suspense fallback={<p className="text-[1.0625rem] text-ink-2">Se încarcă arhiva…</p>}>
             <RequestTimeArchive searchParams={searchParams}>
               <ArchiveExplorer
                 cases={cases}

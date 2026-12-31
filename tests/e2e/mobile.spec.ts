@@ -36,7 +36,7 @@ test.describe("mobile", () => {
     await expect(page.getByRole("button", { name: "Deschide meniul" })).toBeVisible();
   });
 
-  for (const path of ["/cazuri", "/statistici", "/despre", "/ajutor"]) {
+  for (const path of ["/cazuri", "/statistici", "/statistici?vezi=judete", "/statistici?vezi=autori", "/metodologie", "/confidentialitate", "/ajutor"]) {
     test(`${path} fits the screen without horizontal overflow`, async ({ page }) => {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
@@ -45,11 +45,9 @@ test.describe("mobile", () => {
     });
   }
 
-  test("archive filters open on demand and pass axe checks", async ({ page }) => {
+  test("less common archive filters open on demand and pass axe checks", async ({ page }) => {
     await page.goto("/cazuri?judet=cluj");
-    await expect(page.getByLabel("Vârsta victimei")).toBeHidden();
-    await page.getByRole("button", { name: /^Filtre/ }).click();
-    await expect(page.getByLabel("Județ")).toBeVisible();
+    await expect(page.getByLabel("Județ")).toHaveValue("CJ");
     await expect(page.getByLabel("Vârsta victimei")).toBeHidden();
     await page.getByRole("button", { name: "Mai multe filtre" }).click();
     await expect(page.getByLabel("Vârsta victimei")).toBeVisible();

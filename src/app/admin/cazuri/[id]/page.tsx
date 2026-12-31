@@ -52,10 +52,10 @@ export default async function AdminCasePage({ params, searchParams }: PageProps<
       <header className="mt-3 border-b border-line pb-5">
         <div className="flex flex-wrap items-center gap-3">
           <StatusBadge status={c.workflowStatus} />
-          <span className="text-[0.8125rem] text-muted">{CLASSIFICATION_LABELS[c.fields.classificationStatus]}</span>
+          <span className="text-[0.875rem] text-muted">{CLASSIFICATION_LABELS[c.fields.classificationStatus]}</span>
         </div>
-        <h1 className="mt-2 font-serif text-[1.75rem] leading-[1.2] font-normal tracking-[-0.01em] text-ink">{c.title}</h1>
-        <p className="mt-2 text-[0.8125rem] text-muted">
+        <h1 className="mt-4 font-display text-[1.75rem] leading-[1.25] text-ink sm:text-[2.125rem]">{c.title}</h1>
+        <p className="mt-2 text-[0.875rem] text-muted">
           Identificator <code className="text-ink-2">{c.id}</code> · creat {formatRomanianDateTime(c.createdAt)} · actualizat{" "}
           {formatRomanianDateTime(c.updatedAt)}
           {c.publishedAt && <> · publicat prima dată {formatRomanianDateTime(c.publishedAt)}</>}

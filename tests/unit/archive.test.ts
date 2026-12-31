@@ -178,14 +178,10 @@ describe("filters", () => {
   });
 
   it("counts active filters and describes them", () => {
-    const f = params("q=cluj&judet=cluj&an=2026&de_la=2026-01-01&ordine=vechi&pagina=2");
-    expect(activeFilterCount(f)).toBe(4);
-    expect(activeFilterTags(f).map((t) => t.label)).toEqual([
-      "Căutare: „cluj”",
-      "Județ: Cluj",
-      "An: 2026",
-      "Începând cu 1 ianuarie 2026",
-    ]);
+    const f = params("q=cluj&judet=cluj&an=2026&luna=3&de_la=2026-01-01&ordine=vechi&pagina=2");
+    expect(activeFilterCount(f)).toBe(5);
+    // The search text, the county and the year are visible in their own fields.
+    expect(activeFilterTags(f).map((t) => t.label)).toEqual(["Luna: martie", "Începând cu 1 ianuarie 2026"]);
   });
 
   it("returns null for intimate-partner status when the relationship is unknown", () => {

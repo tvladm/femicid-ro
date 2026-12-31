@@ -65,7 +65,7 @@ function ProposedCase({ merged }: { merged: MergedIncident }) {
     <dl className="divide-y divide-line border-y border-line">
       {rows.map(([label, value]) => (
         <div key={label} className="grid gap-1 py-2 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
-          <dt className="text-[0.875rem] text-muted">{label}</dt>
+          <dt className="text-[0.9375rem] text-muted">{label}</dt>
           <dd className={`text-[0.9375rem] ${value ? "text-ink" : "text-muted"}`}>{value ?? "necunoscut"}</dd>
         </div>
       ))}
@@ -130,20 +130,20 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
         <div className="flex flex-wrap items-center gap-3">
           <CandidateStatusBadge status={c.status} />
           {c.duplicateLevel && <DuplicateBadge level={c.duplicateLevel} />}
-          <span className="text-[0.8125rem] text-muted">{ORIGIN_LABELS[c.origin]}</span>
+          <span className="text-[0.875rem] text-muted">{ORIGIN_LABELS[c.origin]}</span>
         </div>
-        <h1 className="mt-2 font-serif text-[1.75rem] leading-[1.2] font-normal tracking-[-0.01em] text-ink">{c.title}</h1>
+        <h1 className="mt-4 font-display text-[1.75rem] leading-[1.25] text-ink sm:text-[2.125rem]">{c.title}</h1>
         <p className="mt-2 text-[0.9375rem] text-ink-2">
           {c.publicationName ?? "Publicație necunoscută"}
           {c.publishedOn && <> · publicat {formatRomanianDate(c.publishedOn)}</>}
           {c.sourceName && c.sourceName !== c.publicationName && <> · din fluxul {c.sourceName}</>}
         </p>
-        <p className="mt-1 text-[0.875rem] break-all">
-          <a href={c.url} target="_blank" rel="noopener noreferrer nofollow" className="text-burgundy underline-offset-4 hover:underline">
+        <p className="mt-1 text-[0.9375rem] break-all">
+          <a href={c.url} target="_blank" rel="noopener noreferrer nofollow" className="text-accent underline-offset-4 hover:underline">
             {c.url}
           </a>
         </p>
-        <p className="mt-1 text-[0.8125rem] text-muted">Descoperit {formatRomanianDateTime(c.discoveredAt)}</p>
+        <p className="mt-1 text-[0.875rem] text-muted">Descoperit {formatRomanianDateTime(c.discoveredAt)}</p>
       </header>
 
       <div className="mt-5 grid gap-4">
@@ -185,7 +185,7 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
         )}
         {c.status === "rejected" && <Alert>Respins: {c.rejectionReason}</Alert>}
         {c.reviewedAt && (
-          <p className="text-[0.8125rem] text-muted">
+          <p className="text-[0.875rem] text-muted">
             Ultima decizie: {c.decidedByAi ? "analiza AI (automat)" : (c.reviewerName ?? "administrator")}, {formatRomanianDateTime(c.reviewedAt)}.
           </p>
         )}
@@ -213,7 +213,7 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
                         {m.title}
                       </Link>
                     )}
-                    <span className="block text-[0.8125rem] text-muted">
+                    <span className="block text-[0.875rem] text-muted">
                       {m.publicationName ?? "Publicație necunoscută"}
                       {m.publishedOn ? ` · ${formatRomanianDate(m.publishedOn)}` : " · fără dată de publicare (rămâne în listă)"}
                       {m.id === incident.merged.primaryId && " · sursa principală"}
@@ -240,7 +240,7 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
             </div>
           )}
           {incident.merged.warnings.length > 0 && (
-            <ul className="mt-4 list-disc space-y-1 pl-5 text-[0.9375rem] text-burgundy">
+            <ul className="mt-4 list-disc space-y-1 pl-5 text-[0.9375rem] text-accent">
               {incident.merged.warnings.map((w) => (
                 <li key={w}>{INCIDENT_WARNING_LABELS[w]}</li>
               ))}
@@ -297,7 +297,7 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
             dovadă.
           </Alert>
           <p className="mt-4 text-[0.9375rem] leading-relaxed text-ink">{e.classification_reason}</p>
-          {c.analysisNotes && <p className="mt-2 text-[0.875rem] text-muted">{c.analysisNotes}</p>}
+          {c.analysisNotes && <p className="mt-2 text-[0.9375rem] text-muted">{c.analysisNotes}</p>}
 
           <dl className="mt-5 divide-y divide-line border-y border-line">
             {EVIDENCE_FIELDS.map((field) => {
@@ -305,12 +305,12 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
               const unsupported = e.unsupported_fields.includes(field);
               return (
                 <div key={field} className="grid gap-1 py-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
-                  <dt className="text-[0.875rem] text-muted">{EVIDENCE_FIELD_LABELS[field]}</dt>
+                  <dt className="text-[0.9375rem] text-muted">{EVIDENCE_FIELD_LABELS[field]}</dt>
                   <dd className="min-w-0 text-[0.9375rem] text-ink">
                     {fieldValue(e, field)}
-                    {unsupported && <span className="ml-2 text-[0.8125rem] text-burgundy">fără citat verificat</span>}
+                    {unsupported && <span className="ml-2 text-[0.875rem] text-accent">fără citat verificat</span>}
                     {quotes.map((q, i) => (
-                      <blockquote key={i} className="mt-1.5 border-l-2 border-line-strong pl-3 text-[0.875rem] leading-relaxed text-ink-2">
+                      <blockquote key={i} className="mt-1.5 border-l-2 border-line-strong pl-3 text-[0.9375rem] leading-relaxed text-ink-2">
                         „{q.quote}”
                       </blockquote>
                     ))}
@@ -333,7 +333,7 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
           {e.notes.length > 0 && (
             <div className="mt-5">
               <h3 className="text-[0.9375rem] font-medium text-ink">Note de validare</h3>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-[0.875rem] text-muted">
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-[0.9375rem] text-muted">
                 {e.notes.map((x, i) => (
                   <li key={i}>{x}</li>
                 ))}
@@ -350,7 +350,7 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
               <li key={`${d.kind}-${d.id}`} className="py-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <DuplicateBadge level={d.level} />
-                  <span className="text-[0.8125rem] text-muted">
+                  <span className="text-[0.875rem] text-muted">
                     {d.kind === "case" ? "Caz" : "Alt articol descoperit"} · scor {d.score.toFixed(2).replace(".", ",")}
                   </span>
                 </div>
@@ -358,11 +358,11 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
                   {d.title || "(fără titlu)"}
                 </Link>
                 {d.kind === "case" && (
-                  <span className="text-[0.8125rem] text-muted">
+                  <span className="text-[0.875rem] text-muted">
                     Identificator <code>{d.id}</code>
                   </span>
                 )}
-                <p className="mt-1 text-[0.8125rem] text-ink-2">{d.reasons.join(" ")}</p>
+                <p className="mt-1 text-[0.875rem] text-ink-2">{d.reasons.join(" ")}</p>
               </li>
             ))}
           </ul>

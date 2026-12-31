@@ -103,7 +103,7 @@ against official sources before public release** (tracked in TASKS.md).
 
 ## Methodology reference
 
-`/despre` cites UNODC and UN Women (2022), *Statistical framework for measuring
+`/metodologie` cites UNODC and UN Women (2022), *Statistical framework for measuring
 the gender-related killings of women and girls (also referred to as
 "femicide/feminicide")*, endorsed by the UN Statistical Commission in March 2022
 (https://www.unodc.org/documents/data-and-analysis/statistics/Statistical_framework_femicide_2022.pdf).

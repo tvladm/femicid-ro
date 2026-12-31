@@ -33,6 +33,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  /** "Despre proiect" became "Metodologie" in December 2026; browsers keep the #section. */
+  async redirects() {
+    return [{ source: "/despre", destination: "/metodologie", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

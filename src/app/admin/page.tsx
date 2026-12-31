@@ -84,7 +84,7 @@ export default async function AdminOverview() {
                   Închide previzualizarea
                 </button>
               </form>
-              <p className="w-full text-[0.875rem] text-muted">
+              <p className="w-full text-[0.9375rem] text-muted">
                 Previzualizarea arată harta, arhiva și statisticile cu cazurile publicate, doar în acest browser, timp de{" "}
                 {PREVIEW_HOURS} ore. Vizitatorii văd în continuare pagina „în pregătire”.
               </p>
@@ -111,10 +111,10 @@ export default async function AdminOverview() {
       <Section title="Cazuri după statut">
         <dl className="grid grid-cols-2 border-y border-line sm:grid-cols-5">
           {WORKFLOW_STATUSES.map((s) => (
-            <div key={s} className="border-line px-1 py-3 sm:border-r sm:px-4 sm:first:pl-0 sm:last:border-r-0">
-              <dt className="text-[0.8125rem] text-muted">{WORKFLOW_STATUS_LABELS[s]}</dt>
+            <div key={s} className="border-line py-3 pr-4 sm:border-r sm:pl-4 sm:first:pl-0 sm:last:border-r-0">
+              <dt className="text-[0.875rem] text-muted">{WORKFLOW_STATUS_LABELS[s]}</dt>
               <dd className="mt-0.5">
-                <Link href={`/admin/cazuri?statut=${s}`} className="tabular font-serif text-[1.75rem] text-ink hover:text-burgundy">
+                <Link href={`/admin/cazuri?statut=${s}`} className="font-display text-[2.25rem] leading-tight text-ink hover:text-accent">
                   {formatNumber(counts[s])}
                 </Link>
               </dd>
@@ -131,7 +131,7 @@ export default async function AdminOverview() {
               ? `Ultima sincronizare reușită: ${formatRomanianDateTime(ingestion.lastSuccessfulRunAt)}.`
               : "Nicio sincronizare reușită până acum."}{" "}
             Cost AI estimat luna aceasta: {usd.format(ingestion.spend.usd)}.{" "}
-            <Link href="/admin/sincronizare" className="underline underline-offset-4">
+            <Link href="/admin/sincronizare" className={BUTTON.link}>
               Sincronizare
             </Link>
           </>
@@ -139,10 +139,10 @@ export default async function AdminOverview() {
       >
         <dl className="grid grid-cols-2 border-y border-line sm:grid-cols-5">
           {discovery.map((d) => (
-            <div key={d.label} className="border-line px-1 py-3 sm:border-r sm:px-4 sm:first:pl-0 sm:last:border-r-0">
-              <dt className="text-[0.8125rem] text-muted">{d.label}</dt>
+            <div key={d.label} className="border-line py-3 pr-4 sm:border-r sm:pl-4 sm:first:pl-0 sm:last:border-r-0">
+              <dt className="text-[0.875rem] text-muted">{d.label}</dt>
               <dd className="mt-0.5">
-                <Link href={d.href} className="tabular font-serif text-[1.75rem] text-ink hover:text-burgundy">
+                <Link href={d.href} className="font-display text-[2.25rem] leading-tight text-ink hover:text-accent">
                   {formatNumber(d.value)}
                 </Link>
               </dd>
@@ -164,11 +164,11 @@ export default async function AdminOverview() {
         <Section title="Modificate recent (publicate)">
           <ul className="divide-y divide-line border-y border-line">
             {published.items.slice(0, 8).map((c) => (
-              <li key={c.id} className="py-2.5 text-[0.9375rem]">
+              <li key={c.id} className="py-3.5 text-[0.9375rem]">
                 <Link href={`/admin/cazuri/${c.id}`} className="text-ink underline-offset-4 hover:underline">
                   {c.title}
                 </Link>
-                <span className="block text-[0.8125rem] text-muted">{formatRomanianDateTime(c.updatedAt)}</span>
+                <span className="block text-[0.875rem] text-muted">{formatRomanianDateTime(c.updatedAt)}</span>
               </li>
             ))}
             {published.items.length === 0 && <li className="py-3 text-[0.9375rem] text-muted">Niciun caz publicat.</li>}

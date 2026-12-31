@@ -52,9 +52,9 @@ export default async function CataloguePage() {
                   <li key={e.key} className="flex items-baseline justify-between gap-3 border-b border-line py-1.5">
                     <span className="min-w-0">
                       <span className="text-ink">{e.name}</span>
-                      {e.county && scope === "regional" && <span className="text-[0.8125rem] text-muted"> · {getCounty(e.county).name}</span>}
+                      {e.county && scope === "regional" && <span className="text-[0.875rem] text-muted"> · {getCounty(e.county).name}</span>}
                     </span>
-                    <span className="shrink-0 text-[0.8125rem] text-muted">{n ? formatQuantity(n, SOURCE_NOUN) : "neimportat"}</span>
+                    <span className="shrink-0 text-[0.875rem] text-muted">{n ? formatQuantity(n, SOURCE_NOUN) : "neimportat"}</span>
                   </li>
                 );
               })}

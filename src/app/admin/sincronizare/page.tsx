@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CheckDuplicatesButton, IngestionSettingsForm, RequeueForAiButton, RunSyncButton } from "@/components/admin/ingestion/forms";
-import { AdminPage, Alert, PageHeading, Section } from "@/components/admin/ui";
+import { AdminPage, Alert, OpenMark, PageHeading, Section } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatRomanianDateTime } from "@/lib/formatting/dates";
 import { aiSetupState, getAnthropicConfig } from "@/lib/ingestion/anthropic";
@@ -138,28 +138,31 @@ export default async function SyncPage() {
           <ul className="divide-y divide-line border-y border-line">
             {runs.map((r) => (
               <li key={r.id} className="py-3 text-[0.9375rem]">
-                <details>
-                  <summary className="cursor-pointer">
-                    <span className="text-ink">{formatRomanianDateTime(r.startedAt)}</span>{" "}
-                    <span className="text-ink-2">
-                      · {RUN_TRIGGER_LABELS[r.trigger]}
-                      {r.triggeredByName ? ` (${r.triggeredByName})` : ""} · {RUN_STATUS_LABELS[r.status]}
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none items-start justify-between gap-6 [&::-webkit-details-marker]:hidden">
+                    <span className="min-w-0">
+                      <span className="text-ink">{formatRomanianDateTime(r.startedAt)}</span>{" "}
+                      <span className="text-ink-2">
+                        · {RUN_TRIGGER_LABELS[r.trigger]}
+                        {r.triggeredByName ? ` (${r.triggeredByName})` : ""} · {RUN_STATUS_LABELS[r.status]}
+                      </span>
+                      <span className="block text-[0.875rem] text-muted">
+                        Surse: {r.sourcesChecked} · articole noi: {r.candidatesCreated} · analizate: {r.candidatesAnalyzed} · apeluri AI: {r.aiCalls} (
+                        {usd(r.estimatedCostUsd)}) · erori: {r.failures}
+                      </span>
                     </span>
-                    <span className="block text-[0.8125rem] text-muted">
-                      Surse: {r.sourcesChecked} · articole noi: {r.candidatesCreated} · analizate: {r.candidatesAnalyzed} · apeluri AI: {r.aiCalls} (
-                      {usd(r.estimatedCostUsd)}) · erori: {r.failures}
-                    </span>
+                    <OpenMark />
                   </summary>
                   {r.log.length > 0 ? (
-                    <ul className="mt-2 space-y-1 text-[0.8125rem]">
+                    <ul className="mt-2 space-y-1 text-[0.875rem]">
                       {r.log.map((l, i) => (
-                        <li key={i} className={l.level === "info" ? "text-ink-2" : "text-burgundy"}>
+                        <li key={i} className={l.level === "info" ? "text-ink-2" : "text-accent"}>
                           {l.message}
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-2 text-[0.8125rem] text-muted">Fără mesaje.</p>
+                    <p className="mt-2 text-[0.875rem] text-muted">Fără mesaje.</p>
                   )}
                 </details>
               </li>

@@ -200,7 +200,7 @@ describe("validation of analyser output", () => {
     expect(sanitizeExtraction(raw({}), ARTICLE, "2026-12-20")).not.toHaveProperty("femicide_basis");
   });
 
-  it("gives every AI decision the definition published on /despre", () => {
+  it("gives every AI decision the definition published on /metodologie", () => {
     for (const prompt of [SYSTEM_PROMPT, DEFINITION_CHECK_PROMPT]) expect(prompt).toContain(FEMICIDE_DEFINITION);
   });
 
