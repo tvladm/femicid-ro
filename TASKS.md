@@ -440,8 +440,11 @@ encrypted backups, private stage first).
       methodology `2026-12-v14`; the fix was checked on the real article, the model's part only with a fake one)
 - [x] Every case on the list of Stop Femicidelor goes on the site whatever the AI decides (owner's choice, 31
       December 2026): a tick on Admin → Import → "Mai multe articole" (tests use a fake model)
-- [ ] Owner: paste there, with the tick, the articles of the six withdrawn cases and of the two reported only
-      by local press; then 2026 has all 47 incidents of the list and three others
+- [x] Owner: paste there, with the tick, the articles of the six withdrawn cases and of the two reported only
+      by local press (done on 1 January 2027: Timiș shows four cases, as expected)
+- [ ] Check that the two reported only by local press (Vâlcea, Iași) were published after the synchronization;
+      an article whose page cannot be read or has no date waits at "De analizat" instead. Then 2026 has all
+      47 incidents of the list and three others
 - [ ] Compare 2025 too: the owner has only sent their posts of 2026
 - [ ] Owner: import the lost case of 2025 (without the tick), and withdraw the published cases that are not
       femicides of the covered period (an article about the law; a killing of 2024; two crimes of 20–25 years
