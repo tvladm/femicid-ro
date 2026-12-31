@@ -17,7 +17,7 @@ import type { IncidentSummary } from "./anthropic";
 import { autoDecision, noCaseDecision, type AutoDecision } from "./auto-publish";
 import { approveIncident, associateIncident, getIncident } from "./incident-review";
 import { caseContexts, tellingQuotes } from "./case-context";
-import { fillMissingCounties } from "./case-county";
+import { fillMissingCounties, fillSeparatedCounties } from "./case-county";
 import { checkPublishedDefinition } from "./definition-check";
 import { recheckDistantMerges } from "./merge-check";
 import { casesToCompare, findDuplicates, type DuplicateTarget } from "./dedup";
@@ -1153,6 +1153,8 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
       if (merges) {
         ctx.log("info", `Cazuri unite cu relatări la luni distanță: ${merges.checked} verificate din nou, ${merges.separated} separate, ${merges.left} rămase.`);
       }
+      const separatedCounties = options.candidateIds || options.sourceId ? 0 : await fillSeparatedCounties();
+      if (separatedCounties) ctx.log("info", `Județ completat la cazurile separate: ${formatQuantity(separatedCounties, CASE_NOUN)}.`);
       const definition =
         options.candidateIds || options.sourceId ? null : await checkPublishedDefinition(ctx, Math.min(ctx.deadline, Date.now() + DEFINITION_PASS_MS));
       if (definition) {
@@ -1169,7 +1171,7 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
       if (ctx.aiRejected) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.aiRejected, QUEUED_ARTICLE_NOUN)} fără legătură cu un femicid, respinse automat.`);
       if (ctx.autoPublished) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.autoPublished, CASE_NOUN)} publicate automat.`);
       if (ctx.autoAssociated) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.autoAssociated, QUEUED_ARTICLE_NOUN)} adăugate automat la cazuri existente.`);
-      if (ctx.autoPublished || ctx.autoAssociated || counties?.filled || merges?.separated || definition?.checked) {
+      if (ctx.autoPublished || ctx.autoAssociated || counties?.filled || merges?.separated || separatedCounties || definition?.checked) {
         try {
           revalidateTag(PUBLIC_DATA_TAG, "max");
         } catch {

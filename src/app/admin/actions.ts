@@ -25,6 +25,7 @@ import { isDemoMode } from "@/lib/config/site";
 import { PUBLIC_DATA_TAG } from "@/lib/data/published";
 import { todayInBucharest } from "@/lib/formatting/dates";
 import { COUNTY_CODES } from "@/lib/geography/counties";
+import { fillSeparatedCounties } from "@/lib/ingestion/case-county";
 
 /**
  * Server Actions of the administration area. Each one re-authorizes the
@@ -220,6 +221,7 @@ export async function unmergeAction(_prev: ActionState, formData: FormData): Pro
   let result: MutationResult;
   try {
     result = await unmergeCase(admin, id.data, v.data);
+    await fillSeparatedCounties();
   } catch (error) {
     return fail(error);
   }

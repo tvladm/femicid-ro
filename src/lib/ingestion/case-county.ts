@@ -82,3 +82,27 @@ export async function fillMissingCounties(until: number): Promise<{ filled: numb
   }
   return { filled, left };
 }
+
+/**
+ * A case separated from another one returns as it was when they were merged,
+ * often from before the pass above, which is not repeated for it: without its
+ * county it would be counted on the site but missing from the map. Runs after
+ * every look at the merges; few cases, no AI.
+ */
+export async function fillSeparatedCounties(): Promise<number> {
+  const { rows } = await getPool().query<{ id: string }>(
+    `select c.id from femicid.cases c
+      where c.workflow_status = 'published' and c.county_code is null
+        and exists (select 1 from femicid.audit_logs l where l.case_id = c.id and l.action = 'case.unmerged')
+      order by c.id`,
+  );
+  let filled = 0;
+  for (const { id } of rows) {
+    const done = await withTransaction((db) => fillCaseCountyIn(db, AI_ACTOR, id)).catch((error) => {
+      console.error(error);
+      return null;
+    });
+    if (done) filled++;
+  }
+  return filled;
+}

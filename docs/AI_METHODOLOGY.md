@@ -420,7 +420,9 @@ separated. When the text of neither article could be read, the merge stays.
 An administrator can also press "Separă cazurile" on the page of a merged case.
 A separated case gets back its own articles and its earlier status, the kept
 case loses the facts it had taken from it, and the duplicate check never merges
-the two again. Everything is in the audit log (`case.unmerged`,
+the two again. If it had been merged before its county was known, the county is
+filled in from the city its articles name (`fillSeparatedCounties`), so it also
+appears on the map. Everything is in the audit log (`case.unmerged`,
 `case.merge_released`, `case.merge_confirmed`).
 
 ### New reports of a recorded case

@@ -398,7 +398,8 @@ encrypted backups, private stage first).
       definition on /despre, two reported only by local press, which is not monitored
 - [x] Merges between reports that are months apart are looked at again by the AI, once each, and separated
       when they are different killings; "Separă cazurile" on a merged case undoes a merge by hand
-      (tests use a fake model)
+      (tests use a fake model). A separated case without a county gets it from the city in its articles;
+      before this fix it was counted on the site but missing from the map
 - [x] Public interface redesigned at the owner's request (31 December 2026), above all /statistici: one mark
       per case, one calendar instead of four time charts, counties grouped by count with a small map,
       findings in words, all tables in one place; the cumulative chart was dropped. The homepage no longer

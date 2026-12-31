@@ -83,7 +83,7 @@ afterAll(async () => {
 });
 
 let n = 0;
-async function publishedCase(title: string, on: string, o: { url?: string; locality?: string; date?: string } = {}): Promise<string> {
+async function publishedCase(title: string, on: string, o: { url?: string; locality?: string; date?: string; county?: string | null } = {}): Promise<string> {
   await db.admin.query("begin");
   const { rows: a } = await db.admin.query(
     "insert into femicid.articles (url, title, publication_name, published_on) values ($1, $2, 'Publicație fictivă', $3) returning id",
@@ -91,8 +91,8 @@ async function publishedCase(title: string, on: string, o: { url?: string; local
   );
   const { rows } = await db.admin.query(
     `insert into femicid.cases (workflow_status, classification_status, primary_article_id, county_code, locality, incident_date, incident_date_precision, victim_count, published_at)
-     values ('published', 'meets_criteria', $1, 'SV', $2, $3, $4, 1, now()) returning id`,
-    [a[0].id, o.locality ?? null, o.date ?? null, o.date ? "day" : null],
+     values ('published', 'meets_criteria', $1, $5, $2, $3, $4, 1, now()) returning id`,
+    [a[0].id, o.locality ?? null, o.date ?? null, o.date ? "day" : null, o.county === undefined ? "SV" : o.county],
   );
   await db.admin.query("insert into femicid.case_articles (case_id, article_id) values ($1, $2)", [rows[0].id, a[0].id]);
   await db.admin.query("commit");
@@ -128,7 +128,7 @@ async function mergeByAi(sourceId: string, targetId: string, fill: Record<string
 const caseRow = async (id: string) =>
   (
     await db.admin.query(
-      `select c.workflow_status as status, c.merged_into_id as kept, c.locality, c.incident_date as date, c.version,
+      `select c.workflow_status as status, c.merged_into_id as kept, c.locality, c.incident_date as date, c.version, c.county_code as county,
               (select a.title from femicid.articles a where a.id = c.primary_article_id) as source,
               (select count(*)::int from femicid.case_articles ca where ca.case_id = c.id) as articles
          from femicid.cases c where c.id = $1`,
@@ -190,4 +190,17 @@ describe("merges between distant reports", () => {
     expect(await caseRow(last)).toMatchObject({ articles: 3 });
     await expect(cases.unmergeCase(admin, sameWeek, version + 1)).rejects.toThrow(/nu este unit/);
   });
+
+  it("gives a separated case the county of the city its article names, also when it was separated earlier", async () => {
+    const spring = await publishedCase("Mamă fictivă ucisă de fiu la Timișoara", "2026-03-15", { county: "TM", locality: "Timișoara", url: "https://stiri.fictiv.test/stiri/femeie-ucisa-valea-fictiva?an=2" });
+    const autumn = await publishedCase("Altă mamă fictivă ucisă la Timișoara", "2026-11-29", { county: null, locality: "Timișoara" });
+    await mergeByAi(autumn, spring);
+    expect(await run()).toContain("1 separate");
+    expect(await caseRow(autumn)).toMatchObject({ status: "published", county: "TM" });
+
+    // Separated by an earlier version, which left it without a county.
+    await db.admin.query("update femicid.cases set county_code = null where id = $1", [autumn]);
+    expect(await run()).toContain("Județ completat la cazurile separate: 1 caz.");
+    expect(await caseRow(autumn)).toMatchObject({ status: "published", county: "TM" });
+  }, 60_000);
 });
