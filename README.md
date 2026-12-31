@@ -6,6 +6,7 @@ Romania:
 - **Hartă** (`/`) — a large, interactive choropleth map of Romania's 42
   first-level administrative units, county popovers listing the source
   articles, a period selector, a county list and the latest cases (Phase 1).
+  The Republic of Moldova has its own map (`/moldova`), without cases so far.
 - **Cazuri** (`/cazuri`) — searchable, filterable, shareable archive (Phase 2).
 - **Statistici** (`/statistici`) — one question per tab (months, counties,
   victims, perpetrators), answered in a sentence and a chart, with tables and an
@@ -142,7 +143,7 @@ public/geography/          Optimized TopoJSON (WGS84) for future consumers
 scripts/                   build-geography.mjs, generate-demo-data.ts, admin.ts (accounts),
                            db-import-demo.ts, e2e-admin-setup.ts, sync.ts (scheduled sync)
 supabase/                  config, migrations, local seed, Romanian auth e-mail templates
-src/app/(site)/            Public routes: / /cazuri /statistici /metodologie /confidentialitate /ajutor
+src/app/(site)/            Public routes: / /moldova /cazuri /statistici /metodologie /confidentialitate /ajutor
 src/app/admin/             Admin area (sign-in, MFA, cases, candidates, import, sources,
                            synchronization, journal, administrators, settings)
 src/app/api/sync/          Scheduled synchronization endpoint (bearer secret)
