@@ -24,7 +24,7 @@ const RETENTION: [term: string, description: string][] = [
     "Cazuri publicate",
     "Cât timp funcționează site-ul, ca arhivă de interes public. Le corectăm când apar informații noi și le retragem dacă nu mai îndeplinesc criteriile.",
   ],
-  ["Articole respinse", "Cel mult 12 luni, doar legătura, titlul și motivul respingerii. Informațiile extrase automat sunt șterse la respingere."],
+  ["Articole respinse", "Cel mult 12 luni: legătura, titlul, motivul respingerii și informațiile extrase, ca decizia să poată fi verificată."],
   ["Articole găsite automat", "Până la decizie. Cele care nu au putut fi citite sunt șterse după 90 de zile, la fel și lista adreselor deja verificate."],
   ["Cereri de corectare", "Până la rezolvare și cel mult 12 luni după aceea. Datele de contact nu sunt publicate și nu sunt folosite în alt scop."],
   ["Conturile echipei", "Sunt dezactivate când accesul nu mai este necesar. Jurnalul modificărilor rămâne cât timp funcționează site-ul."],
@@ -72,10 +72,10 @@ export default function PrivacyPage() {
       <ArticleDetails id="cazuri" title="Cum protejăm victimele și familiile lor?">
         <p>Informațiile despre cazuri provin doar din surse publice.</p>
         <ul>
-          <li>Nu publicăm fotografii ale victimelor, adrese sau numele suspecților.</li>
-          <li>Nu publicăm detalii despre minori. Vârsta apare doar pe grupe, iar minorii apar doar ca „sub 18 ani”.</li>
+          <li>Nu adăugăm fotografii, adrese sau nume. Titlul unui articol poate însă conține un nume.</li>
+          <li>În datele noastre, vârsta apare doar pe grupe, iar minorii apar doar ca „sub 18 ani”.</li>
           <li>În statistici, grupele foarte mici apar ca „1–2”, ca nimeni să nu poată fi recunoscut.</li>
-          <li>Un titlu care permite identificarea sau este senzațional este înlocuit cu unul neutru.</li>
+          <li>Un titlu care permite identificarea sau este senzațional poate fi înlocuit cu unul neutru.</li>
           <li>Nu creăm profiluri ale victimelor sau ale altor persoane.</li>
         </ul>
       </ArticleDetails>

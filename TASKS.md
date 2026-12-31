@@ -420,6 +420,14 @@ encrypted backups, private stage first).
 - [x] Owner: approve updating `main` with the new interface (approved from pictures; live on the private
       site since 31 December 2026)
 - [ ] Owner: look at the new interface on a real phone
+- [x] /metodologie completed at the owner's request (31 December 2026): the definition (what is counted and what
+      is not) and the four steps from a newspaper to the site are open, no longer behind a "+"; new are the
+      list of publications, what happens when the author is unknown, why other lists have other totals and how to
+      cite the figures. Corrected on it, and on /confidentialitate where it said the same: only the national press is
+      searched (no institutions, no GDELT), headlines can contain a name, the AI's rejections keep the
+      extracted facts for up to 12 months
+- [ ] Owner: approve updating `main` with the methodology page
+- [ ] Change `UPDATED_ON` in the methodology page whenever a rule described there changes
 - [x] Find where the cases of 2026 that are missing from the site were lost (31 December 2026). Two were
       reported only by local press: none of the 5,527 and 4,164 titles published by six national newspapers
       in the days after them mentions them. The third (number 8 of Stop Femicidelor) is most probably already

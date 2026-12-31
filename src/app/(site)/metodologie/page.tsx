@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ArticleBox, ArticleDetails, ArticlePage, ArticleSection, type TocItem } from "@/components/layout/ArticlePage";
 import { getContactEmail } from "@/lib/config/site";
 import { getPublishedData } from "@/lib/data/published";
@@ -21,14 +22,57 @@ const UN_FRAMEWORK = {
 /** `automatizare` is also the address the collecting program gives to publishers. */
 const TOC: TocItem[] = [
   { id: "caz", label: "Cazuri și victime" },
-  { id: "data", label: "Data incidentului" },
-  { id: "nu-se-stie", label: "Informații lipsă" },
-  { id: "surse", label: "Surse și corecturi" },
   { id: "femicid", label: "Ce este un femicid" },
+  { id: "data", label: "Data incidentului" },
   { id: "automatizare", label: "Cum găsim cazurile" },
+  { id: "nu-se-stie", label: "Informații lipsă" },
   { id: "limite", label: "Cum citim cifrele" },
+  { id: "surse", label: "Surse și corecturi" },
   { id: "despre", label: "Despre proiect" },
 ];
+
+/** In step with FEMICIDE_DEFINITION, which the AI goes by (src/lib/ingestion/anthropic.ts). */
+const CRITERIA: [title: string, items: string[]][] = [
+  ["Numărăm când autorul este", ["partenerul sau fostul partener", "un membru al familiei", "altcineva, iar motivul ține de gen"]],
+  [
+    "Nu numărăm",
+    [
+      "accidentele și sinuciderile",
+      "tentativele la care victima a supraviețuit",
+      "omorurile fără legătură cu genul",
+      "cazurile din afara României",
+    ],
+  ],
+];
+
+/** From a newspaper to the site. True for the AI analysis; without it an editor decides about every article. */
+const STEPS: [title: string, text: ReactNode][] = [
+  [
+    "Căutăm",
+    <>
+      Un program caută de mai multe ori pe zi articole noi în <a href="#surse">presa națională</a>.
+    </>,
+  ],
+  [
+    "Citim",
+    "Articolele care par să descrie uciderea unei femei sunt citite de un model de inteligență artificială, de la firma Anthropic. El hotărăște dacă este un femicid, după definiția de mai sus, și are voie să noteze doar ce scrie în articol.",
+  ],
+  ["Grupăm", "Un femicid nou devine un caz pe site. Dacă incidentul este deja acolo, articolul este adăugat la cazul lui."],
+  [
+    "Verificăm",
+    <>
+      <strong>Cazurile nu sunt citite de o persoană înainte să apară pe site</strong> și pot conține greșeli. Echipa le verifică periodic și
+      le corectează sau le scoate.
+    </>,
+  ],
+];
+
+/** Publications whose articles were collected by 31 December 2026; the full list is in Admin → Surse. */
+const PUBLICATIONS =
+  "Adevărul, Antena 3 CNN, Click!, Context.ro, Cotidianul, Digi24, Europa FM, G4Media, Gândul, HotNews.ro, Jurnalul, Libertatea, Mediafax, News.ro, Newsweek România, Observator, Realitatea, România TV, Spotmedia, Știri pe surse și Știrile ProTV";
+
+/** Last change of the rules described here, not of the wording. */
+const UPDATED_ON = "2026-12-31";
 
 export default async function MethodologyPage() {
   const { meta } = await getPublishedData();
@@ -58,18 +102,100 @@ export default async function MethodologyPage() {
         </ArticleBox>
       </ArticleSection>
 
+      <ArticleSection id="femicid" title="Ce numărăm ca femicid?">
+        <p>
+          Femicidul este uciderea intenționată a unei femei sau a unei fete din motive legate de gen. Folosim{" "}
+          <a href={UN_FRAMEWORK.url} target="_blank" rel="noopener noreferrer" title={UN_FRAMEWORK.title}>
+            definiția UNODC și UN Women
+            <span className="sr-only"> (se deschide într-o filă nouă)</span>
+          </a>
+          , aprobată de Comisia de Statistică a ONU în 2022.
+        </p>
+        <div className="grid gap-x-12 gap-y-8 pt-3 pb-2 sm:grid-cols-2">
+          {CRITERIA.map(([title, items]) => (
+            <div key={title}>
+              <h3 className="mt-0 mb-3">{title}</h3>
+              <ul className="list-none gap-0 p-0">
+                {items.map((item) => (
+                  <li key={item} className="border-t border-line py-3">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <p>
+          Motivul ține de gen dacă articolul arată cel puțin un semn: autorul o hărțuise, o amenințase sau o agresase înainte; ea îl refuzase;
+          a fost agresată sexual, sechestrată, exploatată sau mutilată; lucra în industria sexului; trupul ei a fost lăsat într-un loc public;
+          a fost atacată pentru că este femeie. Dacă nu se știe cine este autorul și nu apare niciun semn, așteptăm informații noi.
+        </p>
+        <p>
+          Numărăm și cazurile pe care inițiativa civică{" "}
+          <a href="https://www.instagram.com/stop.femicidelor/" target="_blank" rel="noopener noreferrer">
+            Stop Femicidelor
+            <span className="sr-only"> (se deschide într-o filă nouă)</span>
+          </a>{" "}
+          le consideră femicide, chiar dacă articolul nu arată aceste semne. Și ele au ca sursă un articol din presă.
+        </p>
+        <p>
+          Clasificarea este editorială, nu juridică. Orice persoană suspectată beneficiază de prezumția de nevinovăție până la o hotărâre
+          definitivă.
+        </p>
+      </ArticleSection>
+
       <ArticleSection id="data" title="Ce dată folosim?">
         <p>Folosim data incidentului. Dacă aceasta lipsește, folosim data articolului și scriem asta lângă caz.</p>
       </ArticleSection>
 
+      <ArticleSection id="automatizare" title="Cum găsim cazurile?">
+        <ol className="list-none gap-0 p-0">
+          {STEPS.map(([title, text], i) => (
+            <li key={title} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-y-1 border-t border-line py-5 sm:grid-cols-[2.25rem_7.5rem_minmax(0,1fr)]">
+              <span aria-hidden className="font-display text-[1.375rem] text-accent">
+                {i + 1}
+              </span>
+              <h3 className="mt-0">{title}</h3>
+              <p className="col-start-2 sm:col-start-3">{text}</p>
+            </li>
+          ))}
+        </ol>
+        <p>
+          Programul se numește FemicidBot. Respectă regulile fiecărui site (robots.txt), face pauze între cereri și nu ocolește articolele cu
+          plată. Nu păstrăm textul articolelor.
+        </p>
+      </ArticleSection>
+
       <ArticleDetails id="nu-se-stie" title="Ce înseamnă „nu se știe”?">
         <p>
-          Înseamnă că articolele nu spun asta. Nu ghicim și nu numărăm o informație lipsă ca „nu”. De aceea scriem mereu din câte cazuri cu
+          Înseamnă că articolul nu spune asta. Nu ghicim și nu numărăm o informație lipsă ca „nu”. De aceea scriem mereu din câte cazuri cu
           informație este calculată o cifră.
         </p>
+        <p>Dacă nu știm județul, cazul intră în total, dar nu apare pe hartă.</p>
         <p>
           Uneori apare „1–2” în loc de cifra exactă: mereu pentru minori și în datele unui singur județ. Așa, nimeni nu poate fi recunoscut
           dintr-un grup foarte mic.
+        </p>
+      </ArticleDetails>
+
+      <ArticleDetails id="limite" title="Cum citim cifrele?">
+        <ul>
+          <li>
+            Cifrele arată cazurile apărute în presă, nu toate cazurile din România. Căutăm în presa națională, deci un caz despre care scrie
+            doar presa locală poate lipsi.
+          </li>
+          <li>Numerele sunt mici. O diferență între doi ani sau două județe poate fi întâmplătoare și nu arată un risc mai mare.</li>
+          <li>Un an neterminat este comparat doar cu aceeași perioadă din anul dinainte.</li>
+          <li>Nu este o statistică oficială. Alte liste pot avea alte cifre, pentru că folosesc alte surse sau altă definiție.</li>
+        </ul>
+        <p>
+          {meta.coverageStart && (
+            <>
+              Urmărim cazurile începând cu <time dateTime={meta.coverageStart}>{formatRomanianDate(meta.coverageStart)}</time>.{" "}
+            </>
+          )}
+          Cifrele se pot descărca din <Link href="/statistici">Statistici</Link>. Când le folosești, scrie sursa și data la care le-ai luat,
+          pentru că se schimbă când apar informații noi.
         </p>
       </ArticleDetails>
 
@@ -78,7 +204,11 @@ export default async function MethodologyPage() {
           Fiecare caz trimite la articolul original. Când mai multe publicații scriu despre același caz, arătăm una singură, de regulă pe cea
           mai de încredere.
         </p>
-        <p>Nu republicăm articolele și nu publicăm fotografii ale victimelor, adrese, numele suspecților sau detalii despre minori.</p>
+        <p>Căutăm în peste 20 de publicații naționale, printre care {PUBLICATIONS}.</p>
+        <p>
+          Nu republicăm articolele și nu adăugăm fotografii, adrese, nume sau detalii despre minori. Titlul este însă cel al publicației și
+          poate conține astfel de informații.
+        </p>
         <p>
           <strong>Ai găsit o greșeală sau lipsește un caz?</strong>{" "}
           {contactEmail ? (
@@ -90,81 +220,6 @@ export default async function MethodologyPage() {
           )}
         </p>
         <p>Limitele județelor de pe hartă vin de la Natural Earth (domeniu public).</p>
-      </ArticleDetails>
-
-      <ArticleDetails id="femicid" title="Ce numărăm ca femicid?">
-        <p>
-          Femicidul este uciderea intenționată a unei femei sau a unei fete din motive legate de gen. Folosim{" "}
-          <a href={UN_FRAMEWORK.url} target="_blank" rel="noopener noreferrer" title={UN_FRAMEWORK.title}>
-            definiția UNODC și UN Women
-            <span className="sr-only"> (se deschide într-o filă nouă)</span>
-          </a>
-          , aprobată de Comisia de Statistică a ONU în 2022.
-        </p>
-        <p>Numărăm un caz când incidentul a avut loc în România, apare într-o sursă publică, iar autorul sau suspectul este:</p>
-        <ul>
-          <li>partenerul sau un fost partener al victimei;</li>
-          <li>un membru al familiei;</li>
-          <li>altcineva, dacă articolul arată că motivul ține de gen.</li>
-        </ul>
-        <p>
-          Motivul ține de gen dacă autorul o hărțuise, o amenințase sau o agresase înainte ori dacă ea îl refuzase; dacă a fost agresată
-          sexual, sechestrată, exploatată sau mutilată; dacă lucra în industria sexului; dacă trupul a fost lăsat într-un loc public; sau dacă a
-          fost atacată pentru că este femeie.
-        </p>
-        <p>
-          Numărăm și cazurile pe care inițiativa civică{" "}
-          <a href="https://www.instagram.com/stop.femicidelor/" target="_blank" rel="noopener noreferrer">
-            Stop Femicidelor
-            <span className="sr-only"> (se deschide într-o filă nouă)</span>
-          </a>{" "}
-          le consideră femicide, chiar dacă articolul nu arată aceste semne. Și ele au ca sursă un articol din presă.
-        </p>
-        <p>În rest, nu numărăm accidentele, sinuciderile, tentativele la care victima a supraviețuit și omorurile fără niciunul dintre aceste semne.</p>
-        <p>
-          Clasificarea este editorială, nu juridică. Orice persoană suspectată beneficiază de prezumția de nevinovăție până la o hotărâre
-          definitivă.
-        </p>
-      </ArticleDetails>
-
-      <ArticleDetails id="automatizare" title="Cum găsim cazurile?">
-        <p>
-          Un program numit FemicidBot caută de mai multe ori pe zi articole noi în presa națională, pe site-urile unor instituții
-          publice și în indexul de știri GDELT. Respectă regulile fiecărui site (robots.txt), face pauze între cereri și nu ocolește articolele
-          cu plată.
-        </p>
-        <p>
-          Articolele care par să descrie uciderea unei femei sunt citite de un model de inteligență artificială, de la firma Anthropic. El
-          hotărăște dacă este vorba despre un femicid, după definiția de mai sus. Dacă da, cazul este publicat sau articolul este adăugat la
-          cazul lui. Dacă nu, articolul este respins. Tot el unește cazurile care descriu același incident. Cazurile de pe lista Stop
-          Femicidelor sunt adăugate de echipă și rămân pe site oricare ar fi răspunsul modelului.
-        </p>
-        <p>
-          <strong>Cazurile nu sunt citite de o persoană înainte să apară pe site</strong> și pot conține greșeli. Echipa le verifică periodic și
-          le corectează sau le scoate.
-        </p>
-        <p>
-          Modelul trebuie să arate un citat din articol pentru fiecare informație; ce nu are citat rămâne „nu se știe”. Nu păstrăm textul
-          articolelor, ci doar titlul, publicația, data, legătura și aceste citate scurte.
-        </p>
-      </ArticleDetails>
-
-      <ArticleDetails id="limite" title="Cum citim cifrele?">
-        <ul>
-          <li>Cifrele arată cazurile apărute în presă, nu toate cazurile din România.</li>
-          <li>
-            Numerele sunt mici. O diferență între doi ani sau două județe poate fi întâmplătoare ori poate ține de felul în care scrie presa. Nu
-            arată un risc mai mare.
-          </li>
-          <li>Un an neterminat este comparat doar cu aceeași perioadă din anul dinainte.</li>
-          <li>Datele se schimbă când apar informații noi.</li>
-          <li>Nu este o statistică oficială și poate diferi de datele instituțiilor.</li>
-        </ul>
-        {meta.coverageStart && (
-          <p>
-            Urmărim cazurile începând cu <time dateTime={meta.coverageStart}>{formatRomanianDate(meta.coverageStart)}</time>.
-          </p>
-        )}
       </ArticleDetails>
 
       <ArticleDetails id="despre" title="Cine face acest site?">
@@ -186,6 +241,10 @@ export default async function MethodologyPage() {
           Dacă ești în pericol, sună la 112 sau vezi pagina <Link href="/ajutor">Ai nevoie de ajutor?</Link>
         </p>
       </ArticleDetails>
+
+      <p className="border-t border-line pt-6 text-[0.9375rem] leading-6 text-muted">
+        Ultima actualizare: <time dateTime={UPDATED_ON}>{formatRomanianDate(UPDATED_ON)}</time>.
+      </p>
     </ArticlePage>
   );
 }

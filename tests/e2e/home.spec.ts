@@ -188,10 +188,24 @@ test.describe("other pages", () => {
   });
 
   test("the old address of the methodology leads to the new page and section", async ({ page }) => {
-    await page.goto("/despre#femicid");
-    await expect(page).toHaveURL("/metodologie#femicid");
+    await page.goto("/despre#surse");
+    await expect(page).toHaveURL("/metodologie#surse");
     // The section is a closed row; a link to it opens it.
-    await expect(page.locator("details#femicid")).toHaveAttribute("open", "");
+    await expect(page.locator("details#surse")).toHaveAttribute("open", "");
+  });
+
+  test("the methodology shows the definition and the way to the site without a click", async ({ page }) => {
+    await page.goto("/metodologie");
+    const criteria = page.locator("section#femicid");
+    await expect(criteria.getByRole("heading", { name: "Numărăm când autorul este" })).toBeVisible();
+    await expect(criteria.getByText("tentativele la care victima a supraviețuit")).toBeVisible();
+    const steps = page.locator("section#automatizare").getByRole("listitem");
+    await expect(steps).toHaveCount(4);
+    await expect(steps.last()).toContainText("Cazurile nu sunt citite de o persoană înainte să apară pe site");
+    // The first step leads to the closed row that names the publications.
+    await steps.first().getByRole("link", { name: "presa națională" }).click();
+    await expect(page.locator("details#surse")).toHaveAttribute("open", "");
+    await expect(page.getByText("Știri pe surse și Știrile ProTV")).toBeInViewport();
   });
 
   test("help page offers emergency numbers and a quick exit", async ({ page }) => {

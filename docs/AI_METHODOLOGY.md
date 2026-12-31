@@ -219,7 +219,7 @@ publication checks refuse (for example no article has a publication date) the
 article stays in "De analizat". The rule-based analyser never publishes,
 rejects or merges anything; its results (AI disabled, declining twice or
 answering invalid output twice) are the only ones left to an editor. The
-public "Despre" page says that automatically published cases were not read by a
+public /metodologie page says that automatically published cases were not read by a
 person before publication.
 
 **Nothing waits for an editor because of the AI's limits.** When the monthly
