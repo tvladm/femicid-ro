@@ -2,17 +2,17 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { budgetDecision, estimateCost, priceFor, worstCaseCost } from "@/lib/ingestion/costs";
 import { findDuplicates, scorePair, type IncidentFacts } from "@/lib/ingestion/dedup";
-import { readExtraction, resolveCounty, sanitizeExtraction, type ModelExtraction } from "@/lib/ingestion/extraction";
+import { readExtraction, resolveCounty, sanitizeExtraction, withStatedDate, type ModelExtraction } from "@/lib/ingestion/extraction";
 import { FeedParseError, parseFeed } from "@/lib/ingestion/feeds";
 import { FetchError, validateFetchUrl } from "@/lib/ingestion/fetcher";
 import { aiSetupState, DEFINITION_CHECK_PROMPT, FEMICIDE_DEFINITION, hasServerSideFallback, SYSTEM_PROMPT } from "@/lib/ingestion/anthropic";
-import { heuristicExtraction, matchesTopic } from "@/lib/ingestion/heuristic";
+import { heuristicExtraction, lastYearDate, matchesTopic } from "@/lib/ingestion/heuristic";
 import { extractArticlePage } from "@/lib/ingestion/html";
 import { caseFieldsFromExtraction } from "@/lib/ingestion/labels";
 import { isBlockedAddress } from "@/lib/ingestion/net";
 import { contentHash, retryDelayMinutes } from "@/lib/ingestion/pipeline";
 import { isAllowedByRobots, parseRobots } from "@/lib/ingestion/robots";
-import { foldRomanian, quoteKey, truncate } from "@/lib/ingestion/text";
+import { decodeEntities, foldRomanian, quoteKey, truncate } from "@/lib/ingestion/text";
 
 describe("network safety", () => {
   it("blocks private, loopback, link-local, metadata and mapped addresses", () => {
@@ -74,6 +74,12 @@ describe("article pages", () => {
 });
 
 describe("text helpers", () => {
+  it("decodes the entities Romanian sites write in their metadata", () => {
+    expect(decodeEntities("&Icirc;n seara zilei, b&acirc;rbatul &bdquo;a st&#259;ruit&rdquo; &ndash; a&nbsp;spus &amp; ea &necunoscut;")).toBe(
+      "În seara zilei, bârbatul „a stăruit” – a spus & ea &necunoscut;",
+    );
+  });
+
   it("folds Romanian diacritics (both comma and cedilla forms)", () => {
     expect(foldRomanian("Ștefan ŞI Țara ţării Înaltă")).toBe("stefan si tara tarii inalta");
     expect(quoteKey("„Femeia a fost ucisă!”")).toBe(quoteKey("femeia a fost ucisa"));
@@ -189,6 +195,36 @@ describe("validation of analyser output", () => {
     expect(e.unsupported_fields).toContain("county");
     expect(readExtraction(JSON.parse(JSON.stringify(e)))?.county).toBe("SV");
     expect(readExtraction({ nonsense: true })).toBeNull();
+  });
+
+  it("works out \"22 iunie anul trecut\" in a later report the analysis left without a date", () => {
+    const report = (text: string) => ({ title: "Știre fictivă: Condamnat pentru uciderea soției", summary: null, text });
+    const dateIn = (text: string, o: Partial<ModelExtraction> = {}, publishedOn: string | null = "2026-11-30") => {
+      const source = report(text);
+      const found = raw({ report_type: "follow_up", incident_date: null, incident_date_precision: null, supporting_evidence: [], ...o });
+      const e = withStatedDate(sanitizeExtraction(found, source, "2026-12-20"), source, publishedOn, "2026-12-20");
+      return [e.incident_date, e.incident_date_precision];
+    };
+    const attack = "În seara zilei de 22 iunie anul trecut, bărbatul a lovit-o cu pumnii și a plecat de acolo.";
+    expect(dateIn(attack)).toEqual(["2025-06-22", "day"]);
+    expect(dateIn("Femeia a fost ucisă în iunie, anul trecut.")).toEqual(["2025-06", "month"]);
+    expect(dateIn("Crima a avut loc în luna mai a anului trecut.")).toEqual(["2025-05", "month"]);
+    // "mai" alone is not the month of May, and an impossible day is not a date.
+    expect(dateIn("Femeia a fost ucisă mai anul trecut.")).toEqual([null, null]);
+    expect(dateIn("Femeia a fost ucisă pe 31 iunie anul trecut.")).toEqual([null, null]);
+    // Two dates: only the year is certain. What followed the killing gives no date for it.
+    expect(dateIn(`${attack} Femeia a murit pe 20 august anul trecut.`)).toEqual(["2025", "year"]);
+    expect(dateIn(`Bărbatul a fost arestat pentru omor pe 3 septembrie anul trecut. ${attack}`)).toEqual(["2025-06-22", "day"]);
+    expect(dateIn("Bărbatul a fost condamnat pentru crimă pe 3 septembrie anul trecut.")).toEqual([null, null]);
+    expect(dateIn("Pe 3 septembrie anul trecut, bărbatul a fost reținut pentru omor.")).toEqual([null, null]);
+    expect(dateIn("Judecătorii au stabilit că, pe 22 iunie anul trecut, bărbatul și-a ucis soția.")).toEqual(["2025-06-22", "day"]);
+    expect(dateIn("Bărbatul care și-a ucis soția pe 22 iunie anul trecut a fost condamnat.")).toEqual(["2025-06-22", "day"]);
+    // Only for a later report about a femicide, never over a date the analysis gave, and never without a publication date.
+    expect(dateIn(attack, { report_type: "new_incident" })).toEqual([null, null]);
+    expect(dateIn(attack, { classification: "not_relevant", is_candidate: false })).toEqual([null, null]);
+    expect(dateIn(attack, { incident_date: "2025-06", incident_date_precision: "month" })).toEqual(["2025-06", "month"]);
+    expect(dateIn(attack, {}, null)).toEqual([null, null]);
+    expect(lastYearDate(attack, "2026-11-30")!.quote).toBe(attack);
   });
 
   it("does not accept a femicide verdict that names no part of the definition", () => {

@@ -420,8 +420,18 @@ encrypted backups, private stage first).
 - [x] Owner: approve updating `main` with the new interface (approved from pictures; live on the private
       site since 31 December 2026)
 - [ ] Owner: look at the new interface on a real phone
-- [ ] Owner: import the two cases reported only by local press, and withdraw the two published cases that
-      are not femicides of the covered period (an article about the law; a killing of 2024)
+- [x] Find where the cases of 2026 that are missing from the site were lost (31 December 2026). Two were
+      reported only by local press: none of the 5,527 and 4,164 titles published by six national newspapers
+      in the days after them mentions them. The third (number 8 of Stop Femicidelor) is most probably already
+      on the site. The word filter lost nothing by itself: 195,799 titles of 2025 and 2026 checked at three
+      newspapers. One case of 2025 was lost by our own rule for later reports without a date (fixed in
+      methodology `2026-12-v14`; the fix was checked on the real article, the model's part only with a fake one)
+- [ ] Owner: import the two cases reported only by local press and the lost case of 2025, and withdraw the
+      published cases that are not femicides of the covered period (an article about the law; a killing of
+      2024; two crimes of 20–25 years ago counted in 2025)
+- [ ] About once a month, compare the archive with the list of Stop Femicidelor and import what is missing
+- [ ] Look again at a withdrawn case of January 2025 (Ilfov): one of its articles may mention a sign listed in
+      the definition
 - [ ] An autopsy that shows a woman was not killed does not reach her published case: the article is
       rejected on its own (seen once, April 2026)
 - [ ] Check `src/lib/geography/cities.ts` against the official register of localities (SIRUTA)

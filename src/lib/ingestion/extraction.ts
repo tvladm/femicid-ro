@@ -2,7 +2,7 @@ import { z } from "zod";
 import { RELATIONSHIPS } from "@/lib/admin/validation";
 import { COUNTIES, isCountyCode, toSlug, type CountyCode } from "@/lib/geography/counties";
 import { countyInHeadline, countyOfPlace, isVillageIn } from "@/lib/geography/cities";
-import { FOREIGN_PLACE } from "./heuristic";
+import { FOREIGN_PLACE, lastYearDate } from "./heuristic";
 import { foldRomanian, quoteKey, truncate } from "./text";
 
 /**
@@ -18,7 +18,7 @@ import { foldRomanian, quoteKey, truncate } from "./text";
  * Changing these rules or the prompt means bumping METHODOLOGY_VERSION and
  * documenting the change in docs/AI_METHODOLOGY.md.
  */
-export const METHODOLOGY_VERSION = "2026-12-v13";
+export const METHODOLOGY_VERSION = "2026-12-v14";
 
 export const EVIDENCE_FIELDS = [
   "classification",
@@ -44,7 +44,7 @@ export const ModelExtractionSchema = z.object({
   incident_type: z.enum(["completed_homicide", "attempted_homicide", "unclear"]),
   report_type: z.enum(["new_incident", "follow_up", "historical", "unclear"]),
   multiple_incidents: z.boolean(),
-  incident_date: z.string().nullable().describe("YYYY-MM-DD, YYYY-MM or YYYY, only if the article states it; never the publication date."),
+  incident_date: z.string().nullable().describe("YYYY-MM-DD, YYYY-MM or YYYY, only if the article states it (also as \"3 martie anul trecut\"); never the publication date itself."),
   incident_date_precision: z.enum(["day", "month", "year"]).nullable(),
   county: z.string().nullable().describe("Romanian county name (or București) explicitly stated in the article."),
   locality: z.string().nullable(),
@@ -215,6 +215,25 @@ export function sanitizeExtraction(raw: ModelExtraction & { femicide_basis?: Fem
     (f) => FIELD_HAS_VALUE[f](extraction) && !evidence.some((e) => e.field === f),
   );
   return extraction;
+}
+
+/**
+ * A later report (trial, sentence) left without a date although the article
+ * says when it happened, relative to itself: "22 iunie anul trecut". Without a
+ * date such a report is rejected as being about an older case. Other facts,
+ * other kinds of report and dates already given are left as they are.
+ */
+export function withStatedDate(e: Extraction, source: SourceMaterial, publishedOn: string | null, today: string): Extraction {
+  if (e.incident_date || e.classification !== "possible_femicide" || (e.report_type !== "follow_up" && e.report_type !== "historical")) return e;
+  const stated = lastYearDate([source.title, source.summary ?? "", source.text].join("\n"), publishedOn);
+  if (!stated || !validDate(stated.date, stated.precision, today)) return e;
+  return {
+    ...e,
+    incident_date: stated.date,
+    incident_date_precision: stated.precision,
+    supporting_evidence: [...e.supporting_evidence, { field: "incident_date", quote: truncate(stated.quote, 400) }],
+    notes: [...e.notes, "Data incidentului a fost calculată din „anul trecut”, față de data publicării articolului."],
+  };
 }
 
 type PlaceFacts = Pick<Extraction, "county" | "locality" | "area_type" | "supporting_evidence">;

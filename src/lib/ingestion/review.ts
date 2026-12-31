@@ -8,6 +8,7 @@ import type { ArticleFields, CaseFields } from "@/lib/admin/validation";
 import { actorLabel, type AdminUser } from "@/lib/auth/types";
 import { getPool, withTransaction } from "@/lib/db/pool";
 import { AI_REANALYSIS_WHERE } from "./analyze";
+import { METHODOLOGY_VERSION } from "./extraction";
 import { placeholderTitle, runSync, type RunSummary } from "./pipeline";
 
 /**
@@ -234,14 +235,34 @@ async function findExisting(url: string): Promise<ImportOutcome | null> {
   return null;
 }
 
+/**
+ * An address the AI rejected under older rules, imported by hand: it is queued
+ * for a new analysis (once per methodology version). An article an editor
+ * rejected stays rejected. Returns its id, or null when there is no such one.
+ */
+async function requeueRejectedByAi(db: pg.PoolClient, admin: AdminUser, url: string, origin: "manual" | "batch"): Promise<string | null> {
+  const { rows } = await db.query<{ id: string }>(
+    `update femicid.candidate_articles
+        set status = 'queued', origin = $2, priority = 0, attempts = 0, next_attempt_at = null, locked_until = null, last_error = null,
+            rejection_reason = null, reviewed_at = null
+      where url = $1 and status = 'rejected' and reviewed_by is null and methodology_version is distinct from $3
+      returning id`,
+    [url, origin, METHODOLOGY_VERSION],
+  );
+  if (!rows[0]) return null;
+  await writeAudit(db, actorOf(admin), { action: "candidate.requeued", entityType: "candidate", entityId: rows[0].id, details: { from: "rejected", url } });
+  return rows[0].id;
+}
+
 /** Imports one article URL and analyses it right away (if no sync is running). */
 export async function importUrl(admin: AdminUser, raw: string): Promise<ImportOutcome> {
   const normalized = normalizeArticleUrl(raw);
   if (!normalized.ok) throw new AdminError(normalized.error, "url");
   const existing = await findExisting(normalized.url);
-  if (existing) return existing;
+  if (existing?.kind === "existing_article") return existing;
 
   const candidateId = await withTransaction(async (db) => {
+    if (existing) return requeueRejectedByAi(db, admin, normalized.url, "manual");
     const { rows } = await db.query<{ id: string }>(
       `insert into femicid.candidate_articles (origin, url, title, created_by) values ('manual', $1, $2, $3)
        on conflict (url) do nothing returning id`,
@@ -295,7 +316,9 @@ export async function importBatch(admin: AdminUser, text: string): Promise<Batch
         [url],
       );
       if (known) {
-        result.duplicates++;
+        const again = await requeueRejectedByAi(db, admin, url, "batch");
+        if (again) ids.push(again);
+        else result.duplicates++;
         continue;
       }
       const { rows } = await db.query<{ id: string }>(

@@ -3,15 +3,21 @@
  */
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+// Some Romanian sites write these in their metadata ("&icirc;n" for "în"). Case matters here.
+const LETTERS: Record<string, string> = {
+  acirc: "â", Acirc: "Â", icirc: "î", Icirc: "Î", abreve: "ă", Abreve: "Ă", scedil: "ş", Scedil: "Ş", tcedil: "ţ", Tcedil: "Ţ",
+  eacute: "é", Eacute: "É", egrave: "è", ouml: "ö", Ouml: "Ö", uuml: "ü", Uuml: "Ü", aacute: "á", oacute: "ó",
+  ndash: "–", mdash: "—", hellip: "…", bdquo: "„", ldquo: "“", rdquo: "”", lsquo: "‘", rsquo: "’", sbquo: "‚", laquo: "«", raquo: "»",
+};
 
-/** Decodes HTML entities (named basics and numeric). */
+/** Decodes HTML entities (numeric, the named basics, and those found in Romanian text). */
 export function decodeEntities(value: string): string {
   return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, code: string) => {
     if (code[0] === "#") {
       const n = code[1].toLowerCase() === "x" ? parseInt(code.slice(2), 16) : Number(code.slice(1));
       return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m;
     }
-    return ENTITIES[code.toLowerCase()] ?? m;
+    return LETTERS[code] ?? ENTITIES[code.toLowerCase()] ?? m;
   });
 }
 

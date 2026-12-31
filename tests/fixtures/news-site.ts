@@ -129,6 +129,17 @@ export const ARTICLES: Record<string, Record<string, { status?: number; html?: s
         body: ["Text fictiv despre cearta inventată: un alt incident, în același oraș inventat, la opt luni după primul."],
       }),
     },
+    "/stiri/sentinta-dupa-un-an": {
+      html: PAGE({
+        title: "Știre fictivă: Condamnat pentru uciderea soției, la un an după faptă",
+        site: "Gazeta Fictivă",
+        published: "2026-11-30T12:00:00+02:00",
+        body: [
+          "Text fictiv despre sentința inventată, pentru testarea datelor pe care un articol le dă față de ziua publicării.",
+          "Judecătorii inventați au reținut că, în seara zilei de 22 iunie anul trecut, bărbatul a lovit-o cu pumnii pe femeie.",
+        ],
+      }),
+    },
     "/stiri/paralel-satul-nou": {
       html: PAGE({
         title: "Știre fictivă: Femeie ucisă în Satul Fictiv Nou",

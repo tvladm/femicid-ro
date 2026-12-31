@@ -150,6 +150,46 @@ const RELATIONSHIP_RULES: { rel: Relationship; patterns: RegExp[] }[] = [
 
 const MONTHS = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
 const DATE_RE = new RegExp(String.raw`\b(\d{1,2})\s+(${MONTHS.join("|")})\s+((?:19|20)\d\d)\b`);
+// "22 iunie anul trecut", "în iunie, anul trecut". A month without a day needs "în", "din" or "luna" ("mai" is also "more").
+const LAST_YEAR_RE = new RegExp(String.raw`\b(?:(\d{1,2})\s+|(?:in|din|luna|lunii)\s+)(${MONTHS.join("|")})(?:\s+a)?,?\s+anul(?:ui)?\s+trecut\b`, "g");
+/** What followed the killing. */
+const AFTERMATH = /\b(?:condamn\w*|sentint\w*|judec\w*|instant\w*|tribunal\w*|retinut\w*|arestat\w*|prins|extrad\w*|rechizitoriu\w*)\b/;
+
+/**
+ * Whether a date at `index` in a (folded) sentence is that of the violence, not
+ * of the arrest or the trial: what stands before the date decides, otherwise
+ * what comes first after it. In "judecătorii au stabilit că, pe 22 iunie, a
+ * lovit-o" only the part after "că" counts.
+ */
+function datesTheViolence(sentence: string, index: number): boolean {
+  const first = (text: string, patterns: RegExp[]) => Math.min(...patterns.map((r) => text.search(r)).map((i) => (i < 0 ? Infinity : i)));
+  const violence = [DEATH, VIOLENCE, EVENT];
+  const before = sentence.slice(0, index).replace(/^.*\bca\b/, "");
+  if (AFTERMATH.test(before)) return false;
+  if (first(before, violence) < Infinity) return true;
+  const after = sentence.slice(index);
+  return first(after, violence) < first(after, [AFTERMATH]);
+}
+
+/**
+ * When the article says the violence took place on a day or in a month of
+ * "last year": that date, with the sentence that gives it. Several different
+ * dates give only the year. Null when the article says nothing of the kind.
+ */
+export function lastYearDate(text: string, publishedOn: string | null): { date: string; precision: "day" | "month" | "year"; quote: string } | null {
+  if (!publishedOn) return null;
+  const year = String(Number(publishedOn.slice(0, 4)) - 1);
+  const found = sentences(text).flatMap((quote) => {
+    const s = foldRomanian(quote);
+    const dates = [...s.matchAll(LAST_YEAR_RE)].filter((m) => datesTheViolence(s, m.index));
+    return dates.map((m) => {
+      const month = `${year}-${String(MONTHS.indexOf(m[2]) + 1).padStart(2, "0")}`;
+      return m[1] ? { date: `${month}-${m[1].padStart(2, "0")}`, precision: "day" as const, quote } : { date: month, precision: "month" as const, quote };
+    });
+  });
+  if (!found.length) return null;
+  return new Set(found.map((f) => f.date)).size === 1 ? found[0] : { date: year, precision: "year", quote: found[0].quote };
+}
 
 const COUNTY_PATTERNS = COUNTIES.filter((c) => c.kind === "county").map((c) => ({
   code: c.code,

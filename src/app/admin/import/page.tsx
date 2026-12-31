@@ -17,7 +17,7 @@ export default async function ImportPage() {
       <div className="mt-3">
         <PageHeading
           title="Import articole"
-          lead="Adăugați articole găsite manual sau arhive istorice. Adresele deja cunoscute nu sunt importate a doua oară."
+          lead="Adăugați articole găsite manual sau arhive istorice. Adresele deja cunoscute nu sunt importate a doua oară; cele respinse de AI după reguli mai vechi sunt analizate din nou."
         />
       </div>
       <Section title="Un articol">

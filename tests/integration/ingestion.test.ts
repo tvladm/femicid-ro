@@ -99,6 +99,16 @@ const LATER_FEMICIDE = {
   femicide_basis: "family",
 };
 
+/** A sentence reported a year later: the fake model leaves the date out, although the article gives it ("22 iunie anul trecut"). */
+const SENTENCE_FEMICIDE = {
+  ...CLEAR_FEMICIDE,
+  report_type: "follow_up",
+  county: "Tulcea",
+  locality: "Satul Fictiv Vechi",
+  incident_date: null,
+  incident_date_precision: null,
+};
+
 function fakeAnswer(raw: string) {
   const body = JSON.parse(raw);
   if (JSON.stringify(body.system).includes("check a published record")) return { verdict: "femicide", basis: "partner", women_ages: [], reason: "Răspuns simulat." };
@@ -112,6 +122,7 @@ function fakeAnswer(raw: string) {
   if (raw.includes("alte detalii")) return RETOLD_FEMICIDE;
   if (raw.includes("dosarul paralel")) return PARALLEL_FEMICIDE;
   if (raw.includes("cearta inventată")) return LATER_FEMICIDE;
+  if (raw.includes("sentința inventată")) return SENTENCE_FEMICIDE;
   if (raw.includes("sat inventat")) return NOT_RELEVANT;
   // Two fictional pages the fake model "reads" as reports of the same clear femicide.
   if (raw.includes("câștigat meciul") || raw.includes("Luna Fictivă")) return CLEAR_FEMICIDE;
@@ -463,6 +474,28 @@ describe("AI for every article", () => {
     // Nothing the AI rejected is listed for review.
     expect(await review.aiReanalysisCount()).toBe(0);
   }, 60_000);
+
+  it("analyses again an address the AI rejected under older rules, once somebody imports it", async () => {
+    const { id, url } = await candidateByUrl("articol-cu-abonament");
+    const set = (fields: string) => db.admin.query(`update femicid.candidate_articles set ${fields} where id = $1`, [id]);
+    // Rejected under the current rules, or by an editor: the decision stands.
+    expect(await review.importBatch(admin, url)).toMatchObject({ queued: 0, duplicates: 1 });
+    await set(`methodology_version = '2026-12-v13', reviewed_by = '${admin.userId}'`);
+    expect(await review.importBatch(admin, url)).toMatchObject({ queued: 0, duplicates: 1 });
+    expect((await review.importUrl(admin, url)).kind).toBe("existing_candidate");
+
+    await set("reviewed_by = null");
+    expect(await review.importBatch(admin, url)).toMatchObject({ queued: 1, duplicates: 0 });
+    expect(await candidateByUrl("articol-cu-abonament")).toMatchObject({ status: "queued", origin: "batch", rejection_reason: null });
+
+    await set("status = 'rejected', rejection_reason = 'Motiv fictiv.'");
+    const sent = aiRequests.length;
+    expect(await review.importUrl(admin, url)).toMatchObject({ kind: "created", candidateId: id });
+    expect(aiRequests.length).toBe(sent + 1);
+    expect(await candidateByUrl("articol-cu-abonament")).toMatchObject({ status: "rejected", origin: "manual", reviewed_by: null });
+    const { rows: audit } = await db.admin.query("select details->>'from' as origin_status from femicid.audit_logs where action = 'candidate.requeued' and entity_id = $1", [id]);
+    expect(audit.filter((a) => a.origin_status === "rejected")).toHaveLength(2);
+  }, 60_000);
 });
 
 describe("AI publishes on its own", () => {
@@ -533,6 +566,14 @@ describe("AI publishes on its own", () => {
     expect(messages[0].content).toMatch(/<records>\nid: [^\n]*reported on: 2026-03-08/);
     expect(later).toMatchObject({ status: "approved", reviewed_by: null });
     expect(later.case_id).not.toBe(march[0].id);
+  }, 60_000);
+
+  it("publishes a killing first seen through its sentence, dated \"22 iunie anul trecut\"", async () => {
+    await review.importUrl(admin, "https://stiri.fictiv.test/stiri/sentinta-dupa-un-an");
+    const row = await candidateByUrl("sentinta-dupa-un-an");
+    expect(row).toMatchObject({ status: "approved", reviewed_by: null });
+    const { rows } = await db.admin.query("select workflow_status, incident_date, incident_date_precision from femicid.cases where id = $1", [row.case_id]);
+    expect(rows[0]).toEqual({ workflow_status: "published", incident_date: "2025-06-22", incident_date_precision: "day" });
   }, 60_000);
 
   it("sends the articles only the rules sorted back to the AI on its own", async () => {

@@ -33,7 +33,7 @@ import {
   sitemapMayCover,
   type DiscoveredEntry,
 } from "./discovery";
-import { METHODOLOGY_VERSION, readExtraction, type SourceMaterial } from "./extraction";
+import { METHODOLOGY_VERSION, readExtraction, withStatedDate, type SourceMaterial } from "./extraction";
 import { FeedParseError, parseFeed } from "./feeds";
 import { isOnSite } from "./detect";
 import { decodeText, FetchError, safeFetch, userAgent } from "./fetcher";
@@ -881,6 +881,8 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
         reportedOn: publishedOn,
       };
       const duplicates = findDuplicates(facts, ctx.targets.filter((t) => !(t.kind === "candidate" && t.id === row.id)));
+      // After the comparison on purpose: a date worked out by a rule must not hide a recorded case.
+      analysis.extraction = withStatedDate(analysis.extraction, material, publishedOn, ctx.today);
       let auto = autoDecision(analysis.extraction, analysis.method, duplicates, ctx.coverageStart);
       if (auto.kind === "compare" || auto.kind === "publish") {
         // Before a new case is published, the AI compares the report with the

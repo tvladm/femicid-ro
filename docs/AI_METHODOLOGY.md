@@ -1,6 +1,6 @@
 # Article analysis methodology
 
-Current version: **`2026-12-v13`** (`METHODOLOGY_VERSION` in
+Current version: **`2026-12-v14`** (`METHODOLOGY_VERSION` in
 `src/lib/ingestion/extraction.ts`). Every stored extraction records the version
 and the analyser (`heuristic` or `anthropic`) that produced it.
 
@@ -131,9 +131,15 @@ rules, which mirror SPEC §22:
    inside it are ignored (the delimiters are stripped from the article text so
    it cannot close the block).
 2. Only explicitly stated information; null for anything else.
-3. Incident date ≠ publication date; the publication date is never used.
+3. Incident date ≠ publication date; the publication date is never used as the
+   incident date. A month or a year given relative to the article ("3 martie
+   anul trecut") counts as stated and is worked out from the publication date;
+   "ieri" and days of the week do not. When she died later than the attack, the
+   date is that of the attack.
 4. New incident vs follow-up vs historical reporting; `unclear` only without
-   any indication; a follow-up gives the incident year when stated.
+   any indication; a killing from years ago is never a new incident, also when
+   the body or the killer has only now been found; a follow-up or historical
+   report gives the date (even only the year) when stated.
 5. Completed vs attempted killing; multiple incidents flagged, the main one
    extracted.
 6. Only the women and girls who were killed are listed as victims (never men,
@@ -203,7 +209,9 @@ decision (`auto-publish.ts`) is applied right after the analysis:
   neidentificat" on the public pages). A follow-up or historical report is
   published only when its incident date is in the covered period; with an
   incident date before the period (any report type), or a follow-up without
-  a date, it is rejected as probably an older case.
+  a date, it is rejected as probably an older case. Before that, a rule looks
+  for a date such as "22 iunie anul trecut" in the article (see "A date the
+  analysis left out" below).
 
 The audit log records these decisions with the actor "Analiza AI (automat)" and
 no user id; the candidate page shows the AI as the author of the decision. When
@@ -250,6 +258,19 @@ Applied to the output of both analysers:
   earlier than 2000 and not be in the future; otherwise it is dropped;
 - victim counts must be 1–20 and ages 0–120; otherwise they are dropped;
 - `requires_human_review` is always `true`.
+
+## A date the analysis left out
+
+A sentence is often the first report of a killing that a national newspaper
+publishes, and it may give the date only relative to itself. When a follow-up or
+historical report about a femicide has no incident date, `withStatedDate`
+(`src/lib/ingestion/extraction.ts`) looks in the article for a day or a month of
+"anul trecut" (last year) that the text ties to the violence, not to the arrest
+or the trial, and works it out from the publication date. Two different dates
+give only the year. The sentence is kept as evidence and a note says that the
+date was worked out. The rule never replaces a date the analysis gave, is not
+used for new incidents, and comes after the comparison with the recorded cases,
+so it cannot hide a duplicate.
 
 ## County from the city
 
@@ -457,7 +478,9 @@ the review queue.
 
 Rejecting deletes the extracted information immediately (only the URL, title
 and reason remain, so the article is not imported again); rejected rows are
-deleted after 12 months, failed ones after 90 days.
+deleted after 12 months, failed ones after 90 days. One exception: when an
+administrator imports by hand an address that the AI (not an editor) rejected
+under an older methodology version, it is analysed again, once per version.
 
 ## Known limitations
 
@@ -480,9 +503,24 @@ deleted after 12 months, failed ones after 90 days.
 - A first report that does not say who killed the woman is rejected (the
   definition cannot be checked). The case is published when a later report
   names the relation, but a later report without the date of the killing is
-  rejected as probably an older case, so such a case can be missed.
+  rejected as probably an older case, so such a case can be missed. A date
+  relative to the article ("anul trecut") is worked out since `2026-12-v14`.
+- Only national publications are monitored (owner's choice). A killing that only
+  local newspapers report is not found: two of the 48 femicides of 2026 counted by
+  Stop Femicidelor. Comparing with their list now and then and importing the
+  missing address by hand covers this.
 
 ## Changelog
+
+- **2026-12-v14** (31 December 2026, after looking for the cases that never
+  reached the site): prompt rules 3 and 4 accept a month or a year given relative
+  to the article and say that a killing from years ago is never a new incident;
+  a rule works out "22 iunie anul trecut" when the analysis leaves the date of a
+  later report empty (one case of 2025 was lost this way); letters written as HTML
+  entities ("&icirc;") are decoded in article metadata; importing by hand an
+  address rejected under an older version analyses it again. The definition, the
+  duplicate rules and the discovery rules are unchanged, so their checks of the
+  published cases are not repeated.
 
 - **31 December 2026, no new version** (prompts, schema and validation are
   unchanged): merges between reports that are months apart get a second look, and
