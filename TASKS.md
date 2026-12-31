@@ -426,7 +426,9 @@ encrypted backups, private stage first).
       cite the figures. Corrected on it, and on /confidentialitate where it said the same: only the national press is
       searched (no institutions, no GDELT), headlines can contain a name, the AI's rejections keep the
       extracted facts for up to 12 months
-- [ ] Owner: approve updating `main` with the methodology page
+- [x] Owner: approve updating `main` with the methodology page (live on the private site since 31 December 2026)
+- [ ] Headlines taken from Știrile ProTV end in " - Știrile ProTV", which repeats the publication shown beside
+      them (77 of the 103 cases in the owner's CSV of 31 December 2026): offered to the owner to remove it
 - [ ] Change `UPDATED_ON` in the methodology page whenever a rule described there changes
 - [x] Find where the cases of 2026 that are missing from the site were lost (31 December 2026). Two were
       reported only by local press: none of the 5,527 and 4,164 titles published by six national newspapers
