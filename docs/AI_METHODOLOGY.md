@@ -333,7 +333,8 @@ The facts extracted from the articles of an incident are combined as follows:
   victim when no article states a count; ages are matched by position;
 - the primary source is an article whose page could be read, from the most
   trusted publication (see "One publication per case"), the earliest one when
-  several rank the same; the public title is that article's original headline;
+  several rank the same; the public title is that article's original headline
+  (shown without the publication's own name at its end);
 - articles without a publication date are not attached (a source needs one);
   they stay in the queue, suggested for the new case;
 - warnings are shown for attempts, several incidents in one article, an

@@ -111,13 +111,14 @@ describe("county of cases whose articles name only a city", () => {
   }, 60_000);
 
   it("is filled in when a later report added to the case names the city", async () => {
-    const caseId = await publishedCase([{ title: "Femeie fictivă găsită fără viață" }]);
+    const caseId = await publishedCase([{ title: "Femeie fictivă găsită fără viață - Publicație fictivă" }]);
     const { rows } = await db.admin.query(
-      `insert into femicid.candidate_articles (origin, url, title, status, published_on, extraction, extraction_method)
-       values ('feed', 'https://ziar.fictiv.test/articol-ulterior', 'Articol fictiv ulterior', 'pending_review', '2026-12-27', $1, 'anthropic') returning id`,
-      [extraction({ locality: "municipiul Bârlad" })],
+      `insert into femicid.candidate_articles (origin, url, title, status, published_on, extraction, extraction_method, suggested_case_id)
+       values ('feed', 'https://ziar.fictiv.test/articol-ulterior', 'Articol fictiv ulterior', 'pending_review', '2026-12-27', $1, 'anthropic', $2) returning id`,
+      [extraction({ locality: "municipiul Bârlad" }), caseId],
     );
     const view = await review.getIncident(rows[0].id);
+    expect(view!.suggestedCase).toEqual({ id: caseId, title: "Femeie fictivă găsită fără viață", status: "published" });
     const result = await review.associateIncident(admin, rows[0].id, view!.token, caseId);
     expect(result).toMatchObject({ caseId, attached: 1, publicChanged: true });
     expect(await countyOf(caseId)).toBe("VS");

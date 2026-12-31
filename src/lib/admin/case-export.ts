@@ -1,5 +1,6 @@
 import "server-only";
 import { getPool } from "@/lib/db/pool";
+import { headlineOf } from "@/lib/formatting/headline";
 import { getCounty, isCountyCode } from "@/lib/geography/counties";
 import { REPORT_TYPE_LABELS } from "@/lib/ingestion/labels";
 import { csvCell } from "@/lib/statistics/csv";
@@ -36,6 +37,7 @@ interface ExportRow {
   kind: "caz" | "articol la caz" | "articol respins";
   status: WorkflowStatus | "rejected";
   title: string | null;
+  publication: string | null;
   county: string | null;
   locality: string | null;
   incident_date: string | null;
@@ -53,7 +55,8 @@ interface ExportRow {
 const LOCAL_TIME = (column: string) => `to_char(${column} at time zone 'Europe/Bucharest', 'YYYY-MM-DD HH24:MI')`;
 
 const CASES = `
-  select 'caz' as kind, c.workflow_status as status, coalesce(c.display_title, a.title) as title, c.county_code as county, c.locality,
+  select 'caz' as kind, c.workflow_status as status, coalesce(c.display_title, a.title) as title, a.publication_name as publication,
+         c.county_code as county, c.locality,
          c.incident_date, a.published_on::text as published_on, a.url,
          (select count(*)::int from femicid.case_articles ca where ca.case_id = c.id) as articles,
          last.details->>'reason' as reason, c.id::text as id, c.merged_into_id::text as case_id, null::text as report_type,
@@ -75,7 +78,8 @@ const CASES = `
 
 /** What the analysis read in each article, next to the case it is in and how it got there. */
 const CASE_ARTICLES = `
-  select 'articol la caz' as kind, c.workflow_status as status, a.title, k.extraction->>'county' as county, k.extraction->>'locality' as locality,
+  select 'articol la caz' as kind, c.workflow_status as status, a.title, a.publication_name as publication,
+         k.extraction->>'county' as county, k.extraction->>'locality' as locality,
          k.extraction->>'incident_date' as incident_date, a.published_on::text as published_on, a.url, null::int as articles,
          left(k.extraction->>'classification_reason', 260) as reason, a.id::text as id, c.id::text as case_id,
          k.extraction->>'report_type' as report_type,
@@ -91,7 +95,8 @@ const CASE_ARTICLES = `
    order by c.id, a.published_on, a.id`;
 
 const REJECTED = `
-  select 'articol respins' as kind, 'rejected' as status, k.title, k.extraction->>'county' as county, k.extraction->>'locality' as locality,
+  select 'articol respins' as kind, 'rejected' as status, k.title, k.publication_name as publication,
+         k.extraction->>'county' as county, k.extraction->>'locality' as locality,
          k.extraction->>'incident_date' as incident_date, k.published_on::text as published_on, k.url, null::int as articles,
          left(k.rejection_reason, 260) as reason, k.id::text as id, null::text as case_id, null::text as report_type, null as history
     from femicid.candidate_articles k
@@ -114,7 +119,7 @@ function exportLine(r: ExportRow): string {
   return [
     r.kind,
     r.status === "rejected" ? "Respins" : WORKFLOW_STATUS_LABELS[r.status],
-    r.title,
+    r.title && headlineOf({ title: r.title, publicationName: r.publication, url: r.url ?? "" }),
     r.county && isCountyCode(r.county) ? getCounty(r.county).name : null,
     r.locality,
     r.incident_date,

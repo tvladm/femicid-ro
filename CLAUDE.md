@@ -89,7 +89,7 @@ production must never use demo data silently.
   `cities.ts` — which county a city is in (never add names shared with another county).
 - `src/lib/map/color-scale.ts` — the only colour scale; legend and fills share it.
 - `src/lib/formatting/*` — Romanian dates (no `Date` parsing of stored dates),
-  plural grammar ("20 de cazuri"), summary sentences.
+  plural grammar ("20 de cazuri"), summary sentences, headlines.
 - `src/lib/statistics/*` — pure aggregation (`aggregate.ts` for the map, `stats.ts` for
   /statistici); every displayed number comes from here. `report.ts` gathers everything
   /statistici and its CSV show, `findings.ts` writes the sentence above each chart (and
@@ -151,8 +151,9 @@ phones. All UI text in Romanian with comma-below ș/ț; code and docs in English
   chose, otherwise the most trusted one (`src/lib/ingestion/source-ranking.ts`); its other articles stay linked for editors
   only and never reach the public projection.
 - Never substitute publication date for incident date silently.
-- Public case title = original headline (or editorial `displayTitle` override);
-  never "Cazul #12".
+- Public case title = original headline (or editorial `displayTitle` override), shown without
+  the publication's own name at its end (`src/lib/formatting/headline.ts`; the stored title
+  stays as written); never "Cazul #12".
 - Demo data must stay obviously fictional: fictional publications, headlines with
   a fictional marker, links only to `/demonstrativ/articol/*`. Unit tests enforce this.
 - No victim photos, addresses, minors' details, or personal profiles. No tracking

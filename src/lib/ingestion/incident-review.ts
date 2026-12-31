@@ -1,11 +1,12 @@
 import "server-only";
 import type pg from "pg";
 import { writeAudit, type AuditActor } from "@/lib/admin/audit";
-import { addArticleIn, createCaseIn, lockCaseIn, rankPrimaryArticleIn, requireIndependentApproval, transitionCaseIn } from "@/lib/admin/cases";
+import { addArticleIn, createCaseIn, lockCaseIn, rankPrimaryArticleIn, requireIndependentApproval, TITLE_SOURCE, titleOf, transitionCaseIn } from "@/lib/admin/cases";
 import { AdminError } from "@/lib/admin/errors";
 import type { ArticleFields, CaseFields } from "@/lib/admin/validation";
 import { actorLabel, type Actor, type AdminUser } from "@/lib/auth/types";
 import { getPool, withTransaction, type Queryable } from "@/lib/db/pool";
+import type { Headline } from "@/lib/formatting/headline";
 import { fillCaseCountyIn } from "./case-county";
 import { readExtraction } from "./extraction";
 import { MERGE_FIELD_LABELS, mergeIncident, type IncidentMember, type MergedIncident } from "./incident";
@@ -111,13 +112,12 @@ export async function getIncident(candidateId: string): Promise<IncidentView | n
   const suggestedId = rows.find((r) => r.suggested_case_id)?.suggested_case_id ?? null;
   let suggestedCase: IncidentView["suggestedCase"] = null;
   if (suggestedId) {
-    const { rows: cases } = await db.query<{ id: string; title: string; workflow_status: string }>(
-      `select c.id, coalesce(c.display_title, a.title, 'Caz fără titlu') as title, c.workflow_status
-         from femicid.cases c left join femicid.articles a on a.id = c.primary_article_id
-        where c.id = $1 and c.workflow_status <> 'merged'`,
+    const { rows: cases } = await db.query<{ id: string; display_title: string | null; source: Headline | null; workflow_status: string }>(
+      `select c.id, c.display_title, ${TITLE_SOURCE} as source, c.workflow_status
+         from femicid.cases c where c.id = $1 and c.workflow_status <> 'merged'`,
       [suggestedId],
     );
-    if (cases[0]) suggestedCase = { id: cases[0].id, title: cases[0].title, status: cases[0].workflow_status };
+    if (cases[0]) suggestedCase = { id: cases[0].id, title: titleOf(cases[0].display_title, cases[0].source), status: cases[0].workflow_status };
   }
   return { groupId: rows[0].incident_group, members, merged: mergeIncident(members), suggestedCase, token: tokenOf(rows) };
 }

@@ -1,4 +1,5 @@
 import { ageGroupOf, type AgeGroupKey } from "@/lib/classification/categories";
+import { headlineOf } from "@/lib/formatting/headline";
 import type { CountyCode } from "@/lib/geography/counties";
 import type { AreaType, Case, PartialDate, PerpetratorRelationship, SourceArticle } from "@/types/case";
 
@@ -52,7 +53,7 @@ export interface PublicCase {
 }
 
 function toPublicSource(a: SourceArticle): PublicSource {
-  return { title: a.title, url: a.url, publicationName: a.publicationName, publishedOn: a.publishedOn };
+  return { title: headlineOf(a), url: a.url, publicationName: a.publicationName, publishedOn: a.publishedOn };
 }
 
 export function toPublicCase(c: Case): PublicCase {
@@ -65,7 +66,7 @@ export function toPublicCase(c: Case): PublicCase {
 
   return {
     id: c.id,
-    title: c.displayTitle ?? primary.title,
+    title: c.displayTitle ?? headlineOf(primary),
     incidentDate: c.incidentDate,
     referenceDate,
     referenceIsIncidentDate,

@@ -199,6 +199,21 @@ describe("case administration (data layer)", () => {
     expect(rowCount).toBe(0);
   });
 
+  it("names a case after its main source, without the publication's own name", async () => {
+    const named = (n: number) => ({ ...article(n), title: `Caz fictiv ${n} - Publicație Fictivă` });
+    const { caseId } = await cases.createCase(admin, FIELDS, named(15));
+    await cases.addArticle(admin, caseId, { ...named(16), publishedOn: "2026-11-02" }, false);
+    const listed = async () => (await cases.listCases({ status: "active", county: null, q: caseId, page: 1 })).items.map((c) => c.title);
+    // The main source, although the other article is older.
+    expect(await listed()).toEqual(["Caz fictiv 15"]);
+    const c = (await cases.getCase(caseId))!;
+    expect(c.title).toBe("Caz fictiv 15");
+    // Stored as the newspaper wrote it.
+    expect(c.articles.map((a) => a.title)).toEqual([named(16).title, named(15).title]);
+    await cases.setPrimaryArticle(admin, caseId, c.articles[0].id);
+    expect(await listed()).toEqual(["Caz fictiv 16"]);
+  });
+
   it("merges a duplicate: sources move, the duplicate stops counting", async () => {
     const a = await cases.createCase(admin, FIELDS, article(20));
     const b = await cases.createCase(admin, FIELDS, article(21));

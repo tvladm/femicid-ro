@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatRomanianDate, formatRomanianDateTime } from "@/lib/formatting/dates";
+import { headlineOf } from "@/lib/formatting/headline";
 import { COUNTIES } from "@/lib/geography/counties";
 import { AI_CLASSIFICATION_LABELS, CANDIDATE_STATUS_LABELS } from "@/lib/ingestion/labels";
 import type { CandidateListItem } from "@/lib/ingestion/queries";
@@ -44,7 +45,7 @@ export function CandidateTable({ items, caption }: { items: CandidateListItem[];
             <tr key={c.id} className="border-b border-line align-top hover:bg-wash/70">
               <td className="max-w-[30rem] py-3.5 pr-5">
                 <Link href={`/admin/candidati/${c.id}`} className="text-ink underline-offset-4 hover:underline">
-                  {c.title}
+                  {headlineOf(c)}
                 </Link>
                 {c.groupSize > 1 && <span className="mt-0.5 block text-[0.875rem] text-ink-2">+ încă {c.groupSize - 1} {c.groupSize === 2 ? "articol" : "articole"} despre același incident</span>}
                 {c.duplicateLevel && (

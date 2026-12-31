@@ -215,8 +215,8 @@ describe("published cases against the definition", () => {
   it("lists every case, its articles and every rejected article, with the reason, in one file", async () => {
     await cases.mergeCase(admin, decided, (await db.admin.query("select version from femicid.cases where id = $1", [decided])).rows[0].version, family);
     await db.admin.query(
-      `insert into femicid.candidate_articles (origin, url, title, status, published_on, extraction, extraction_method, rejection_reason, reviewed_at)
-       values ('feed', 'https://stiri.fictiv.test/respins', '=Articol fictiv respins', 'rejected', '2026-12-05', '{"county": "SV"}', 'anthropic', 'Respins automat de analiza AI: motiv fictiv.', now())`,
+      `insert into femicid.candidate_articles (origin, url, title, publication_name, status, published_on, extraction, extraction_method, rejection_reason, reviewed_at)
+       values ('feed', 'https://stiri.fictiv.test/respins', '=Articol fictiv respins - Ziarul Fictiv', 'Ziarul Fictiv', 'rejected', '2026-12-05', '{"county": "SV"}', 'anthropic', 'Respins automat de analiza AI: motiv fictiv.', now())`,
     );
     const { caseReviewCsv } = await import("@/lib/admin/case-export");
     const csv = await caseReviewCsv();

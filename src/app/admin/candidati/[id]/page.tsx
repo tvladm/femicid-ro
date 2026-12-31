@@ -11,6 +11,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { getRelationship } from "@/lib/classification/categories";
 import { isDemoMode } from "@/lib/config/site";
 import { formatPartialDate, formatRomanianDate, formatRomanianDateTime } from "@/lib/formatting/dates";
+import { headlineOf } from "@/lib/formatting/headline";
 import { COUNTIES } from "@/lib/geography/counties";
 import { EVIDENCE_FIELDS, type EvidenceField, type Extraction } from "@/lib/ingestion/extraction";
 import {
@@ -132,7 +133,7 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
           {c.duplicateLevel && <DuplicateBadge level={c.duplicateLevel} />}
           <span className="text-[0.875rem] text-muted">{ORIGIN_LABELS[c.origin]}</span>
         </div>
-        <h1 className="mt-4 font-display text-[1.75rem] leading-[1.25] text-ink sm:text-[2.125rem]">{c.title}</h1>
+        <h1 className="mt-4 font-display text-[1.75rem] leading-[1.25] text-ink sm:text-[2.125rem]">{headlineOf(c)}</h1>
         <p className="mt-2 text-[0.9375rem] text-ink-2">
           {c.publicationName ?? "Publicație necunoscută"}
           {c.publishedOn && <> · publicat {formatRomanianDate(c.publishedOn)}</>}
@@ -207,10 +208,10 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
                 <li key={m.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5">
                   <span className="min-w-0">
                     {m.id === c.id ? (
-                      <span className="text-[0.9375rem] text-ink">{m.title}</span>
+                      <span className="text-[0.9375rem] text-ink">{headlineOf(m)}</span>
                     ) : (
                       <Link href={`/admin/candidati/${m.id}`} className="text-[0.9375rem] text-ink underline-offset-4 hover:underline">
-                        {m.title}
+                        {headlineOf(m)}
                       </Link>
                     )}
                     <span className="block text-[0.875rem] text-muted">

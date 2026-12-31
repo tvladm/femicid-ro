@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { addArticleAction, articleCommandAction, updateArticleAction, type ActionState } from "@/app/admin/actions";
 import type { AdminArticle } from "@/lib/admin/cases";
 import { formatRomanianDate } from "@/lib/formatting/dates";
+import { headlineOf } from "@/lib/formatting/headline";
 import { Alert, Button, BUTTON, OpenMark, TextField } from "./ui";
 
 function ArticleFields({ state, initial, idPrefix }: { state: ActionState; initial?: AdminArticle; idPrefix: string }) {
@@ -58,7 +59,7 @@ function ArticleRow({ caseId, article, editable }: { caseId: string; article: Ad
             {article.isPrimary && <span className="ml-2 font-medium text-accent">Sursă principală</span>}
           </p>
           <a href={article.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-0.5 block text-[0.9375rem] text-ink underline-offset-4 hover:underline">
-            {article.title}
+            {headlineOf(article)}
           </a>
           <p className="mt-0.5 truncate text-[0.875rem] text-muted">{article.url}</p>
         </div>

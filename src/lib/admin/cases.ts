@@ -2,6 +2,7 @@ import "server-only";
 import type pg from "pg";
 import { actorLabel, type Actor, type AdminUser } from "@/lib/auth/types";
 import { getPool, withTransaction, type Queryable } from "@/lib/db/pool";
+import { headlineOf, type Headline } from "@/lib/formatting/headline";
 import type { CountyCode } from "@/lib/geography/counties";
 import type { DatePrecision } from "@/types/case";
 import { writeAudit, type AuditActor } from "./audit";
@@ -870,9 +871,14 @@ export interface AdminCaseDetail {
   mergedFrom: { id: string; title: string }[];
 }
 
-function titleOf(displayTitle: string | null, primaryTitle: string | null, fallback: string | null): string {
-  return displayTitle ?? primaryTitle ?? fallback ?? "(caz fără sursă)";
+export function titleOf(displayTitle: string | null, source: Headline | null | undefined): string {
+  return displayTitle ?? (source ? headlineOf(source) : "(caz fără sursă)");
 }
+
+/** The article that gives a case (`c`) its title: the main source, or the earliest one when there is none. */
+export const TITLE_SOURCE = `(select jsonb_build_object('title', a.title, 'publicationName', a.publication_name, 'url', a.url)
+              from femicid.case_articles ca join femicid.articles a on a.id = ca.article_id
+             where ca.case_id = c.id order by a.id = c.primary_article_id desc, a.published_on limit 1)`;
 
 export async function getCase(caseId: string): Promise<AdminCaseDetail | null> {
   if (!/^[0-9a-f-]{36}$/i.test(caseId)) return null;
@@ -888,11 +894,8 @@ export async function getCase(caseId: string): Promise<AdminCaseDetail | null> {
         where ca.case_id = $1 order by a.published_on, a.created_at`,
       [caseId],
     ),
-    db.query<{ id: string; display_title: string | null; title: string | null }>(
-      `select c.id, c.display_title,
-              (select a.title from femicid.case_articles ca join femicid.articles a on a.id = ca.article_id
-                where ca.case_id = c.id order by a.published_on limit 1) as title
-         from femicid.cases c where c.merged_into_id = $1`,
+    db.query<{ id: string; display_title: string | null; source: Headline | null }>(
+      `select c.id, c.display_title, ${TITLE_SOURCE} as source from femicid.cases c where c.merged_into_id = $1`,
       [caseId],
     ),
   ]);
@@ -906,7 +909,7 @@ export async function getCase(caseId: string): Promise<AdminCaseDetail | null> {
   }));
   return {
     id: row.id,
-    title: titleOf(row.display_title, list.find((a) => a.isPrimary)?.title ?? null, list[0]?.title ?? null),
+    title: titleOf(row.display_title, list.find((a) => a.isPrimary) ?? list[0]),
     workflowStatus: row.workflow_status,
     mergedIntoId: row.merged_into_id,
     fields: fieldsOf(row, ages),
@@ -917,7 +920,7 @@ export async function getCase(caseId: string): Promise<AdminCaseDetail | null> {
     updatedAt: row.updated_at,
     publishedAt: row.published_at,
     articles: list,
-    mergedFrom: mergedFrom.rows.map((m) => ({ id: m.id, title: titleOf(m.display_title, m.title, null) })),
+    mergedFrom: mergedFrom.rows.map((m) => ({ id: m.id, title: titleOf(m.display_title, m.source) })),
   };
 }
 
@@ -962,20 +965,16 @@ export async function listCases(query: CaseListQuery): Promise<{ items: AdminCas
     county_code: string | null;
     locality: string | null;
     display_title: string | null;
-    primary_title: string | null;
-    first_title: string | null;
+    source: Headline | null;
     article_count: string;
     updated_at: Date;
     total: string;
   }>(
     `select c.id, c.workflow_status, c.classification_status, c.incident_date, c.incident_date_precision,
-            c.county_code, c.locality, c.display_title, c.updated_at, pa.title as primary_title,
-            (select a.title from femicid.case_articles ca join femicid.articles a on a.id = ca.article_id
-              where ca.case_id = c.id order by a.published_on limit 1) as first_title,
+            c.county_code, c.locality, c.display_title, c.updated_at, ${TITLE_SOURCE} as source,
             (select count(*) from femicid.case_articles ca where ca.case_id = c.id) as article_count,
             count(*) over () as total
        from femicid.cases c
-       left join femicid.articles pa on pa.id = c.primary_article_id
       where ($1::text is null or c.workflow_status = $1)
         and ($2::boolean is false or c.workflow_status <> 'merged')
         and ($3::text is null or c.county_code = $3 or ($3 = '${NO_COUNTY}' and c.county_code is null))
@@ -1000,7 +999,7 @@ export async function listCases(query: CaseListQuery): Promise<{ items: AdminCas
     total: Number(rows[0]?.total ?? 0),
     items: rows.map((r) => ({
       id: r.id,
-      title: titleOf(r.display_title, r.primary_title, r.first_title),
+      title: titleOf(r.display_title, r.source),
       workflowStatus: r.workflow_status,
       classificationStatus: r.classification_status,
       incidentDate: r.incident_date,

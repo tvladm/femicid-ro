@@ -427,8 +427,10 @@ encrypted backups, private stage first).
       searched (no institutions, no GDELT), headlines can contain a name, the AI's rejections keep the
       extracted facts for up to 12 months
 - [x] Owner: approve updating `main` with the methodology page (live on the private site since 31 December 2026)
-- [ ] Headlines taken from Știrile ProTV end in " - Știrile ProTV", which repeats the publication shown beside
-      them (77 of the 103 cases in the owner's CSV of 31 December 2026): offered to the owner to remove it
+- [x] Headlines are shown without the publication's own name at their end (owner's choice, 31 December 2026):
+      " - Știrile ProTV" on 77 of the 103 cases in the owner's CSV, although the publication stands beside them.
+      Also in the admin area and in the CSV; the stored title stays as the newspaper wrote it
+- [ ] Owner: approve updating `main` with the clean headlines
 - [ ] Change `UPDATED_ON` in the methodology page whenever a rule described there changes
 - [x] Find where the cases of 2026 that are missing from the site were lost (31 December 2026). Two were
       reported only by local press: none of the 5,527 and 4,164 titles published by six national newspapers

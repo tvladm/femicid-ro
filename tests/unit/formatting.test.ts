@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { currentYearInBucharest, formatRomanianDate, todayInBucharest } from "@/lib/formatting/dates";
+import { headlineOf } from "@/lib/formatting/headline";
 import { CASE_NOUN, SOURCE_NOUN, formatQuantity, needsDe } from "@/lib/formatting/plural";
 import { countyCountPhrase, nationalSummary, sentenceToText } from "@/lib/formatting/summary";
 
@@ -18,6 +19,33 @@ describe("Romanian dates", () => {
     const instant = new Date("2025-12-31T22:30:00Z");
     expect(todayInBucharest(instant)).toBe("2026-01-01");
     expect(currentYearInBucharest(instant)).toBe(2026);
+  });
+});
+
+describe("headlines", () => {
+  const shown = (title: string, publicationName: string | null, url = "https://www.exemplu-fictiv.ro/stiri/1") => headlineOf({ title, publicationName, url });
+
+  it("are shown without the publication's own name at the end", () => {
+    expect(shown("Un caz fictiv - Știrile ProTV", "Știrile ProTV")).toBe("Un caz fictiv");
+    expect(shown("Un caz fictiv - Știrile ProTV", "Stirile ProTV")).toBe("Un caz fictiv");
+    expect(shown("Un caz fictiv • Newsweek România", "Newsweek România")).toBe("Un caz fictiv");
+    // Known from the address when the publication is recorded under another name.
+    expect(shown("Un caz fictiv | Exemplu-Fictiv.ro", null)).toBe("Un caz fictiv");
+    expect(shown("Un caz fictiv - HotNews.ro", "HotNews", "https://hotnews.ro/un-caz-1")).toBe("Un caz fictiv");
+    expect(shown("Alt caz fictiv – Ziarul Fictiv", "Ziarul Fictiv", "/demonstrativ/articol/1")).toBe("Alt caz fictiv");
+  });
+
+  it("keep everything else", () => {
+    for (const title of [
+      "Un caz fictiv - VIDEO",
+      "Un caz fictiv - Alt Ziar",
+      "Ce scrie Ziarul Fictiv despre un caz",
+      "Un bărbat fictiv s-a predat",
+      "Ziarul Fictiv",
+      "- Ziarul Fictiv",
+    ]) {
+      expect(shown(title, "Ziarul Fictiv")).toBe(title);
+    }
   });
 });
 

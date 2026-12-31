@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { lastUpdatedFrom, rowsToCases, rowsToCoverageGaps, type PublicCaseRow } from "@/lib/data/db-mapping";
+import { toPublicCase } from "@/lib/data/public-case";
 import { COUNTIES } from "@/lib/geography/counties";
 
 const ROW: PublicCaseRow = {
@@ -38,6 +39,13 @@ describe("database row mapping", () => {
     expect(c.previousViolenceReported).toBeNull();
     expect(c.protectionOrderIssued).toBe(false);
     expect(c.primaryArticleId).toBe("a2");
+  });
+
+  it("shows headlines without the publication's name, but an editor's title as written", () => {
+    const article = { case_id: "c1", article_id: "a2", url: "https://ziarfictiv.ro/2", title: "Caz fictiv - Ziarul Fictiv", publication_name: "Ziarul Fictiv", published_on: "2026-03-05" };
+    const shown = (row: PublicCaseRow) => toPublicCase(rowsToCases([row], [], [article])[0]);
+    expect(shown(ROW)).toMatchObject({ title: "Caz fictiv", primarySource: { title: "Caz fictiv", publicationName: "Ziarul Fictiv" } });
+    expect(shown({ ...ROW, display_title: "Titlu ales - Ziarul Fictiv" }).title).toBe("Titlu ales - Ziarul Fictiv");
   });
 
   it("rejects county codes outside the registry", () => {
