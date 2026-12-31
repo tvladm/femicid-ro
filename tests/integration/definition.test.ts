@@ -191,7 +191,7 @@ describe("published cases against the definition", () => {
     expect(await caseRow(neighbour)).toMatchObject({ status: "unpublished" });
   });
 
-  it("lists every case and rejected article with its reason in one file", async () => {
+  it("lists every case, its articles and every rejected article, with the reason, in one file", async () => {
     await cases.mergeCase(admin, decided, (await db.admin.query("select version from femicid.cases where id = $1", [decided])).rows[0].version, family);
     await db.admin.query(
       `insert into femicid.candidate_articles (origin, url, title, status, published_on, extraction, extraction_method, rejection_reason, reviewed_at)
@@ -201,15 +201,25 @@ describe("published cases against the definition", () => {
     const csv = await caseReviewCsv();
     expect(csv.startsWith("\uFEFF")).toBe(true);
     const lines = csv.trim().split("\r\n");
-    expect(lines[0]).toBe("tip,statut,titlu,judet,localitate,data_incidentului,data_articolului,adresa,nr_articole,motiv,id,unit_cu");
+    expect(lines[0]).toBe("tip,statut,titlu,judet,localitate,data_incidentului,data_articolului,adresa,nr_articole,motiv,id,unit_cu,tip_relatare,istoric");
     const line = (id: string) => lines.find((l) => l.includes(`,${id},`))!;
     expect(line(partner)).toMatch(/^caz,Publicat,Femeie fictivă ucisă de soț,Suceava,,,2026-12-04,https:\/\/stiri\.fictiv\.test\/definitie-\d+,1,,/);
     expect(line(noBasis)).toContain("caz,Retras,Caz fictiv fără criteriu,");
     expect(line(noBasis)).toContain("Nu corespunde definiției femicidului: Explicație simulată.");
     // A merged case keeps its headline and names the case that has its articles now.
-    expect(line(decided)).toMatch(new RegExp(`^caz,Unit cu alt caz,"Omor fictiv în familie, corectat de administrator",Suceava,.*,${decided},${family}$`));
+    expect(line(decided)).toMatch(new RegExp(`^caz,Unit cu alt caz,"Omor fictiv în familie, corectat de administrator",Suceava,.*,${decided},${family},,.*Administrator a unit cazul cu alt caz$`));
+    // Its article is listed with the case that has it now, and says which case brought it.
+    const articles = lines.filter((l) => l.startsWith("articol la caz,") && l.includes(`,${family},`));
+    expect(articles).toHaveLength(2);
+    expect(articles.filter((l) => l.includes(`a venit cu cazul ${decided}`))).toHaveLength(1);
+    expect(articles.filter((l) => l.includes("adăugat direct"))).toHaveLength(1);
+    expect(csv).not.toContain("@");
     expect(lines.at(-1)).toContain("articol respins,Respins,'=Articol fictiv respins,Suceava,");
     expect(lines.at(-1)).toContain("motiv fictiv.");
+
+    // The rejected articles are the ones left out when the file would be too large.
+    const short = (await caseReviewCsv(100)).trim().split("\r\n");
+    expect(short).toEqual(lines.slice(0, -1));
   });
 
   it("lets an administrator put a withdrawn case back for good", async () => {

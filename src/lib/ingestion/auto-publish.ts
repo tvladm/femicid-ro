@@ -9,7 +9,9 @@ import type { Extraction } from "./extraction";
  * off, unavailable or declining) are left to an editor.
  *
  * For a femicide verdict:
- * - a report that clearly matches exactly one recorded case is added to it;
+ * - a report that clearly matches exactly one recorded case is added to it
+ *   (never when they were reported months apart and the day of the killing is
+ *   not known for both: see strongMatch in dedup.ts);
  * - any other resemblance to recorded cases is settled by asking the AI
  *   whether it is the same incident ("compare"); a weak score alone never
  *   merges anything; before publishing, the pipeline also asks about other
@@ -21,7 +23,7 @@ import type { Extraction } from "./extraction";
 
 export type AutoDecision =
   | { kind: "publish" }
-  | { kind: "associate"; caseId: string }
+  | { kind: "associate"; caseId: string; reason?: string }
   | { kind: "reject"; reason: string }
   | { kind: "compare"; caseIds: string[] }
   | { kind: "none"; reason: string };

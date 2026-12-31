@@ -121,6 +121,14 @@ export const ARTICLES: Record<string, Record<string, { status?: number; html?: s
         body: ["Text fictiv cu alte detalii despre același incident inventat, pentru testarea comparării cu cazurile din județ."],
       }),
     },
+    "/stiri/alta-mama-dupa-opt-luni": {
+      html: PAGE({
+        title: "Știre fictivă: Mamă ucisă de fiul ei în Orașul Fictiv de Sus, după o ceartă",
+        site: "Gazeta Fictivă",
+        published: "2026-11-29T18:00:00+02:00",
+        body: ["Text fictiv despre cearta inventată: un alt incident, în același oraș inventat, la opt luni după primul."],
+      }),
+    },
     "/stiri/paralel-satul-nou": {
       html: PAGE({
         title: "Știre fictivă: Femeie ucisă în Satul Fictiv Nou",

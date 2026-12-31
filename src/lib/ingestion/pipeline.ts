@@ -176,20 +176,23 @@ async function loadTargets(db: Queryable): Promise<DuplicateTarget[]> {
       locality: string | null;
       perpetrator_relationship: string | null;
       ages: (number | null)[] | null;
+      first_report: string | null;
     }>(
       `select c.id, c.county_code, c.incident_date, c.locality, c.perpetrator_relationship,
               coalesce(c.display_title, pa.title,
                 (select a.title from femicid.case_articles ca join femicid.articles a on a.id = ca.article_id
                   where ca.case_id = c.id order by a.published_on limit 1)) as title,
-              (select array_agg(v.age order by v.position) from femicid.victims v where v.case_id = c.id) as ages
+              (select array_agg(v.age order by v.position) from femicid.victims v where v.case_id = c.id) as ages,
+              (select min(a.published_on)::text from femicid.case_articles ca join femicid.articles a on a.id = ca.article_id
+                where ca.case_id = c.id) as first_report
          from femicid.cases c
          left join femicid.articles pa on pa.id = c.primary_article_id
         where c.workflow_status <> 'merged'
         order by c.updated_at desc
         limit 3000`,
     ),
-    db.query<{ id: string; title: string; extraction: unknown }>(
-      `select id, title, extraction from femicid.candidate_articles
+    db.query<{ id: string; title: string; published_on: string | null; extraction: unknown }>(
+      `select id, title, published_on::text as published_on, extraction from femicid.candidate_articles
         where status in ('pending_review', 'needs_verification', 'saved', 'likely_irrelevant')
           and extraction is not null and discovered_at > now() - interval '180 days'
         order by discovered_at desc
@@ -205,16 +208,17 @@ async function loadTargets(db: Queryable): Promise<DuplicateTarget[]> {
     locality: c.locality,
     ages: c.ages ?? [],
     relationship: c.perpetrator_relationship,
+    reportedOn: c.first_report,
   }));
   for (const c of candidates.rows) {
     const e = readExtraction(c.extraction);
     if (!e) continue;
-    targets.push(candidateTarget(c.id, c.title, e));
+    targets.push(candidateTarget(c.id, c.title, c.published_on, e));
   }
   return targets;
 }
 
-function candidateTarget(id: string, title: string, e: NonNullable<ReturnType<typeof readExtraction>>): DuplicateTarget {
+function candidateTarget(id: string, title: string, publishedOn: string | null, e: NonNullable<ReturnType<typeof readExtraction>>): DuplicateTarget {
   return {
     kind: "candidate",
     id,
@@ -224,6 +228,7 @@ function candidateTarget(id: string, title: string, e: NonNullable<ReturnType<ty
     locality: e.locality,
     ages: e.victims.map((v) => v.age),
     relationship: e.perpetrator_relationship,
+    reportedOn: publishedOn,
   };
 }
 
@@ -815,7 +820,7 @@ async function applyAutoDecision(ctx: RunContext, id: string, title: string, aut
         if (t.kind === "candidate" && view.members.some((m) => m.id === t.id)) Object.assign(t, { kind: "case", id: result.caseId });
       }
     } else {
-      await associateIncident(AI_ACTOR, id, view.token, auto.caseId);
+      await associateIncident(AI_ACTOR, id, view.token, auto.caseId, auto.reason);
       ctx.autoAssociated++;
       if (await restoreIfWithdrawnByAi(AI_ACTOR, auto.caseId)) ctx.autoPublished++;
     }
@@ -873,6 +878,7 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
         locality: analysis.extraction.locality,
         ages: analysis.extraction.victims.map((v) => v.age),
         relationship: analysis.extraction.perpetrator_relationship,
+        reportedOn: publishedOn,
       };
       const duplicates = findDuplicates(facts, ctx.targets.filter((t) => !(t.kind === "candidate" && t.id === row.id)));
       let auto = autoDecision(analysis.extraction, analysis.method, duplicates, ctx.coverageStart);
@@ -904,7 +910,7 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
           };
           // Without an answer nothing is merged: the report is treated as a new incident.
           const answer = await compareIncident(ctx, row.id, report, records);
-          if (typeof answer === "string" && answer !== "failed") auto = { kind: "associate", caseId: answer };
+          if (answer?.sameAs) auto = { kind: "associate", caseId: answer.sameAs, reason: answer.reason };
         }
       }
       if (auto.kind === "reject") {
@@ -989,7 +995,7 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
       // Strong matches about the same incident are grouped for a single review.
       const strongCandidate = duplicates.find((d) => d.kind === "candidate" && d.strong);
       if (strongCandidate && !row.grouping_locked && !row.incident_group) await joinGroup(db, row.id, strongCandidate.id);
-      ctx.targets.push(candidateTarget(row.id, title, analysis.extraction));
+      ctx.targets.push(candidateTarget(row.id, title, publishedOn, analysis.extraction));
       ctx.counters.candidatesAnalyzed++;
       if (auto.kind === "publish" || auto.kind === "associate") await applyAutoDecision(ctx, row.id, title, auto);
     });
@@ -1151,7 +1157,11 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
       }
       const merges = options.candidateIds || options.sourceId ? null : await recheckDistantMerges(ctx, Math.min(ctx.deadline, Date.now() + MERGE_PASS_MS));
       if (merges) {
-        ctx.log("info", `Cazuri unite cu relatări la luni distanță: ${merges.checked} verificate din nou, ${merges.separated} separate, ${merges.left} rămase.`);
+        ctx.log(
+          "info",
+          `Cazuri unite cu relatări la luni distanță: ${merges.checked} verificate din nou, ${merges.separated} separate, ${merges.left} rămase` +
+            `${merges.unread ? `, ${merges.unread} cu articole care nu s-au putut citi (se reîncearcă mâine)` : ""}.`,
+        );
       }
       const separatedCounties = options.candidateIds || options.sourceId ? 0 : await fillSeparatedCounties();
       if (separatedCounties) ctx.log("info", `Județ completat la cazurile separate: ${formatQuantity(separatedCounties, CASE_NOUN)}.`);

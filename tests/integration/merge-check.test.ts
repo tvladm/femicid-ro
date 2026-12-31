@@ -161,6 +161,10 @@ describe("merges between distant reports", () => {
 
     expect(await run()).toContain("2 verificate din nou, 1 separate, 0 rămase");
     expect(comparisons).toHaveLength(2);
+    // The question shows the kept case without the date and place it took from the other killing.
+    const asked = comparisons.find((c) => c.includes("alt caz"))!;
+    expect(asked).toMatch(/id: report; [^\n]*incident date: 2026-11-28; locality: Orașul Fictiv;/);
+    expect(asked).toMatch(/id: R1; [^\n]*incident date: unknown; locality: unknown;/);
     expect(await caseRow(november)).toMatchObject({ status: "published", kept: null, source: "Mamă fictivă ucisă de fiu, alt caz", articles: 1, date: "2026-11-28" });
     // The kept case no longer has the facts it took from the other killing.
     expect(await caseRow(march)).toMatchObject({ status: "published", articles: 3, date: null, locality: null, source: "Mamă fictivă ucisă de fiu, primul caz" });
@@ -168,6 +172,11 @@ describe("merges between distant reports", () => {
     expect(await caseRow(sameWeek)).toMatchObject({ status: "merged", kept: march });
     expect(await actions(november)).toContain("case.unmerged");
     expect(await actions(trial)).toContain("case.merge_confirmed");
+    // The AI's reason is kept with both answers.
+    for (const [id, action] of [[november, "case.unmerged"], [trial, "case.merge_confirmed"]]) {
+      const { rows } = await db.admin.query("select details->>'reason' as reason from femicid.audit_logs where case_id = $1 and action = $2", [id, action]);
+      expect(rows).toEqual([{ reason: "Explicație simulată." }]);
+    }
   }, 60_000);
 
   it("looks at each merge once, and the duplicate check never merges the two again", async () => {
@@ -190,6 +199,34 @@ describe("merges between distant reports", () => {
     expect(await caseRow(last)).toMatchObject({ articles: 3 });
     await expect(cases.unmergeCase(admin, sameWeek, version + 1)).rejects.toThrow(/nu este unit/);
   });
+
+  it("does not take a merge as right when its articles could not be read", async () => {
+    // Neither address exists on the fictional site.
+    const early = await publishedCase("Mamă fictivă ucisă de fiu, articole de negăsit", "2026-02-01");
+    const late = await publishedCase("Altă mamă fictivă ucisă de fiu, articole de negăsit", "2026-10-01");
+    await mergeByAi(late, early);
+    const asked = comparisons.length;
+    expect(await run()).toContain("0 verificate din nou, 0 separate, 0 rămase, 1 cu articole care nu s-au putut citi");
+    expect(comparisons).toHaveLength(asked);
+    expect(await caseRow(late)).toMatchObject({ status: "merged", kept: early });
+    expect(await actions(late)).toContain("case.merge_unread");
+    expect(await actions(late)).not.toContain("case.merge_confirmed");
+    // Not again on the same day.
+    expect(await run()).not.toContain("verificate din nou");
+  }, 60_000);
+
+  it("asks again about a merge an earlier version took as right without reading the articles", async () => {
+    const early = await publishedCase("Mamă fictivă ucisă de fiu în iarnă", "2026-01-05", { url: "https://stiri.fictiv.test/stiri/femeie-ucisa-valea-fictiva?an=3" });
+    const late = await publishedCase("Altă mamă fictivă ucisă de fiu, toamna", "2026-10-05");
+    await mergeByAi(late, early);
+    await db.admin.query(
+      `insert into femicid.audit_logs (actor_label, action, entity_type, entity_id, case_id, details)
+       values ('Analiza AI (automat)', 'case.merge_confirmed', 'case', $1::text, $1::uuid, '{"method": "distant_merge_check", "sameIncident": false}')`,
+      [late],
+    );
+    expect(await run()).toContain("1 verificate din nou, 1 separate");
+    expect(await caseRow(late)).toMatchObject({ status: "published", kept: null });
+  }, 60_000);
 
   it("gives a separated case the county of the city its article names, also when it was separated earlier", async () => {
     const spring = await publishedCase("Mamă fictivă ucisă de fiu la Timișoara", "2026-03-15", { county: "TM", locality: "Timișoara", url: "https://stiri.fictiv.test/stiri/femeie-ucisa-valea-fictiva?an=2" });

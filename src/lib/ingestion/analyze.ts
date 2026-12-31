@@ -158,10 +158,17 @@ export async function analyzeMaterial(
   };
 }
 
+export interface IncidentComparison {
+  /** The record about the same incident; null for "a different incident". */
+  sameAs: string | null;
+  /** The AI's explanation, in Romanian. */
+  reason: string;
+}
+
 /**
  * Asks the AI whether a femicide report is about one of the recorded cases
- * it could be about. Returns the case id, null for "a different incident", or
- * "failed" when the AI could not answer (budget, API, invalid answer).
+ * it could be about. Null when the AI could not answer (budget, API, invalid
+ * answer).
  */
 export async function compareIncident(
   ctx: AnalysisContext,
@@ -169,11 +176,11 @@ export async function compareIncident(
   candidateId: string | null,
   report: IncidentSummary,
   records: IncidentSummary[],
-): Promise<string | null | "failed"> {
-  if (!aiConfigured(ctx.settings) || ctx.aiPaused || !records.length) return "failed";
+): Promise<IncidentComparison | null> {
+  if (!aiConfigured(ctx.settings) || ctx.aiPaused || !records.length) return null;
   const config = getAnthropicConfig();
   const price = priceFor(config.model);
-  if (!price) return "failed";
+  if (!price) return null;
   const spent = await aiSpendThisMonth(ctx.db);
   const decision = budgetDecision({
     monthlyBudgetUsd: ctx.settings.aiMonthlyBudgetUsd,
@@ -183,7 +190,7 @@ export async function compareIncident(
     maxCallsPerRun: 1,
     worstCaseUsd: worstCaseCost(SAME_INCIDENT_PROMPT.length + sameIncidentPrompt(report, records).length, SAME_INCIDENT_MAX_TOKENS, price),
   });
-  if (!decision.allowed) return "failed";
+  if (!decision.allowed) return null;
 
   ctx.aiCalls++;
   const result = await compareWithAnthropic(report, records, config);
@@ -207,10 +214,9 @@ export async function compareIncident(
   );
   if (result.outcome !== "ok") {
     ctx.log("warn", `Comparația AI nu a reușit: ${result.message}`);
-    return "failed";
+    return null;
   }
-  const id = result.value.same_incident_id;
-  if (id === null) return null;
+  const { same_incident_id: sameAs, reason } = result.value;
   // Only an id from the list counts; anything else is treated as no answer.
-  return records.some((r) => r.id === id) ? id : "failed";
+  return sameAs === null || records.some((r) => r.id === sameAs) ? { sameAs, reason } : null;
 }

@@ -289,7 +289,9 @@ Articles are **grouped** automatically only on a strong match
 (`strongMatch`): a likely score, the same county, a compatible date (within two
 days, or the same month or year when less precise) or the same locality, and
 no contradiction on dates, localities, victim ages (±1 year) or the
-relationship. A group is reviewed as one incident; an editor can take any
+relationship. Reports published more than 45 days apart never match strongly
+unless both state the day of the killing: the later one may be about another
+killing in the same town, so the AI or an editor compares them. A group is reviewed as one incident; an editor can take any
 article out of it ("Alt incident: scoate din grup"), after which it is never
 regrouped automatically. A strong match with an existing case is shown as a
 suggestion ("Adaugă la cazul existent"). **Nothing is added to a case or merged
@@ -413,9 +415,12 @@ Among many reports, the check once merged a killing of November with a similar
 one of March in the same city. So every synchronization looks again, once per
 merge, at the merges the AI made between cases whose dates, or first reports,
 are more than 45 days apart. The AI compares that pair alone, with the
-beginning of one article of each side, and must say whether the later report is
-about the earlier killing (its trial, an anniversary). If not, the case is
-separated. When the text of neither article could be read, the merge stays.
+beginning of one article of each side and without the facts the kept case took
+from merged ones, and must say whether the later report is about the earlier
+killing (its trial, an anniversary). If not, the case is separated. While the
+text of neither article can be read the AI is not asked: the merge stays, and
+reading is tried again on two other days. The AI's reason is in the history of
+the case and in the log of the run.
 
 An administrator can also press "Separă cazurile" on the page of a merged case.
 A separated case gets back its own articles and its earlier status, the kept
@@ -423,7 +428,7 @@ case loses the facts it had taken from it, and the duplicate check never merges
 the two again. If it had been merged before its county was known, the county is
 filled in from the city its articles name (`fillSeparatedCounties`), so it also
 appears on the map. Everything is in the audit log (`case.unmerged`,
-`case.merge_released`, `case.merge_confirmed`).
+`case.merge_released`, `case.merge_confirmed`, `case.merge_unread`).
 
 ### New reports of a recorded case
 
@@ -481,7 +486,9 @@ deleted after 12 months, failed ones after 90 days.
 
 - **31 December 2026, no new version** (prompts, schema and validation are
   unchanged): merges between reports that are months apart get a second look, and
-  a merge can be undone (see "Undoing a merge").
+  a merge can be undone (see "Undoing a merge"). A report published months after
+  a similar case is no longer added to it by the rules alone; the AI compares
+  them first, and its reason is kept in the history of the case.
 
 - **2026-12-v13** (29 December 2026, owner's choice, after comparing the totals
   with those of a civil society monitor): the article prompt follows the

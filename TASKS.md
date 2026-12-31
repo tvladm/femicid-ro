@@ -400,6 +400,13 @@ encrypted backups, private stage first).
       when they are different killings; "Separă cazurile" on a merged case undoes a merge by hand
       (tests use a fake model). A separated case without a county gets it from the city in its articles;
       before this fix it was counted on the site but missing from the map
+- [x] A report published months after a similar case in the same town is added to it only when the AI says it
+      is the same killing (the rules alone did it before, without looking at the dates of the reports). The
+      second look at merges no longer counts a merge as right when the articles could not be read, hides
+      the facts the kept case took from the other, and records the AI's reason
+- [ ] Download the CSV of Admin → Cazuri again (it now lists the articles of each case and the merge
+      history) and check the articles added directly to cases (1,046 on 31 December 2026) for other
+      killings; find there why the November case of Timișoara was not separated automatically
 - [x] Public interface redesigned at the owner's request (31 December 2026), above all /statistici: one mark
       per case, one calendar instead of four time charts, counties grouped by count with a small map,
       findings in words, all tables in one place; the cumulative chart was dropped. The homepage no longer

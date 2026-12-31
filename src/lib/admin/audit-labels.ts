@@ -16,6 +16,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "case.unmerged": "a separat cazul de cazul cu care fusese unit",
   "case.merge_released": "a separat un caz unit în acesta",
   "case.merge_confirmed": "a verificat din nou unirea cu alt caz",
+  "case.merge_unread": "nu a putut verifica din nou unirea cu alt caz: articolele nu s-au putut citi",
   "case.primary_article_changed": "a schimbat sursa principală",
   "case.source_chosen": "a ales articolul afișat pentru caz",
   "article.added": "a adăugat o sursă",

@@ -10,6 +10,7 @@ import { fillCaseCountyIn } from "./case-county";
 import { readExtraction } from "./extraction";
 import { MERGE_FIELD_LABELS, mergeIncident, type IncidentMember, type MergedIncident } from "./incident";
 import { REVIEWABLE_STATUSES, type CandidateStatus } from "./statuses";
+import { truncate } from "./text";
 
 /**
  * Editorial decisions on an incident: a candidate article together with the
@@ -219,8 +220,14 @@ export async function approveIncident(admin: Actor, candidateId: string, token: 
   });
 }
 
-/** Adds the incident's articles to an existing case (e.g. the suggested one). */
-export async function associateIncident(admin: Actor, candidateId: string, token: string, caseId: string): Promise<{ caseId: string; attached: number; publicChanged: boolean }> {
+/** Adds the incident's articles to an existing case (e.g. the suggested one); `reason` is the AI's, for the case's history. */
+export async function associateIncident(
+  admin: Actor,
+  candidateId: string,
+  token: string,
+  caseId: string,
+  reason?: string,
+): Promise<{ caseId: string; attached: number; publicChanged: boolean }> {
   if (!/^[0-9a-f-]{36}$/i.test(caseId)) throw new AdminError("Identificatorul cazului nu este valid.", "caseId");
   return withTransaction(async (db) => {
     const { members } = await lockIncident(db, candidateId, token);
@@ -252,7 +259,7 @@ export async function associateIncident(admin: Actor, candidateId: string, token
       entityType: "candidate",
       entityId: dated[0].id,
       caseId,
-      details: { articles: dated.map((m) => m.url) },
+      details: { articles: dated.map((m) => m.url), ...(reason ? { reason: truncate(reason, 500) } : {}) },
     });
     return { caseId, attached: dated.length, publicChanged };
   });

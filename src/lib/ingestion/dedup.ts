@@ -17,6 +17,8 @@ export interface IncidentFacts {
   locality: string | null;
   ages: (number | null)[];
   relationship: string | null;
+  /** When the article was published; for a case, its first report. */
+  reportedOn?: string | null;
 }
 
 export interface DuplicateTarget extends IncidentFacts {
@@ -37,6 +39,9 @@ export interface DuplicateMatch {
 
 export const LIKELY_THRESHOLD = 0.75;
 export const POSSIBLE_THRESHOLD = 0.45;
+
+/** Reports further apart than this may be about two killings: only the AI or an editor may join them. */
+export const DISTANT_DAYS = 45;
 
 const STOPWORDS = new Set(
   "care este sunt fost dupa pentru despre intr dintr intre unei unui acest aceasta aceste acum foarte mult doar inca catre langa spre fara prin astfel cele cel cea cei".split(" "),
@@ -98,7 +103,7 @@ export function scorePair(a: IncidentFacts, b: IncidentFacts): { score: number; 
         reasons.push(diff === 0 ? "Aceeași dată a incidentului." : "Date ale incidentului apropiate.");
       } else if (diff <= 10) {
         score += 0.05;
-      } else if (diff > 45) {
+      } else if (diff > DISTANT_DAYS) {
         score -= 0.4;
       }
     } else if (a.incidentDate.slice(0, 7) === b.incidentDate.slice(0, 7) && a.incidentDate.length >= 7 && b.incidentDate.length >= 7) {
@@ -152,6 +157,8 @@ function datesCompatible(a: string, b: string): boolean {
  * articles may be grouped automatically (still reviewed by an editor, who can
  * separate them). Requires a likely score, the same county, the same date or
  * locality, and no contradiction on dates, localities, ages or relationship.
+ * Without the day of both incidents, reports that are months apart never match
+ * strongly: the later one may be about another killing in the same town.
  */
 export function strongMatch(a: IncidentFacts, b: IncidentFacts, score: number): boolean {
   if (score < LIKELY_THRESHOLD) return false;
@@ -161,6 +168,8 @@ export function strongMatch(a: IncidentFacts, b: IncidentFacts, score: number): 
   if (datesKnown && !datesCompatible(a.incidentDate!, b.incidentDate!)) return false;
   if (localitiesKnown && !sameLocality(a.locality!, b.locality!)) return false;
   if (!datesKnown && !localitiesKnown) return false;
+  const daysKnown = daysApart(a.incidentDate, b.incidentDate) !== null;
+  if (!daysKnown && (daysApart(a.reportedOn ?? null, b.reportedOn ?? null) ?? 0) > DISTANT_DAYS) return false;
   const agesA = a.ages.filter((x): x is number => x !== null);
   const agesB = b.ages.filter((x): x is number => x !== null);
   if (agesA.length && agesB.length && !agesA.some((x) => agesB.some((y) => Math.abs(x - y) <= 1))) return false;
@@ -193,11 +202,11 @@ export function daysApart(a: string | null, b: string | null): number | null {
   return Math.abs(dayNumber(a) - dayNumber(b));
 }
 
-/** Whether the stated incident dates rule out one incident (more than 45 days, or different years). */
+/** Whether the stated incident dates rule out one incident (too far apart, or different years). */
 function datesFarApart(a: string | null, b: string | null): boolean {
   if (!a || !b) return false;
   const days = daysApart(a, b);
-  return days !== null ? days > 45 : a.slice(0, 4) !== b.slice(0, 4);
+  return days !== null ? days > DISTANT_DAYS : a.slice(0, 4) !== b.slice(0, 4);
 }
 
 /**

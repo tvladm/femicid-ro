@@ -87,6 +87,18 @@ const VAGUE_FEMICIDE = { ...CLEAR_FEMICIDE, incident_date: null, incident_date_p
 /** The killing of CLEAR_FEMICIDE told with other details: too different for the rules to see a resemblance. */
 const RETOLD_FEMICIDE = { ...CLEAR_FEMICIDE, incident_date: "2026-12-08", locality: "Alt Sat Fictiv", victims: [{ age: 60 }], perpetrator_relationship: "partner" };
 
+/** Another killing in a town where a similar one was reported months before; the article gives no date. */
+const LATER_FEMICIDE = {
+  ...CLEAR_FEMICIDE,
+  county: "Vaslui",
+  locality: "Orașul Fictiv de Sus",
+  incident_date: null,
+  incident_date_precision: null,
+  victims: [{ age: null }],
+  perpetrator_relationship: "family_member",
+  femicide_basis: "family",
+};
+
 function fakeAnswer(raw: string) {
   const body = JSON.parse(raw);
   if (JSON.stringify(body.system).includes("check a published record")) return { verdict: "femicide", basis: "partner", women_ages: [], reason: "Răspuns simulat." };
@@ -99,6 +111,7 @@ function fakeAnswer(raw: string) {
   if (raw.includes("câștigat campionatul")) return VAGUE_FEMICIDE;
   if (raw.includes("alte detalii")) return RETOLD_FEMICIDE;
   if (raw.includes("dosarul paralel")) return PARALLEL_FEMICIDE;
+  if (raw.includes("cearta inventată")) return LATER_FEMICIDE;
   if (raw.includes("sat inventat")) return NOT_RELEVANT;
   // Two fictional pages the fake model "reads" as reports of the same clear femicide.
   if (raw.includes("câștigat meciul") || raw.includes("Luna Fictivă")) return CLEAR_FEMICIDE;
@@ -495,6 +508,31 @@ describe("AI publishes on its own", () => {
     expect(prompt).toContain("Tragedie inventată, relatată cu alte detalii");
     expect(prompt).toContain("  address: https://stiri.fictiv.test/stiri/meci-fictiv");
     expect(prompt).toContain("  analysis: ");
+  }, 60_000);
+
+  it("never adds a report to a case first reported months before without asking the AI", async () => {
+    await db.admin.query("begin");
+    const { rows: article } = await db.admin.query(
+      `insert into femicid.articles (url, title, publication_name, published_on)
+       values ('https://stiri.fictiv.test/arhiva/mama-din-martie', 'Știre fictivă: Mamă ucisă de fiul ei în Orașul Fictiv de Sus', 'Gazeta Fictivă', '2026-03-08') returning id`,
+    );
+    const { rows: march } = await db.admin.query(
+      `insert into femicid.cases (workflow_status, classification_status, primary_article_id, county_code, locality, perpetrator_relationship, victim_count, published_at)
+       values ('published', 'meets_criteria', $1, 'VS', 'Orașul Fictiv de Sus', 'family_member', 1, now()) returning id`,
+      [article[0].id],
+    );
+    await db.admin.query("insert into femicid.case_articles (case_id, article_id) values ($1, $2)", [march[0].id, article[0].id]);
+    await db.admin.query("commit");
+
+    const sent = aiRequests.length;
+    await review.importUrl(admin, "https://stiri.fictiv.test/stiri/alta-mama-dupa-opt-luni");
+    const later = await candidateByUrl("alta-mama-dupa-opt-luni");
+    // The analysis, then the question whether it is the same killing (the fake model says no).
+    expect(aiRequests.length).toBe(sent + 2);
+    const { messages } = aiRequests.at(-1)!.body as { messages: { content: string }[] };
+    expect(messages[0].content).toMatch(/<records>\nid: [^\n]*reported on: 2026-03-08/);
+    expect(later).toMatchObject({ status: "approved", reviewed_by: null });
+    expect(later.case_id).not.toBe(march[0].id);
   }, 60_000);
 
   it("sends the articles only the rules sorted back to the AI on its own", async () => {

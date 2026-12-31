@@ -205,6 +205,16 @@ describe("automatic grouping", () => {
     expect(strongMatch(base, { ...other, incidentDate: null, locality: null }, 0.9)).toBe(false);
     expect(strongMatch(base, { ...other, incidentDate: "2026-03" }, 0.9)).toBe(true);
   });
+
+  it("never groups on its own reports published months apart, unless both state the same day", () => {
+    const march = { ...base, incidentDate: null, reportedOn: "2026-03-15" };
+    expect(strongMatch(march, { ...march, reportedOn: "2026-04-20" }, 0.9)).toBe(true);
+    expect(strongMatch(march, { ...march, reportedOn: "2026-11-29" }, 0.9)).toBe(false);
+    expect(strongMatch({ ...march, incidentDate: "2026" }, { ...march, incidentDate: "2026", reportedOn: "2026-11-29" }, 0.9)).toBe(false);
+    // The trial of a killing whose day both articles give.
+    expect(strongMatch({ ...march, incidentDate: "2026-03-14" }, { ...march, incidentDate: "2026-03-14", reportedOn: "2026-11-29" }, 0.9)).toBe(true);
+    expect(strongMatch(march, { ...march, reportedOn: null }, 0.9)).toBe(true);
+  });
 });
 
 function extraction(overrides: Partial<Extraction> = {}): Extraction {
