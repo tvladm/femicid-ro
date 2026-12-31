@@ -29,18 +29,27 @@ lib/data/published.ts        getPublishedData() ── "use cache", cacheLife("h
                              cacheTag("published-cases"): public cases, years, range, today and
                              current year (Europe/Bucharest). Admin changes call updateTag().
 app/(site)/page.tsx (server) getHomepageData() (derived from getPublishedData)
-  ├─ MapExplorer (client)     first screen: title, period, selection, hover state
-  │    ├─ summary sentence    nationalSummary()
-  │    ├─ PeriodSelector      Segmented radiogroup (≤ 4 options) or PillSelect
+  ├─ RomaniaExplorer (client) the country's names, texts and shapes (`MapCountry`) for
+  │  └─ MapExplorer           first screen: title, period, selection, hover state
+  │    ├─ CountrySwitch       links to / and /moldova
+  │    ├─ summary sentence    nationalSummary(); pendingSummary() before the first case
+  │    ├─ PeriodSelector      Segmented radiogroup (≤ 5 options) or PillSelect
   │    ├─ CountySelect        text alternative to the map (all counties + counts)
-  │    ├─ RomaniaMap (memo)   42 <path role=button>, outlines, labels
+  │    ├─ CountryMap (memo)   one <path role=button> per county, outlines, labels, towns
   │    ├─ MapTooltip          imperative positioning on pointermove (no re-render)
   │    ├─ CountyPopover       Floating UI, portal, non-modal dialog   (≥ 768px)
   │    ├─ CountyBottomSheet   modal dialog, drag-to-dismiss            (< 768px)
-  │    └─ MapLegend           from binsFor(period)
+  │    └─ MapLegend           from binsFor(period, country)
   ├─ RecentCases (server)    first 6 of the sorted case list
   └─ MethodologyNote (server) also under the statistics
+app/(site)/moldova/page.tsx  the same with MoldovaExplorer, without cases so far
 ```
+
+Each country has its own page and client entry, so a page only loads its own geometry. The
+cases of the Republic of Moldova cannot be stored yet: `counties.code` and `cases.county_code`
+know Romanian counties only. They need a migration (country and districts), the admin form, the
+AI's definition, duplicate groups per country and the filters of the archive and statistics
+(TASKS.md).
 
 Archive and statistics pages:
 
@@ -83,7 +92,7 @@ Homepage:
   that has cases (`defaultPeriod`), so January does not start with an empty map;
   the new year can be chosen from 1 January.
 - **Hover** updates only `hovered` state; the tooltip moves imperatively, keeping
-  pointer movement between counties smooth. `RomaniaMap` is memoized and receives
+  pointer movement between counties smooth. `CountryMap` is memoized and receives
   stable callbacks.
 - **Popover**: anchored to the county's `<path>` element (`placement: right`, flips
   to left/bottom/top, shifts, and sizes to available height; `autoUpdate` tracks
@@ -238,17 +247,21 @@ extraction is unverified material shown only in `/admin`.
      bounds) and `public/geography/romania-counties.topo.json`.
 3. The browser only receives the pre-projected path strings (~110 KB raw,
    bundled once); no projection code ships to the client.
+4. The same script scales the drawing of the Republic of Moldova (CC BY 4.0, credited under the
+   map) and places the towns: `src/data/geography/moldova-map.generated.json` (34 KB raw).
 
 Map rendering details: page-coloured non-scaling borders, outlines drawn on top
 (hover, keyboard focus, selection), labels sized by the width of the map (container
 queries) with `pointer-events: none`. Bucharest is drawn as a circle on top of
-Ilfov, large enough to read and to press.
+Ilfov, large enough to read and to press. The districts of the Republic of Moldova have no
+short codes that people know, so that map names five towns instead.
 
 ## Colour scale
 
 `src/lib/map/color-scale.ts`: five colours with fixed thresholds. Every single year
 uses the same steps (0, 1, 2, 3, 4+), so years stay comparable; all years together
-use wider ones (0, 1–2, 3–5, 6–9, 10+). `binsFor(period)` feeds both the fills
+use wider ones (0, 1–2, 3–5, 6–9, 10+). The Republic of Moldova, much smaller, has the same steps
+up to 3+ and 6+. `binsFor(period, country)` feeds both the fills
 (`getColorBin`) and the legend; `NO_COVERAGE_STYLE` marks missing coverage (hatched).
 
 ## Look

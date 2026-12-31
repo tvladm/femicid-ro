@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { COUNTIES, COUNTY_CODES, getCountyBySlug, stripDiacritics } from "@/lib/geography/counties";
-import { ROMANIA_MAP } from "@/lib/geography/map-data";
+import { COUNTIES, COUNTY_CODES, getCountyBySlug, isCountyCode, stripDiacritics } from "@/lib/geography/counties";
+import { DISTRICT_CODES, DISTRICTS_BY_NAME } from "@/lib/geography/moldova";
+import { MOLDOVA_MAP } from "@/lib/geography/moldova-map";
+import { ROMANIA_MAP } from "@/lib/geography/romania-map";
 
 describe("county registry", () => {
   it("contains exactly 42 first-level units (41 counties + Bucharest)", () => {
@@ -85,5 +87,56 @@ describe("generated map geometry", () => {
     const source = JSON.parse(readFileSync("data/geography/source/ne_10m_admin_1_romania.geojson", "utf8"));
     const isos = source.features.map((f: { properties: { iso_3166_2: string } }) => f.properties.iso_3166_2).sort();
     expect(isos).toEqual(COUNTY_CODES.map((c) => `RO-${c}`).sort());
+  });
+});
+
+describe("the Republic of Moldova", () => {
+  const { width, height, districts, towns } = MOLDOVA_MAP;
+
+  /** Even-odd rule over all the rings of a path. */
+  function contains(d: string, [x, y]: [number, number]): boolean {
+    let inside = false;
+    for (const ring of d.split("Z").filter(Boolean)) {
+      const points = ring.slice(1).split("L").map((p) => p.split(",").map(Number));
+      points.forEach(([x1, y1], i) => {
+        const [x0, y0] = points[(i || points.length) - 1];
+        if (y0 > y !== y1 > y && x < x0 + ((y - y0) / (y1 - y0)) * (x1 - x0)) inside = !inside;
+      });
+    }
+    return inside;
+  }
+
+  it("has 37 units, whose codes cannot be taken for Romanian counties", () => {
+    expect(new Set(DISTRICT_CODES).size).toBe(37);
+    expect(DISTRICT_CODES.filter(isCountyCode)).toEqual([]);
+    expect(new Set(DISTRICTS_BY_NAME.map((d) => d.name)).size).toBe(37);
+  });
+
+  it("writes the names with comma-below diacritics, in alphabetical order", () => {
+    const names = DISTRICTS_BY_NAME.map((d) => d.name);
+    for (const name of names) expect(name).not.toMatch(/[şţŞŢ]/);
+    expect(names).toEqual(expect.arrayContaining(["Bălți", "Căușeni", "Chișinău", "Fălești", "Hîncești", "Șoldănești", "Ștefan Vodă"]));
+    expect(names.slice(0, 2)).toEqual(["Anenii Noi", "Basarabeasca"]);
+    expect(names.at(-1)).toBe("Ungheni");
+  });
+
+  it("draws every unit once, inside a tight viewBox with the country's proportions", () => {
+    expect(districts.map((d) => d.code)).toEqual([...DISTRICT_CODES].sort());
+    const [minX, minY, maxX, maxY] = [0, 1, 2, 3].map((i) => Math[i < 2 ? "min" : "max"](...districts.map((d) => d.bounds[i])));
+    for (const gap of [minX, minY, width - maxX, height - maxY]) {
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThan(width * 0.01);
+    }
+    // 265 km from west to east, 338 km from north to south.
+    expect(width / height).toBeCloseTo(265 / 338, 2);
+  });
+
+  it("names five towns, each inside the district it gives its name to", () => {
+    expect(towns.map((t) => t.name)).toEqual(["Soroca", "Bălți", "Ungheni", "Chișinău", "Cahul"]);
+    for (const town of towns) {
+      const [code, ...others] = districts.filter((d) => contains(d.d, town.at)).map((d) => d.code);
+      expect(others).toEqual([]);
+      expect(DISTRICTS_BY_NAME.find((d) => d.code === code)?.name).toBe(town.name);
+    }
   });
 });

@@ -2,6 +2,8 @@
 
 ## Geographic boundaries
 
+### Romania
+
 | | |
 | --- | --- |
 | Dataset | Natural Earth — *Admin 1 – States, Provinces*, 1:10m scale (version 5.x, file `ne_10m_admin_1_states_provinces.geojson`) |
@@ -9,9 +11,9 @@
 | Retrieved from | https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson (official Natural Earth repository), 20 December 2026 |
 | SHA-256 of the full download | `22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5` |
 | License | Public domain (https://www.naturalearthdata.com/about/terms-of-use/) |
-| Attribution | Not required. Credited voluntarily in the site footer ("Limitele județelor: Natural Earth"). |
+| Attribution | Not required. Credited voluntarily on `/metodologie#surse`. |
 
-### Processing
+Processing:
 
 1. Filtered features with `adm0_a3 = "ROU"`: 42 units (41 counties + Bucharest),
    each with an ISO 3166-2 code (`RO-AB` … `RO-VN`, `RO-B`).
@@ -25,7 +27,7 @@
    `public/geography/romania-counties.topo.json` and
    `src/data/geography/romania-map.generated.json`.
 
-### Known limitations
+Known limitations:
 
 - 1:10m generalization: county outlines are simplified (≈ 100–350 vertices per
   county). Adequate at the rendered size (≤ 1.2 km per pixel on large screens).
@@ -36,11 +38,41 @@
   NUTS 3 (1:3M; EuroGeographics licence restrictions). A higher-resolution source
   can be swapped in by replacing the source file and re-running `npm run geo:build`.
 
+### Republic of Moldova
+
+| | |
+| --- | --- |
+| Drawing | MapSVG — map of Moldova, as published in the npm package `@svg-maps/moldova` 2.0.0 (file `moldova.svg`, saved unchanged as `data/geography/source/svg-maps-moldova-2.0.0.svg`) |
+| Original URL | https://mapsvg.com/maps/moldova |
+| Retrieved from | https://registry.npmjs.org/@svg-maps/moldova (official npm registry), 31 December 2026 |
+| SHA-256 of the file | `51a75af051846dd05a1680c2769a68a2f7e7da97e7b8e89fa112a47fbaf4dad7` |
+| License | Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/) |
+| Attribution | **Required**, with the licence and the fact that it was changed: under the map on `/moldova` and on `/metodologie#surse`. Do not remove it while this drawing is used. |
+
+Processing (`npm run geo:build`): the 37 shapes get their ISO 3166-2:MD codes and our
+names, are scaled to a viewBox 1000 units wide and written to
+`src/data/geography/moldova-map.generated.json`; no vertex is dropped. The five named towns
+are placed by their coordinates; a unit test checks that each is inside its district.
+
+Checked on 31 December 2026 against the boundaries published by the United Nations (OCHA,
+CC BY 3.0 IGO; too angular to draw): the same 37 units, with centres 1.1 km apart on average
+(median) and at most 2.8 km. That comparison also gave the scale that places the towns.
+
+Known limitations: Bălți is drawn 1.7 times and Bender 1.5 times larger than they are, and
+Cahul 0.85 times. Natural Earth, used for Romania, could not be used: it draws Chișinău at a
+third of its area and names several units wrongly. The map in the owner's mock-up (Highsoft) is
+based on it and has a restrictive licence.
+
 ## County names and codes
 
 `src/lib/geography/counties.ts`, following ISO 3166-2:RO (identical to Romanian
 vehicle registration codes; `B` = București). Names use comma-below ș/ț.
 Unit tests check the source GeoJSON's ISO codes match the registry exactly.
+
+`src/lib/geography/moldova.ts` does the same for the Republic of Moldova with ISO 3166-2:MD
+codes, which keep their `MD-` prefix because several are also codes of Romanian counties. The
+government plans to replace the districts from the local elections of 2027; the map will then need new
+boundaries.
 
 ## Case data
 
@@ -99,7 +131,8 @@ fictional hosts (`*.fictiv.test`) served locally.
 could only be cross-checked against secondary sources (national news outlets,
 Council of Europe help-lines listing); the official sites (112.ro, anes.gov.ro,
 anpdca.ro) were unreachable from the build environment. **They must be verified
-against official sources before public release** (tracked in TASKS.md).
+against official sources before public release** (tracked in TASKS.md). Apart from 112 they
+are Romanian numbers; the page has none for the Republic of Moldova yet.
 
 ## Methodology reference
 

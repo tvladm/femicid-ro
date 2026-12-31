@@ -1,4 +1,5 @@
 import { COUNTY_CODES, type CountyCode } from "@/lib/geography/counties";
+import type { RegionCode } from "@/lib/geography/map-data";
 import type { PublicCase } from "@/lib/data/public-case";
 import type { CoverageGap } from "@/types/case";
 import type { Period, YearRange } from "./periods";
@@ -15,6 +16,9 @@ export function filterByPeriod(cases: readonly PublicCase[], period: Period): Pu
 }
 
 export type CountyCounts = Record<CountyCode, number>;
+
+/** Counts of one country's regions; a region that is missing has no cases. */
+export type RegionCounts = Readonly<Partial<Record<RegionCode, number>>>;
 
 export function emptyCountyCounts(): CountyCounts {
   return Object.fromEntries(COUNTY_CODES.map((code) => [code, 0])) as CountyCounts;
@@ -64,7 +68,7 @@ export function sortByRecency(cases: readonly PublicCase[]): PublicCase[] {
   );
 }
 
-export function casesInCounty(cases: readonly PublicCase[], code: CountyCode, period: Period): PublicCase[] {
+export function casesInCounty(cases: readonly PublicCase[], code: RegionCode, period: Period): PublicCase[] {
   return sortByRecency(filterByPeriod(cases, period).filter((c) => c.countyCode === code));
 }
 

@@ -1,6 +1,6 @@
 import { MethodologyNote } from "@/components/cases/MethodologyNote";
 import { RecentCases } from "@/components/cases/RecentCases";
-import { MapExplorer } from "@/components/map/MapExplorer";
+import { RomaniaExplorer } from "@/components/map/RomaniaExplorer";
 import { getHomepageData } from "@/lib/data/homepage";
 
 const RECENT_CASES_LIMIT = 6;
@@ -10,7 +10,7 @@ export default async function HomePage() {
 
   return (
     <main>
-      <MapExplorer
+      <RomaniaExplorer
         cases={data.cases}
         periodOptions={data.periodOptions}
         initialPeriod={data.initialPeriod}

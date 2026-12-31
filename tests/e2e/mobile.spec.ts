@@ -3,16 +3,18 @@ import { expect, test } from "@playwright/test";
 import { interiorPoint, trackConsole } from "./helpers";
 
 test.describe("mobile", () => {
-  test("no horizontal overflow and a usable map", async ({ page }) => {
-    const tracker = trackConsole(page);
-    await page.goto("/");
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
-    const box = (await page.locator("svg[role=group]").boundingBox())!;
-    expect(box.width).toBeGreaterThan(page.viewportSize()!.width * 0.85);
-    await page.waitForLoadState("networkidle");
-    tracker.expectClean();
-  });
+  for (const path of ["/", "/moldova"]) {
+    test(`${path} has no horizontal overflow and a usable map`, async ({ page }) => {
+      const tracker = trackConsole(page);
+      await page.goto(path);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+      const box = (await page.locator("svg[role=group]").boundingBox())!;
+      expect(box.width).toBeGreaterThan(page.viewportSize()!.width * 0.85);
+      await page.waitForLoadState("networkidle");
+      tracker.expectClean();
+    });
+  }
 
   test("tapping a county opens a bottom sheet that can be closed", async ({ page }) => {
     await page.goto("/");

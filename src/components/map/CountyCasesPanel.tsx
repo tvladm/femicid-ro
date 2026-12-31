@@ -7,16 +7,17 @@ import { HeadlineText } from "@/components/cases/CaseRow";
 import { ExternalLink } from "@/components/cases/ExternalLink";
 import { PillLink } from "@/components/ui/Pill";
 import type { PublicCase } from "@/lib/data/public-case";
-import type { County } from "@/lib/geography/counties";
+import type { Region } from "@/lib/geography/map-data";
 
 export interface CountyCasesPanelProps {
-  county: County;
+  county: Region;
   cases: PublicCase[];
   /** "4 cazuri documentate în 2026" */
   summary: string;
   /** Present when the county had no systematic monitoring coverage. */
   coverageNote: string | null;
-  archiveHref: string;
+  /** Null when the archive has no filter for this region. */
+  archiveHref: string | null;
   onClose: () => void;
   titleId: string;
 }
@@ -66,11 +67,13 @@ export const CountyCasesPanel = forwardRef<HTMLHeadingElement, CountyCasesPanelP
         </div>
       )}
 
-      <div className="border-t border-line p-4">
-        <PillLink href={archiveHref} className="w-full">
-          Vezi toate cazurile din {county.name}
-        </PillLink>
-      </div>
+      {archiveHref && (
+        <div className="border-t border-line p-4">
+          <PillLink href={archiveHref} className="w-full">
+            Vezi toate cazurile din {county.name}
+          </PillLink>
+        </div>
+      )}
     </div>
   );
 });

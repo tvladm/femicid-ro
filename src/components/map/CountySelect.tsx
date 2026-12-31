@@ -2,18 +2,23 @@
 
 import { useRef } from "react";
 import { PillSelect } from "@/components/ui/PillSelect";
-import { COUNTIES_BY_NAME, getCounty, type CountyCode } from "@/lib/geography/counties";
-import type { CountyCounts } from "@/lib/statistics/aggregate";
+import type { Region, RegionCode } from "@/lib/geography/map-data";
+import type { RegionCounts } from "@/lib/statistics/aggregate";
 
 interface CountySelectProps {
-  counts: CountyCounts;
-  noCoverage: ReadonlySet<CountyCode>;
-  selected: CountyCode | null;
+  /** "Alege un județ" */
+  label: string;
+  /** Sorted by name. */
+  regions: readonly Region[];
+  /** Null leaves the numbers out. */
+  counts: RegionCounts | null;
+  noCoverage: ReadonlySet<RegionCode>;
+  selected: RegionCode | null;
   /**
    * `browsing` is true when the value changed under the arrow keys of the
    * closed list: the county opens, but focus stays here until Enter or Tab.
    */
-  onSelect: (code: CountyCode | null, browsing: boolean) => void;
+  onSelect: (code: RegionCode | null, browsing: boolean) => void;
   /** Moves focus into the open county window. */
   onEnterWindow: () => void;
 }
@@ -22,14 +27,14 @@ interface CountySelectProps {
  * Every county with its number of cases: the same choice as on the map,
  * without precise pointing.
  */
-export function CountySelect({ counts, noCoverage, selected, onSelect, onEnterWindow }: CountySelectProps) {
+export function CountySelect({ label, regions, counts, noCoverage, selected, onSelect, onEnterWindow }: CountySelectProps) {
   const browsing = useRef(false);
 
   return (
     <PillSelect
       data-county-list
-      aria-label="Alege un județ"
-      text={selected ? getCounty(selected).name : "Alege un județ"}
+      aria-label={label}
+      text={regions.find((r) => r.code === selected)?.name ?? label}
       value={selected ?? ""}
       onPointerDown={() => {
         browsing.current = false;
@@ -42,12 +47,13 @@ export function CountySelect({ counts, noCoverage, selected, onSelect, onEnterWi
         }
         browsing.current = e.key.startsWith("Arrow") && !e.altKey;
       }}
-      onChange={(e) => onSelect((e.target.value || null) as CountyCode | null, browsing.current)}
+      onChange={(e) => onSelect((e.target.value || null) as RegionCode | null, browsing.current)}
     >
-      <option value="">Alege un județ</option>
-      {COUNTIES_BY_NAME.map((c) => (
+      <option value="">{label}</option>
+      {regions.map((c) => (
         <option key={c.code} value={c.code}>
-          {c.name} ({noCoverage.has(c.code) ? "fără acoperire" : counts[c.code]})
+          {c.name}
+          {noCoverage.has(c.code) ? " (fără acoperire)" : counts && ` (${counts[c.code] ?? 0})`}
         </option>
       ))}
     </PillSelect>

@@ -21,7 +21,7 @@ test.describe("homepage", () => {
     const viewport = page.viewportSize()!;
     expect(box.height / viewport.height).toBeGreaterThan(0.55);
     expect(box.width / viewport.width).toBeGreaterThan(0.5);
-    const legend = (await page.locator("#dupa-harta").boundingBox())!;
+    const legend = (await page.locator("#dupa-harta-ro").boundingBox())!;
     expect(legend.y + legend.height).toBeLessThanOrEqual(viewport.height);
   });
 

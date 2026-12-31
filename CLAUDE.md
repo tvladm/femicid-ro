@@ -87,6 +87,8 @@ production must never use demo data silently.
 
 - `src/lib/geography/counties.ts` — the only county registry (codes, names, slugs).
   `cities.ts` — which county a city is in (never add names shared with another county).
+  `moldova.ts` — the 37 districts of the Republic of Moldova (codes with `MD-`), shown on `/moldova`
+  without cases so far: the database, the AI and the filters know only Romania (TASKS.md).
 - `src/lib/map/color-scale.ts` — the only colour scale; legend and fills share it.
 - `src/lib/formatting/*` — Romanian dates (no `Date` parsing of stored dates),
   plural grammar ("20 de cazuri"), summary sentences, headlines.
@@ -125,7 +127,7 @@ production must never use demo data silently.
   Changing the prompt, schema, heuristic or validation means bumping
   `METHODOLOGY_VERSION` and updating the methodology changelog. Tests use only
   fictional `*.fictiv.test` hosts (`FEMICID_TEST_FETCH_HOSTS`) and a fake model server.
-- `src/components/map/MapExplorer.tsx`, `archive/ArchiveExplorer.tsx`,
+- `src/components/map/MapExplorer.tsx` (one entry per country: `RomaniaExplorer`, `MoldovaExplorer`), `archive/ArchiveExplorer.tsx`,
   `statistics/StatisticsExplorer.tsx` — client islands; URL is the source of truth
   for archive and statistics filters (`window.history` + `useSearchParams`).
 
@@ -135,7 +137,7 @@ The look is the owner's own design (mock-ups of 31 December 2026, "make it as cl
 possible"); keep to it: a nearly white page with one soft pink light in the top-right
 corner (`page-glow`), Lora headings (`title-page`, `title-section`, `title-small`), DM Sans
 for everything else, thin rules between sections, much white space, few words. Pills for
-controls; pink rounded boxes only for the few things that stand apart. Crimson is for the
+controls (the years above the map are underlined text); pink rounded boxes only for the few things that stand apart. Crimson is for the
 case count, the current page and the highest value. The map is the centerpiece and must
 stay large (map and legend fit the first screen). Do not add KPI cards, other gradients,
 glassmorphism, emojis, heavy shadows, or sensational imagery or wording. On /statistici

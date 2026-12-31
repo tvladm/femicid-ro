@@ -20,8 +20,9 @@ export function nationalSummary(
   period: Period,
   currentYear: number,
   range: YearRange | null,
+  country = "România",
 ): SentenceParts {
-  const after = " de femicid în România.";
+  const after = ` de femicid în ${country}.`;
   const emphasis = total === 0 ? "niciun caz" : total === 1 ? "un caz" : formatQuantity(total, CASE_NOUN);
   const verb = total === 0 ? "nu am documentat" : "am documentat";
 
@@ -32,6 +33,16 @@ export function nationalSummary(
   if (!range || total === 0) return { before: "Nu am documentat încă ", emphasis: "niciun caz", after };
   const when = range.first === range.last ? `În ${range.first}` : `Din ${range.first} până în ${range.last}`;
   return { before: `${when} ${verb} `, emphasis, after };
+}
+
+/**
+ * The same for a country whose cases were not collected yet: "Pentru 2026 nu am
+ * adăugat încă niciun caz din Republica Moldova." It must not sound as if there
+ * had been none.
+ */
+export function pendingSummary(period: Period, country: string): SentenceParts {
+  const before = period.kind === "year" ? `Pentru ${period.year} nu am adăugat încă ` : "Nu am adăugat încă ";
+  return { before, emphasis: "niciun caz", after: ` din ${country}.` };
 }
 
 /** "4 cazuri documentate în 2026" · "1 caz documentat în 2026" · "Niciun caz documentat în 2026". */

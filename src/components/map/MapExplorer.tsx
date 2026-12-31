@@ -6,22 +6,26 @@ import { COMPACT_LAYOUT_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { archiveHref } from "@/lib/archive/filters";
 import type { PublicCase } from "@/lib/data/public-case";
 import { CASE_NOUN, formatQuantity } from "@/lib/formatting/plural";
-import { countyCountPhrase, nationalSummary } from "@/lib/formatting/summary";
-import { getCounty, type CountyCode } from "@/lib/geography/counties";
-import { MAP_ASPECT_RATIO } from "@/lib/geography/map-data";
+import { countyCountPhrase, nationalSummary, pendingSummary } from "@/lib/formatting/summary";
+import { isCountyCode } from "@/lib/geography/counties";
+import type { RegionCode } from "@/lib/geography/map-data";
 import { binsFor } from "@/lib/map/color-scale";
-import { casesInCounty, coverageGapsFor, summarize } from "@/lib/statistics/aggregate";
+import { casesInCounty, coverageGapsFor, summarize, type RegionCounts } from "@/lib/statistics/aggregate";
 import { parsePeriodKey, periodPhrase, type PeriodKey, type PeriodOption, type YearRange } from "@/lib/statistics/periods";
 import type { CoverageGap } from "@/types/case";
+import type { MapCountry } from "./country";
+import { CountryMap } from "./CountryMap";
+import { CountrySwitch } from "./CountrySwitch";
 import { CountyBottomSheet } from "./CountyBottomSheet";
 import { CountyPopover } from "./CountyPopover";
 import { CountySelect } from "./CountySelect";
 import { MapLegend } from "./MapLegend";
 import { MapTooltip, type MapTooltipHandle } from "./MapTooltip";
 import { PeriodSelector } from "./PeriodSelector";
-import { RomaniaMap } from "./RomaniaMap";
 
 export interface MapExplorerProps {
+  country: MapCountry;
+  /** The country's cases; none means that collecting them has not started. */
   cases: PublicCase[];
   periodOptions: PeriodOption[];
   /** Period shown first. */
@@ -32,7 +36,7 @@ export interface MapExplorerProps {
 }
 
 interface Selection {
-  code: CountyCode;
+  code: RegionCode;
   anchor: Element;
   /** Where the county was chosen, so focus can go back there. */
   from: "map" | "list";
@@ -41,49 +45,61 @@ interface Selection {
 }
 
 /**
- * The homepage's first screen: title, summary sentence, period, county list
- * and the map with its legend. Choosing a county (on the map or in the list)
- * opens its cases. All numbers are derived from `cases` for the period.
+ * The homepage's first screen: country, title, summary sentence, period, county
+ * list and the map with its legend. Choosing a county (on the map or in the
+ * list) opens its cases. All numbers are derived from `cases` for the period.
  */
-export function MapExplorer({ cases, periodOptions, initialPeriod, currentYear, range, coverageGaps }: MapExplorerProps) {
+export function MapExplorer({ country, cases, periodOptions, initialPeriod, currentYear, range, coverageGaps }: MapExplorerProps) {
   const [periodKey, setPeriodKey] = useState<PeriodKey>(initialPeriod);
   const [selection, setSelection] = useState<Selection | null>(null);
-  const [hovered, setHovered] = useState<CountyCode | null>(null);
+  const [hovered, setHovered] = useState<RegionCode | null>(null);
   const compact = useMediaQuery(COMPACT_LAYOUT_QUERY);
   const tooltipRef = useRef<MapTooltipHandle>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const pathElements = useRef(new Map<CountyCode, SVGPathElement>());
+  const pathElements = useRef(new Map<RegionCode, SVGPathElement>());
 
   const period = useMemo(() => parsePeriodKey(periodKey) ?? { kind: "all" as const }, [periodKey]);
   const summary = useMemo(() => summarize(cases, period), [cases, period]);
-  const noCoverage = useMemo(() => coverageGapsFor(coverageGaps, period), [coverageGaps, period]);
-  const bins = binsFor(period);
-  const sentence = nationalSummary(summary.total, period, currentYear, range);
+  const counts: RegionCounts = summary.byCounty;
+  const noCoverage: ReadonlySet<RegionCode> = useMemo(() => coverageGapsFor(coverageGaps, period), [coverageGaps, period]);
+  const bins = binsFor(period, country.key);
+  const pending = cases.length === 0;
+  const sentence = pending
+    ? pendingSummary(period, country.name)
+    : nationalSummary(summary.total, period, currentYear, range, country.name);
   const phrase = periodPhrase(period, range);
 
   // Close any open window when the route is hidden by <Activity>.
   useLayoutEffect(() => () => setSelection(null), []);
 
-  const getLabel = useCallback(
-    (code: CountyCode) => {
-      const name = getCounty(code).name;
-      if (noCoverage.has(code)) return `${name}: fără acoperire ${phrase}`;
-      return `${name}: ${countyCountPhrase(summary.byCounty[code], period, range).toLowerCase()}`;
-    },
-    [noCoverage, phrase, summary.byCounty, period, range],
+  const regionOf = useCallback((code: RegionCode) => country.regions.find((r) => r.code === code)!, [country]);
+
+  /** "4 cazuri documentate în 2026" */
+  const countPhrase = useCallback(
+    (code: RegionCode) => (pending ? "Niciun caz adăugat încă" : countyCountPhrase(counts[code] ?? 0, period, range)),
+    [pending, counts, period, range],
   );
 
-  const registerElement = useCallback((code: CountyCode, el: SVGPathElement | null) => {
+  const getLabel = useCallback(
+    (code: RegionCode) => {
+      const { name } = regionOf(code);
+      if (noCoverage.has(code)) return `${name}: fără acoperire ${phrase}`;
+      return `${name}: ${countPhrase(code).toLowerCase()}`;
+    },
+    [regionOf, noCoverage, phrase, countPhrase],
+  );
+
+  const registerElement = useCallback((code: RegionCode, el: SVGPathElement | null) => {
     if (el) pathElements.current.set(code, el);
     else pathElements.current.delete(code);
   }, []);
 
-  const handleSelect = useCallback((code: CountyCode, element: SVGElement) => {
+  const handleSelect = useCallback((code: RegionCode, element: SVGElement) => {
     const anchor = pathElements.current.get(code) ?? element;
     setSelection((current) => (current?.code === code ? null : { code, anchor, from: "map", takeFocus: true }));
   }, []);
 
-  const handleHoverChange = useCallback((code: CountyCode | null, event?: PointerEvent<SVGElement>) => {
+  const handleHoverChange = useCallback((code: RegionCode | null, event?: PointerEvent<SVGElement>) => {
     setHovered(code);
     if (event) tooltipRef.current?.moveTo(event.clientX, event.clientY);
   }, []);
@@ -92,7 +108,7 @@ export function MapExplorer({ cases, periodOptions, initialPeriod, currentYear, 
     if (event.pointerType === "mouse") tooltipRef.current?.moveTo(event.clientX, event.clientY);
   }, []);
 
-  const handleListSelect = useCallback((code: CountyCode | null, browsing: boolean) => {
+  const handleListSelect = useCallback((code: RegionCode | null, browsing: boolean) => {
     const anchor = code && pathElements.current.get(code);
     setSelection(anchor ? { code, anchor, from: "list", takeFocus: !browsing } : null);
   }, []);
@@ -111,34 +127,37 @@ export function MapExplorer({ cases, periodOptions, initialPeriod, currentYear, 
     });
   }, []);
 
-  const county = selection ? getCounty(selection.code) : null;
+  const county = selection ? regionOf(selection.code) : null;
   const windowProps = county && {
     county,
     cases: noCoverage.has(county.code) ? [] : casesInCounty(cases, county.code, period),
     summary: noCoverage.has(county.code)
       ? `Fără acoperire sistematică ${phrase}`
-      : countyCountPhrase(summary.byCounty[county.code], period, range),
+      : countPhrase(county.code),
     coverageNote: noCoverage.has(county.code) ? "Județul nu a fost monitorizat sistematic în această perioadă." : null,
-    archiveHref: archiveHref({ county: county.code, year: period.kind === "year" ? period.year : null }),
+    archiveHref: isCountyCode(county.code)
+      ? archiveHref({ county: county.code, year: period.kind === "year" ? period.year : null })
+      : null,
   };
 
-  const hoveredCounty = hovered && !selection ? getCounty(hovered) : null;
+  const hoveredCounty = hovered && !selection ? regionOf(hovered) : null;
 
   return (
     <Container
       as="section"
       wide
-      aria-labelledby="harta-titlu"
-      className="grid pt-7 lg:min-h-[min(100svh-var(--header-height),52rem)] lg:grid-cols-[23.4375rem_minmax(0,1fr)] lg:content-center lg:gap-x-14 lg:py-4 xl:gap-x-[6.25rem]"
+      aria-labelledby={`harta-titlu-${country.key}`}
+      className="grid pt-5 lg:min-h-[min(100svh-var(--header-height),52rem)] lg:grid-cols-[23.4375rem_minmax(0,1fr)] lg:content-center lg:gap-x-14 lg:py-4 xl:gap-x-[6.25rem]"
     >
-      <div className="lg:self-center lg:pb-7">
-        <p className="eyebrow">Harta cazurilor</p>
+      {/* As tall for every country and period, so the switch and the years stay under the pointer. */}
+      <div className="lg:min-h-[35.75rem] lg:self-center">
+        <CountrySwitch current={country.key} />
         <h1
-          id="harta-titlu"
-          className="mt-2.5 font-serif text-[2.75rem] leading-[1.1] tracking-[-0.05em] sm:text-[3.5rem] lg:text-[4.5rem]"
+          id={`harta-titlu-${country.key}`}
+          className={`mt-6 font-serif leading-[1.1] tracking-[-0.05em] lg:mt-9 ${country.titleClass}`}
         >
-          Femicidul <br />
-          în România
+          <span className="block">{country.title[0]} </span>
+          <span className="block">{country.title[1]}</span>
         </h1>
         <p
           className="mt-5.5 text-[1.0625rem] leading-[1.6] text-ink-2 md:mt-[1.375rem] md:text-[1.125rem] md:leading-7"
@@ -154,7 +173,9 @@ export function MapExplorer({ cases, periodOptions, initialPeriod, currentYear, 
         </div>
         <div ref={listRef} className="mt-[1.875rem] md:max-w-[23.4375rem]">
           <CountySelect
-            counts={summary.byCounty}
+            label={country.text.choose}
+            regions={country.regions}
+            counts={pending ? null : counts}
             noCoverage={noCoverage}
             selected={selection?.code ?? null}
             onSelect={handleListSelect}
@@ -162,24 +183,27 @@ export function MapExplorer({ cases, periodOptions, initialPeriod, currentYear, 
           />
         </div>
         <p className="mt-3 text-[1rem] leading-[1.5625rem] text-ink-2 md:max-w-[23.4375rem]">
-          Selectează un județ pe hartă sau din listă pentru a citi articolele despre fiecare caz.
+          {pending ? country.text.pending : country.text.hint}
         </p>
       </div>
 
-      <div className="mt-13 min-w-0 lg:mt-0 lg:self-center">
+      <div className="mt-9 min-w-0 lg:mt-0 lg:self-center">
         <a
-          href="#dupa-harta"
+          href={`#dupa-harta-${country.key}`}
           className="sr-only focus:not-sr-only focus:mb-3 focus:block focus:w-fit focus:rounded-full focus:bg-accent-dark focus:px-4 focus:py-2 focus:text-sm focus:text-white"
         >
           Sari peste hartă
         </a>
         {/* The map takes the column's width, but never more height than the first screen has. */}
         <div
-          className="mx-auto lg:mr-0"
-          style={{ maxWidth: `max(26rem, calc((100svh - var(--header-height) - 7.5rem) * ${MAP_ASPECT_RATIO.toFixed(4)}))` }}
+          className={`mx-auto ${country.mapClass}`}
+          style={{
+            maxWidth: `max(${country.minWidth}, calc((${country.maxHeight}) * ${(country.width / country.height).toFixed(4)}))`,
+          }}
         >
-          <RomaniaMap
-            counts={summary.byCounty}
+          <CountryMap
+            country={country}
+            counts={counts}
             bins={bins}
             noCoverage={noCoverage}
             selected={selection?.code ?? null}
@@ -190,13 +214,16 @@ export function MapExplorer({ cases, periodOptions, initialPeriod, currentYear, 
             registerElement={registerElement}
           />
         </div>
-        <div id="dupa-harta" className="mt-6 lg:mt-8">
-          <MapLegend bins={bins} showNoCoverage={noCoverage.size > 0} />
+        <div id={`dupa-harta-${country.key}`} className="mt-6 lg:mt-8">
+          <MapLegend id={country.key} bins={bins} showNoCoverage={noCoverage.size > 0} />
           {summary.unassigned > 0 && (
             <p className="mt-4 text-center text-[0.9375rem] leading-6 text-muted">
               {formatQuantity(summary.unassigned, CASE_NOUN)}{" "}
               {summary.unassigned === 1 ? "nu are județul identificat și nu apare" : "nu au județul identificat și nu apar"} pe hartă.
             </p>
+          )}
+          {country.credit && (
+            <p className="mt-5 text-center text-[0.8125rem] leading-5 text-muted lg:mt-6 lg:text-right">{country.credit}</p>
           )}
         </div>
       </div>
@@ -209,7 +236,7 @@ export function MapExplorer({ cases, periodOptions, initialPeriod, currentYear, 
             ? ""
             : noCoverage.has(hoveredCounty.code)
               ? `Fără acoperire ${phrase}`
-              : countyCountPhrase(summary.byCounty[hoveredCounty.code], period, range)
+              : countPhrase(hoveredCounty.code)
         }
       />
 

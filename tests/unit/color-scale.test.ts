@@ -44,6 +44,13 @@ describe("colour steps", () => {
     expect(binsFor({ kind: "all" })).toBe(ALL_YEARS_BINS);
   });
 
+  it("end sooner for the Republic of Moldova, where a number of cases keeps its colour", () => {
+    const year = binsFor({ kind: "year", year: 2026 }, "md");
+    expect(year.map((b) => b.label)).toEqual(["0", "1", "2", "3+"]);
+    expect(binsFor({ kind: "all" }, "md").map((b) => b.label)).toEqual(["0", "1–2", "3–5", "6+"]);
+    for (const n of [0, 1, 2, 3]) expect(getColorBin(n, year).fill).toBe(getColorBin(n, YEAR_BINS).fill);
+  });
+
   it("map counts to their step", () => {
     const labels = (bins: typeof YEAR_BINS, counts: number[]) => counts.map((n) => getColorBin(n, bins).label);
     expect(labels(YEAR_BINS, [0, 1, 2, 3, 4, 5, 250])).toEqual(["0", "1", "2", "3", "4+", "4+", "4+"]);

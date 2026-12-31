@@ -29,8 +29,8 @@ const COLORS: readonly Pick<ColorBin, "fill" | "labelColor">[] = [
   { fill: "#930744", labelColor: "#FFFFFF" },
 ];
 
-/** Bins starting at the given counts; the last one is open-ended. */
-function steps(starts: readonly [number, number, number, number, number]): readonly ColorBin[] {
+/** Bins starting at the given counts (at most five); the last one is open-ended. */
+function steps(...starts: number[]): readonly ColorBin[] {
   return starts.map((min, i) => {
     const max = i === starts.length - 1 ? Infinity : starts[i + 1] - 1;
     const label = max === Infinity ? `${min}+` : max === min ? String(min) : `${min}–${max}`;
@@ -38,11 +38,19 @@ function steps(starts: readonly [number, number, number, number, number]): reado
   });
 }
 
-export const YEAR_BINS = steps([0, 1, 2, 3, 4]);
-export const ALL_YEARS_BINS = steps([0, 1, 3, 6, 10]);
+export const YEAR_BINS = steps(0, 1, 2, 3, 4);
+export const ALL_YEARS_BINS = steps(0, 1, 3, 6, 10);
 
-export function binsFor(period: Period): readonly ColorBin[] {
-  return period.kind === "all" ? ALL_YEARS_BINS : YEAR_BINS;
+export type MapCountryKey = "ro" | "md";
+
+/** The Republic of Moldova is much smaller, so its steps end sooner; the same number has the same colour on both maps. */
+const BINS: Record<MapCountryKey, Record<Period["kind"], readonly ColorBin[]>> = {
+  ro: { year: YEAR_BINS, all: ALL_YEARS_BINS },
+  md: { year: steps(0, 1, 2, 3), all: steps(0, 1, 3, 6) },
+};
+
+export function binsFor(period: Period, country: MapCountryKey = "ro"): readonly ColorBin[] {
+  return BINS[country][period.kind];
 }
 
 /** Counties without systematic monitoring coverage for the selected period. */
@@ -52,7 +60,6 @@ export const NO_COVERAGE_STYLE = {
   fill: "#FAF6F8",
   hatch: "#D9C9D0",
   labelColor: "#786770",
-  patternId: "map-no-coverage",
 } as const;
 
 export function getColorBin(count: number, bins: readonly ColorBin[]): ColorBin {

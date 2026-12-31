@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { currentYearInBucharest, formatRomanianDate, todayInBucharest } from "@/lib/formatting/dates";
 import { headlineOf } from "@/lib/formatting/headline";
 import { CASE_NOUN, SOURCE_NOUN, formatQuantity, needsDe } from "@/lib/formatting/plural";
-import { countyCountPhrase, nationalSummary, sentenceToText } from "@/lib/formatting/summary";
+import { countyCountPhrase, nationalSummary, pendingSummary, sentenceToText } from "@/lib/formatting/summary";
 
 describe("Romanian dates", () => {
   it("formats day, month and year precision", () => {
@@ -97,6 +97,17 @@ describe("summary sentences", () => {
     );
     expect(sentenceToText(nationalSummary(3, { kind: "all" }, 2026, { first: 2026, last: 2026 }))).toBe(
       "În 2026 am documentat 3 cazuri de femicid în România.",
+    );
+  });
+  it("names another country, without saying that it had no cases before any was added", () => {
+    expect(sentenceToText(nationalSummary(12, { kind: "year", year: 2026 }, 2026, range, "Republica Moldova"))).toBe(
+      "În 2026 am documentat 12 cazuri de femicid în Republica Moldova.",
+    );
+    expect(sentenceToText(pendingSummary({ kind: "year", year: 2026 }, "Republica Moldova"))).toBe(
+      "Pentru 2026 nu am adăugat încă niciun caz din Republica Moldova.",
+    );
+    expect(sentenceToText(pendingSummary({ kind: "all" }, "Republica Moldova"))).toBe(
+      "Nu am adăugat încă niciun caz din Republica Moldova.",
     );
   });
   it("builds county phrases", () => {

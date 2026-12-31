@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /**
- * Builds the optimized geographical assets used by the interactive map.
+ * Builds the optimized geographical assets used by the interactive maps.
  *
- * Input:
+ * Inputs (see DATA_SOURCES.md for provenance and processing):
  *   data/geography/source/ne_10m_admin_1_romania.geojson
  *     Romania subset of Natural Earth 1:10m "Admin 1 – States, Provinces"
- *     (public domain). See DATA_SOURCES.md for provenance and processing.
+ *     (public domain).
+ *   data/geography/source/svg-maps-moldova-2.0.0.svg
+ *     Map of the Republic of Moldova by MapSVG (CC BY 4.0).
  *
  * Outputs:
  *   public/geography/romania-counties.topo.json
@@ -15,6 +17,8 @@
  *     Pre-projected SVG path data, label anchors and bounds for each of the 42
  *     first-level units. The map component renders these strings directly, so
  *     no projection code or geographic dataset is shipped to the browser.
+ *   src/data/geography/moldova-map.generated.json
+ *     The same for the Republic of Moldova, with the towns named on its map.
  *
  * Run with: npm run geo:build
  */
@@ -138,6 +142,94 @@ writeFileSync(
 );
 
 console.log(
-  `Wrote ${out.length} units. viewBox 0 0 ${VIEW_WIDTH} ${height}. ` +
+  `Romania: ${out.length} units. viewBox 0 0 ${VIEW_WIDTH} ${height}. ` +
     `Arcs: ${topo.arcs.length}.`,
 );
+
+// ---------------------------------------------------------------------------
+// Republic of Moldova. Natural Earth is too coarse here: it draws Chișinău at a
+// third of its area and names several units wrongly.
+// ---------------------------------------------------------------------------
+
+const MD_SOURCE = resolve(root, "data/geography/source/svg-maps-moldova-2.0.0.svg");
+const MD_OUT = resolve(root, "src/data/geography/moldova-map.generated.json");
+
+/** Ids of the source drawing → ISO 3166-2:MD. */
+const MD_CODES = {
+  an: "AN", bl: "BA", be: "BD", br: "BR", bs: "BS", ca: "CA", cl: "CL", cm: "CM", cr: "CR", cs: "CS",
+  ct: "CT", c: "CU", dn: "DO", dr: "DR", db: "DU", ed: "ED", fl: "FA", fr: "FL", utag: "GA", gl: "GL",
+  hn: "HI", il: "IA", lv: "LE", ns: "NI", oc: "OC", or: "OR", rz: "RE", rs: "RI", sd: "SD", sg: "SI",
+  utsn: "SN", sr: "SO", st: "ST", sv: "SV", ta: "TA", tl: "TE", un: "UN",
+};
+
+/** Longitude and latitude of the towns named on the map. */
+const MD_TOWNS = {
+  Soroca: [28.3, 48.155],
+  Bălți: [27.93, 47.762],
+  Ungheni: [27.8, 47.206],
+  Chișinău: [28.857, 47.011],
+  Cahul: [28.194, 45.907],
+};
+
+/**
+ * Drawing units → kilometres in an oblique stereographic projection centred on
+ * 28.5°E, 47°N (where a kilometre is drawn at half the scale of the sphere).
+ * Fitted to the centroids of the same 37 units in the boundaries published by
+ * the United Nations: median difference 1.1 km, largest 2.8 km.
+ */
+const mdProjection = geoStereographic().rotate([-28.5, -47]).scale(2 * 6371.0088).translate([0, 0]);
+const toKm = ([x, y]) => [0.43193 * x + 0.00059 * y - 138.17486, 0.001 * x + 0.43894 * y - 169.15896];
+
+/** Points of each ring. The drawing uses only relative moves and lines. */
+function ringsOf(d) {
+  const rings = [];
+  let at = [0, 0];
+  for (const part of d.trim().split(/z\s*/).filter(Boolean)) {
+    if (!/^m [-\d.,\s]+$/.test(part)) throw new Error(`Unexpected path data: ${part.slice(0, 40)}`);
+    const ring = part.slice(2).trim().split(/\s+/).map((pair) => {
+      const [dx, dy] = pair.split(",").map(Number);
+      return (at = [at[0] + dx, at[1] + dy]);
+    });
+    rings.push(ring);
+    at = ring[0];
+  }
+  return rings;
+}
+
+const mdUnits = [...readFileSync(MD_SOURCE, "utf8").matchAll(/<path\s([^>]*)>/g)].map(([, attributes]) => {
+  const id = /\sid="md-(\w+)"/.exec(` ${attributes}`)?.[1];
+  if (!MD_CODES[id]) throw new Error(`Unknown unit: ${id}`);
+  return { code: `MD-${MD_CODES[id]}`, rings: ringsOf(/\bd="([^"]+)"/.exec(attributes)[1]).map((ring) => ring.map(toKm)) };
+});
+if (new Set(mdUnits.map((u) => u.code)).size !== 37) throw new Error(`Expected 37 units, found ${mdUnits.length}`);
+
+const boundsOf = (points) => {
+  const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+};
+const [kx0, ky0, kx1, ky1] = boundsOf(mdUnits.flatMap((u) => u.rings.flat()));
+const mdScale = (VIEW_WIDTH - PADDING * 2) / (kx1 - kx0);
+const toView = ([x, y]) => [round((x - kx0) * mdScale + PADDING), round((y - ky0) * mdScale + PADDING)];
+
+const districts = mdUnits
+  .map(({ code, rings }) => {
+    const drawn = rings.map((ring) => ring.map(toView).filter((p, i, all) => i === 0 || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1]));
+    return { code, d: drawn.map((ring) => `M${ring.map((p) => p.join(",")).join("L")}Z`).join(""), bounds: boundsOf(drawn.flat()) };
+  })
+  .sort((a, b) => a.code.localeCompare(b.code));
+const mdHeight = Math.ceil((ky1 - ky0) * mdScale + PADDING * 2);
+
+writeFileSync(
+  MD_OUT,
+  JSON.stringify({
+    generatedBy: "scripts/build-geography.mjs",
+    source: "MapSVG, https://mapsvg.com/maps/moldova (CC BY 4.0), as published in @svg-maps/moldova 2.0.0; adapted",
+    projection: "geoStereographic rotate([-28.5,-47])",
+    width: VIEW_WIDTH,
+    height: mdHeight,
+    districts,
+    towns: Object.entries(MD_TOWNS).map(([name, lonLat]) => ({ name, at: toView(mdProjection(lonLat)) })),
+  }),
+);
+
+console.log(`Republic of Moldova: ${districts.length} units. viewBox 0 0 ${VIEW_WIDTH} ${mdHeight}.`);

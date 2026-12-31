@@ -9,6 +9,7 @@ import { clickCounty } from "./helpers";
  */
 const PAGES = [
   "/",
+  "/moldova",
   "/cazuri",
   "/cazuri?judet=cluj&an=2026",
   "/cazuri?q=inexistent",

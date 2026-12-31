@@ -40,7 +40,7 @@ const CRITERIA: [title: string, items: string[]][] = [
       "accidentele și sinuciderile",
       "tentativele la care victima a supraviețuit",
       "omorurile fără legătură cu genul",
-      "cazurile din afara României",
+      "cazurile din afara României (Republica Moldova are harta ei)",
     ],
   ],
 ];
@@ -219,7 +219,14 @@ export default async function MethodologyPage() {
             "O adresă pentru corecturi va fi publicată aici înainte de lansare."
           )}
         </p>
-        <p>Limitele județelor de pe hartă vin de la Natural Earth (domeniu public).</p>
+        <p>
+          Limitele județelor vin de la Natural Earth (domeniu public). Harta Republicii Moldova este adaptată după{" "}
+          <a href="https://mapsvg.com/maps/moldova" target="_blank" rel="noopener noreferrer">
+            MapSVG
+            <span className="sr-only"> (se deschide într-o filă nouă)</span>
+          </a>{" "}
+          (CC BY 4.0).
+        </p>
       </ArticleDetails>
 
       <ArticleDetails id="despre" title="Cine face acest site?">
