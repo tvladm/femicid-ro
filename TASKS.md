@@ -399,6 +399,10 @@ encrypted backups, private stage first).
 - [x] Merges between reports that are months apart are looked at again by the AI, once each, and separated
       when they are different killings; "Separă cazurile" on a merged case undoes a merge by hand
       (tests use a fake model)
+- [x] Public interface redesigned at the owner's request (31 December 2026), above all /statistici: one mark
+      per case, one calendar instead of four time charts, counties grouped by count with a small map,
+      findings in words, all tables in one place; the cumulative chart was dropped. The homepage no longer
+      says that a person checks every case before it is published
 - [ ] Owner: import the two cases reported only by local press, and withdraw the two published cases that
       are not femicides of the covered period (an article about the law; a killing of 2024)
 - [ ] An autopsy that shows a woman was not killed does not reach her published case: the article is

@@ -145,12 +145,12 @@ export function MapExplorer({
   return (
     <div>
       <p
-        className="mx-auto max-w-[54rem] text-center text-[1.0625rem] leading-relaxed text-balance text-ink-2 sm:text-[1.125rem]"
+        className="mx-auto max-w-[54rem] text-center text-[1.0625rem] leading-relaxed text-balance text-ink sm:text-[1.1875rem]"
         aria-live="polite"
         aria-atomic="true"
       >
         {sentence.before}
-        <strong className="tabular font-semibold text-burgundy">{sentence.emphasis}</strong>
+        <strong className="tabular font-semibold whitespace-nowrap text-burgundy">{sentence.emphasis}</strong>
         {sentence.after}
       </p>
 
@@ -188,7 +188,7 @@ export function MapExplorer({
         />
       </div>
 
-      <div id="dupa-harta" className="mx-auto mt-5 max-w-[1100px] border-t border-line pt-4 sm:mt-6">
+      <div id="dupa-harta" className="mt-5 border-t border-line pt-4 sm:mt-6">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-8">
           <MapLegend showNoCoverage={noCoverage.size > 0} />
           <div className="flex flex-col gap-1 text-[0.8125rem] text-muted md:items-end md:text-right">

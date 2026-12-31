@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useMemo } from "react";
-import { ChevronDown, Download } from "lucide-react";
+import { useCallback, useMemo, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import { PeriodSelector } from "@/components/map/PeriodSelector";
 import { archiveHref } from "@/lib/archive/filters";
-import { UNKNOWN_LABEL } from "@/lib/classification/categories";
+import { RELATIONSHIPS, type AgeGroupKey } from "@/lib/classification/categories";
 import type { PublicCase } from "@/lib/data/public-case";
 import { ROMANIAN_MONTHS, formatRomanianDate } from "@/lib/formatting/dates";
-import { CASE_NOUN, VICTIM_NOUN, formatNumber, formatQuantity, quantityNoun } from "@/lib/formatting/plural";
+import { CASE_NOUN, VICTIM_NOUN, formatNumber, formatQuantity } from "@/lib/formatting/plural";
+import { statisticsLead } from "@/lib/formatting/summary";
 import { COUNTIES_BY_NAME, getCounty, getCountyBySlug, type CountyCode } from "@/lib/geography/counties";
-import { MONTH_ABBREVIATIONS, formatDecimal } from "@/lib/statistics/chart";
+import { coverageGapsFor } from "@/lib/statistics/aggregate";
+import { formatDecimal } from "@/lib/statistics/chart";
 import { toCsv, type CsvRow } from "@/lib/statistics/csv";
 import { buildPeriodOptions, parsePeriodKey, periodKey, type Period, type PeriodKey, type YearRange } from "@/lib/statistics/periods";
 import {
@@ -21,11 +23,12 @@ import {
   casesWithoutMonth,
   compareWithPreviousYear,
   countyRanking,
+  countyTiers,
   coveredMonths,
-  cumulativeByMonth,
   equivalentPeriodCounts,
   filterScope,
   isSuppressed,
+  largestCategory,
   monthlySeries,
   monthsBetween,
   overview,
@@ -36,9 +39,10 @@ import {
   type Distribution,
 } from "@/lib/statistics/stats";
 import type { CoverageGap } from "@/types/case";
-import { ColumnChart, type Column } from "./ColumnChart";
-import { CumulativeChart } from "./CumulativeChart";
-import { BarList, ChartBlock, StatSection, TableView, TriStateLegend, TriStateRow, type BarRow } from "./StatParts";
+import { CountyMap } from "./CountyMap";
+import { DataTable, StatSection } from "./StatParts";
+import { CaseGrid, UnitColumn, UnitKey, UnitRow, type Tone } from "./Units";
+import { YearCalendar, type CalendarYear } from "./YearCalendar";
 
 export interface StatisticsExplorerProps {
   cases: PublicCase[];
@@ -52,10 +56,35 @@ export interface StatisticsExplorerProps {
   isDemo: boolean;
 }
 
-/** "12-15" → "1 ianuarie – 15 decembrie". */
-function spanLabel(monthDay: string): string {
+/** Short labels under the age columns, and the group as it reads in a sentence. */
+const AGE_TEXT: Record<Exclude<AgeGroupKey, "unknown">, { tick: string; phrase: string }> = {
+  under18: { tick: "sub 18", phrase: "sub 18 ani" },
+  "18-24": { tick: "18–24", phrase: "între 18 și 24 de ani" },
+  "25-34": { tick: "25–34", phrase: "între 25 și 34 de ani" },
+  "35-44": { tick: "35–44", phrase: "între 35 și 44 de ani" },
+  "45-54": { tick: "45–54", phrase: "între 45 și 54 de ani" },
+  "55-64": { tick: "55–64", phrase: "între 55 și 64 de ani" },
+  "65plus": { tick: "65+", phrase: "65 de ani sau mai mult" },
+};
+const AGE_COLUMN_HEIGHT = 176;
+
+/** What a figure says when nothing in the selection has the information. */
+const NOT_KNOWN = "nu se știe";
+
+/** Fewest known ages for naming the most frequent group in a sentence. */
+const MIN_AGES_FOR_FINDING = 10;
+
+const INTIMATE = new Set(RELATIONSHIPS.filter((r) => r.intimatePartner).map((r) => r.key));
+
+/** "12-15" → "15 decembrie". */
+function dayLabel(monthDay: string): string {
   const [m, d] = monthDay.split("-").map(Number);
-  return `1 ianuarie – ${d} ${ROMANIAN_MONTHS[m - 1]}`;
+  return `${d} ${ROMANIAN_MONTHS[m - 1]}`;
+}
+
+/** "într-un caz", "în 16 cazuri". */
+function inCases(n: number): string {
+  return n === 1 ? "într-un caz" : `în ${formatQuantity(n, CASE_NOUN)}`;
 }
 
 function percentText(count: number, denominator: number): string {
@@ -63,16 +92,9 @@ function percentText(count: number, denominator: number): string {
   return p === null ? "—" : `${p}%`;
 }
 
-export function StatisticsExplorer({
-  cases,
-  years,
-  range,
-  currentYear,
-  coverageStart,
-  coverageGaps,
-  cutoff,
-  isDemo,
-}: StatisticsExplorerProps) {
+const Strong = ({ children }: { children: ReactNode }) => <strong className="font-medium text-ink">{children}</strong>;
+
+export function StatisticsExplorer({ cases, years, range, currentYear, coverageStart, coverageGaps, cutoff, isDemo }: StatisticsExplorerProps) {
   const searchParams = useSearchParams();
   const anParam = searchParams.get("an") ?? "";
   const period = useMemo<Period>(() => parsePeriodKey(anParam) ?? { kind: "all" }, [anParam]);
@@ -93,59 +115,65 @@ export function StatisticsExplorer({
   const scope = useMemo(() => ({ period, county }), [period, county]);
   const narrow = county !== null;
   const scoped = useMemo(() => filterScope(cases, scope), [cases, scope]);
-  const months = useMemo(() => coveredMonths(period, coverageStart, cutoff), [period, coverageStart, cutoff]);
-  const ov = overview(scoped, months.length);
+  const ov = overview(scoped, coveredMonths(period, coverageStart, cutoff).length);
   const comparison = compareWithPreviousYear(cases, scope, range, cutoff);
+  const lead = statisticsLead({ total: ov.incidents, period, county, range, cutoff, comparison });
 
-  const displayMonths =
-    period.kind === "year" ? monthsBetween(`${period.year}-01`, `${period.year}-12`) : months;
-  const monthly = monthlySeries(scoped, months, cutoff, displayMonths);
-  const undatedMonth = casesWithoutMonth(scoped);
-  const yearly = yearlySeries(cases, county, range, cutoff);
-  const chartYears = yearly.map((y) => y.year);
-  const equivalent = equivalentPeriodCounts(cases, county, chartYears, cutoff);
-  const cumulative = cumulativeByMonth(cases, county, chartYears, cutoff);
-  const emphasisYear = period.kind === "year" ? period.year : (chartYears.at(-1) ?? currentYear);
-  const partialYear = yearly.find((y) => y.partial);
+  // Every year, whatever the period: the selected one is read against the others.
+  const calendar = useMemo<CalendarYear[]>(() => {
+    const yearly = yearlySeries(cases, county, range, cutoff);
+    const sameSpan = equivalentPeriodCounts(cases, county, yearly.map((y) => y.year), cutoff).counts;
+    return yearly
+      .map((y, i) => {
+        const yearPeriod: Period = { kind: "year", year: y.year };
+        const inYear = filterScope(cases, { period: yearPeriod, county });
+        const months = monthsBetween(`${y.year}-01`, `${y.year}-12`);
+        return {
+          ...y,
+          sameSpan: sameSpan[i].count,
+          months: monthlySeries(inYear, coveredMonths(yearPeriod, coverageStart, cutoff), cutoff, months),
+        };
+      })
+      .reverse();
+  }, [cases, county, range, cutoff, coverageStart]);
+  const cutoffDay = dayLabel(cutoff.slice(5));
+  const cutoffLabel = calendar.some((y) => y.partial) ? cutoffDay : null;
+  const undatedMonth = casesWithoutMonth(filterScope(cases, { period: { kind: "all" }, county }));
+  const hasPartialMonth = calendar.some((y) => y.months.some((m) => m.partial));
 
-  const rankingScope = useMemo(() => filterScope(cases, { period, county: null }), [cases, period]);
-  const ranking = countyRanking(rankingScope);
-  const withCases = ranking.filter((r) => r.count > 0);
+  const ranking = useMemo(() => countyRanking(filterScope(cases, { period, county: null })), [cases, period]);
+  const countyCounts = useMemo(() => new Map(ranking.map((r) => [r.code, r.count])), [ranking]);
+  const tiers = countyTiers(ranking);
   const withoutCases = ranking.filter((r) => r.count === 0);
-  const gapCounties = period.kind === "year" ? (coverageGaps.find((g) => g.year === period.year)?.countyCodes ?? []) : [];
+  const noCoverage = useMemo(() => coverageGapsFor(coverageGaps, period), [coverageGaps, period]);
+  const archiveYear = period.kind === "year" ? period.year : null;
 
   const ages = ageDistribution(scoped);
+  const topAge = largestCategory(ages, "unknown");
   const relationships = relationshipDistribution(scoped);
   const areas = areaDistribution(scoped);
   const intimate = triStateCount(scoped, ADDITIONAL_INDICATORS[0].value);
+  const intimateKnown = intimate.yes + intimate.no;
 
+  const hidden = (count: number, minorGroup = false) => isSuppressed(count, { minorGroup, narrowScope: narrow });
   /** Count as displayed, with small-group suppression applied. */
-  const shown = (count: number, minorGroup = false) =>
-    isSuppressed(count, { minorGroup, narrowScope: narrow }) ? "1–2" : formatNumber(count);
-  const suppressedCsv = (count: number, minorGroup = false) =>
-    isSuppressed(count, { minorGroup, narrowScope: narrow }) ? "<3" : count;
-
-  const distributionRows = <K extends string>(d: Distribution<K>, minorKey?: K): BarRow[] =>
-    d.categories.map((c) => {
-      const suppressed = isSuppressed(c.count, { minorGroup: c.key === minorKey, narrowScope: narrow });
-      return {
-        key: c.key,
-        label: c.label,
-        value: suppressed ? null : c.count,
-        display: shown(c.count, c.key === minorKey),
-        tone: c.key === "unknown" ? "unknown" : "accent",
-      };
-    });
+  const shown = (count: number, minorGroup = false) => (hidden(count, minorGroup) ? "1–2" : formatNumber(count));
+  const suppressedCsv = (count: number, minorGroup = false) => (hidden(count, minorGroup) ? "<3" : count);
+  const warningSigns = ADDITIONAL_INDICATORS.slice(1).map((ind) => {
+    const t = triStateCount(scoped, ind.value);
+    // The squares would show the exact number behind a suppressed "1–2".
+    return { key: ind.key, label: ind.label, t, drawable: !hidden(t.yes) && !hidden(t.no) };
+  });
+  const gridsDrawn = warningSigns.some((w) => w.drawable);
+  /** Share in brackets, left out where it would give away a suppressed count. */
+  const shareNote = (count: number, denominator: number) => (hidden(count) || count === 0 ? "" : ` (${percentText(count, denominator)})`);
 
   const distributionTable = <K extends string>(d: Distribution<K>, minorKey?: K) =>
-    d.categories.map((c) => {
-      const suppressed = isSuppressed(c.count, { minorGroup: c.key === minorKey, narrowScope: narrow });
-      return [
-        c.label,
-        shown(c.count, c.key === minorKey),
-        c.key === "unknown" || suppressed ? "—" : percentText(c.count, d.known),
-      ];
-    });
+    d.categories.map((c) => [
+      c.label,
+      shown(c.count, c.key === minorKey),
+      c.key === "unknown" || hidden(c.count, c.key === minorKey) ? "—" : percentText(c.count, d.known),
+    ]);
 
   const periodText =
     period.kind === "year"
@@ -153,7 +181,6 @@ export function StatisticsExplorer({
       : range
         ? `${range.first} – ${formatRomanianDate(cutoff)}`
         : "toată perioada";
-  const scopeText = `${periodText}, ${county ? getCounty(county).locative : "toate județele"}`;
 
   const downloadCsv = () => {
     const rows: CsvRow[] = [
@@ -169,9 +196,13 @@ export function StatisticsExplorer({
       { section: "prezentare", category: "incidente", value: ov.incidents },
       { section: "prezentare", category: "victime", value: ov.victims, note: `${ov.incidentsWithUnknownVictimCount} incidente cu număr necunoscut de victime` },
       { section: "prezentare", category: "luni_acoperite", value: ov.months },
-      ...monthly.filter((m) => m.available).map((m) => ({ section: "pe_luni", category: m.key, value: m.count, note: m.partial ? "lună incompletă" : "" })),
-      ...yearly.map((y) => ({ section: "pe_ani", category: String(y.year), value: y.count, note: y.partial ? `an incomplet, până la ${cutoff}` : "" })),
-      ...equivalent.counts.map((e) => ({ section: "perioade_echivalente", category: String(e.year), value: e.count, note: spanLabel(equivalent.throughMonthDay) })),
+      ...calendar
+        .filter((y) => period.kind === "all" || y.year === period.year)
+        .flatMap((y) => y.months)
+        .filter((m) => m.available)
+        .map((m) => ({ section: "pe_luni", category: m.key, value: m.count, note: m.partial ? "lună incompletă" : "" })),
+      ...calendar.map((y) => ({ section: "pe_ani", category: String(y.year), value: y.count, note: y.partial ? `an incomplet, până la ${cutoff}` : "" })),
+      ...calendar.map((y) => ({ section: "perioade_echivalente", category: String(y.year), value: y.sameSpan, note: `1 ianuarie – ${cutoffDay}` })),
       ...ranking.map((r) => ({ section: "judete", category: getCounty(r.code).name, value: r.count })),
       ...ages.categories.map((c) => ({
         section: "varsta_victime",
@@ -207,34 +238,16 @@ export function StatisticsExplorer({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const monthColumns: Column[] = monthly.map((m) => ({
-    key: m.key,
-    label: `${ROMANIAN_MONTHS[m.month - 1]} ${m.year}`,
-    tick: period.kind === "year" ? MONTH_ABBREVIATIONS[m.month - 1] : m.month === 1 ? String(m.year) : null,
-    value: m.available ? m.count : null,
-    partial: m.partial,
-    valueText: formatQuantity(m.count, CASE_NOUN),
-    note: m.partial ? "Lună incompletă" : undefined,
-  }));
-
-  const yearColumns: Column[] = yearly.map((y) => ({
-    key: String(y.year),
-    label: String(y.year),
-    tick: y.partial ? `${y.year}*` : String(y.year),
-    value: y.count,
-    partial: y.partial,
-    valueText: formatQuantity(y.count, CASE_NOUN),
-    note: y.partial ? `An incomplet, date până la ${formatRomanianDate(cutoff)}` : undefined,
-  }));
+  const areaCount = (key: "urban" | "rural") => areas.categories.find((c) => c.key === key)?.count ?? 0;
+  const relationshipMax = Math.max(1, ...relationships.categories.map((c) => c.count));
+  const ageMax = Math.max(1, ...ages.categories.map((c) => c.count));
+  const countyMax = Math.max(1, ranking[0]?.count ?? 0);
 
   return (
     <div>
-      {/* Filters: one row above everything they scope. */}
-      <div className="flex flex-wrap items-end gap-x-8 gap-y-4 border-b border-line pb-5">
-        <div>
-          <p className="mb-2 text-[0.875rem] font-medium text-ink" aria-hidden>
-            Perioada
-          </p>
+      {/* One row of filters above everything they scope. */}
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 border-y border-line py-3">
+        <div className="-ml-2.5 sm:-ml-3">
           <PeriodSelector
             options={periodOptions}
             value={periodKey(period)}
@@ -242,351 +255,341 @@ export function StatisticsExplorer({
             label="Perioada analizată"
           />
         </div>
-        <div>
-          <label htmlFor="statistici-judet" className="mb-2 block text-[0.875rem] font-medium text-ink">
+        <div className="relative max-sm:w-full">
+          <label htmlFor="statistici-judet" className="sr-only">
             Județ
           </label>
-          <div className="relative">
-            <select
-              id="statistici-judet"
-              value={county ?? ""}
-              onChange={(e) => setScope({ county: (e.target.value || null) as CountyCode | null })}
-              className="h-10 w-56 appearance-none rounded-sm border border-line-strong bg-surface pr-9 pl-3 text-[0.9375rem] text-ink hover:border-ink-2"
-            >
-              <option value="">Toate județele</option>
-              {COUNTIES_BY_NAME.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={16} strokeWidth={1.75} aria-hidden className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted" />
-          </div>
+          <select
+            id="statistici-judet"
+            value={county ?? ""}
+            onChange={(e) => setScope({ county: (e.target.value || null) as CountyCode | null })}
+            className="h-10 w-full appearance-none rounded-xs border border-line-strong bg-surface pr-9 pl-3 text-[0.9375rem] text-ink hover:border-ink sm:w-52"
+          >
+            <option value="">Toate județele</option>
+            {COUNTIES_BY_NAME.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={16} strokeWidth={1.75} aria-hidden className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted" />
         </div>
-        <button
-          type="button"
-          onClick={downloadCsv}
-          className="inline-flex h-10 items-center gap-2 rounded-sm border border-line-strong bg-surface px-3.5 text-[0.9375rem] text-ink hover:border-ink-2 sm:ml-auto"
-        >
-          <Download size={16} strokeWidth={1.75} aria-hidden />
+        <button type="button" onClick={downloadCsv} className="link-underline text-[0.9375rem] text-ink sm:ml-auto">
           Descarcă datele (CSV)
         </button>
       </div>
-      <p className="mt-3 text-[0.875rem] text-ink-2" aria-live="polite">
-        Date pentru {scopeText}.
-      </p>
 
-      {/* A — Overview */}
-      <section aria-labelledby="prezentare" className="pt-10 pb-12">
+      <section aria-labelledby="prezentare" className="grid gap-x-16 gap-y-5 pt-8 pb-14 sm:pt-10 sm:pb-20 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <h2 id="prezentare" className="sr-only">
           Prezentare generală
         </h2>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4 lg:divide-x lg:divide-line">
-          <Figure label="Incidente documentate" value={formatNumber(ov.incidents)} note="un caz pentru fiecare incident, indiferent de numărul articolelor" />
-          <Figure
-            label="Victime documentate"
-            value={formatNumber(ov.victims)}
-            note={
-              ov.incidentsWithUnknownVictimCount > 0
-                ? `în ${formatQuantity(ov.incidentsWithUnknownVictimCount, { one: "incident", many: "incidente" })} numărul victimelor nu este cunoscut`
-                : `${quantityNoun(ov.victims, VICTIM_NOUN)} în incidentele documentate`
-            }
-          />
-          <Figure
-            label="Medie lunară"
-            value={ov.averagePerMonth === null ? "—" : formatDecimal(ov.averagePerMonth)}
-            note={`incidente pe lună, calculată pe ${formatQuantity(ov.months, { one: "lună", many: "luni" })}`}
-          />
-          {county ? (
-            <Figure label="Județ" value={getCounty(county).name} note={`${formatQuantity(ov.incidents, CASE_NOUN)} în perioada selectată`} small />
-          ) : (
-            <Figure
-              label="Județe cu cazuri documentate"
-              value={`${ov.countiesWithCases}`}
-              note={`din 42${ov.unassigned > 0 ? `; ${formatQuantity(ov.unassigned, CASE_NOUN)} fără județ identificat` : ""}`}
-            />
-          )}
-        </dl>
-        <div className="mt-8 max-w-[46rem] border-l-2 border-line-strong pl-4 text-[0.9375rem] leading-relaxed text-ink-2">
-          {comparison ? (
-            <p>
-              În perioada {spanLabel(comparison.throughMonthDay)} {comparison.year} au fost documentate{" "}
-              <strong className="font-medium text-ink">{formatQuantity(comparison.current, CASE_NOUN)}</strong>, față de{" "}
-              <strong className="font-medium text-ink">{formatNumber(comparison.previous)}</strong> în aceeași perioadă din {comparison.previousYear}.
-              Diferențele mici de la un an la altul pot reflecta variații întâmplătoare sau schimbări în relatarea presei, nu neapărat o
-              tendință.
-              {coverageGaps.some((g) => g.year === comparison.previousYear || g.year === comparison.year) &&
-                " Acoperirea monitorizării nu a fost completă în toți anii comparați."}
-            </p>
-          ) : (
-            <p>
-              {period.kind === "all"
-                ? "Pentru o comparație între perioade echivalente, selectează un an."
-                : "Nu există un an anterior monitorizat cu care această perioadă să poată fi comparată."}
-            </p>
-          )}
-        </div>
-      </section>
-
-      {/* B — Evolution */}
-      <StatSection
-        id="evolutie"
-        title="Evoluție în timp"
-        intro="Cazurile sunt atribuite lunii și anului incidentului; când data incidentului nu este cunoscută, se folosește data primei publicări, iar cazul este marcat ca atare în arhivă."
-      >
-        <div className="space-y-14">
-          <ChartBlock
-            title="Cazuri documentate pe luni"
-            note={
-              <>
-                {monthly.some((m) => !m.available) && "Lunile fără coloană nu au încă date. "}
-                {monthly.some((m) => m.partial && m.count > 0) && "Coloana mai deschisă marchează luna în curs, incompletă. "}
-                {undatedMonth > 0 && `${formatQuantity(undatedMonth, CASE_NOUN)} cu data cunoscută doar la nivel de an nu apar în acest grafic.`}
-              </>
-            }
-          >
-            <ColumnChart columns={monthColumns} label={`Cazuri documentate pe luni, ${scopeText}`} />
-            <TableView
-              caption="Cazuri documentate pe luni"
-              headers={["Luna", "Cazuri"]}
-              rows={monthly.map((m) => [
-                `${ROMANIAN_MONTHS[m.month - 1]} ${m.year}${m.partial ? " (incompletă)" : ""}`,
-                m.available ? m.count : "date indisponibile",
-              ])}
-            />
-          </ChartBlock>
-
-          <div className="grid gap-14 lg:grid-cols-2 lg:gap-16">
-            <ChartBlock
-              title="Cazuri documentate pe ani"
-              note={partialYear ? `* ${partialYear.year} este un an incomplet (date până la ${formatRomanianDate(cutoff)}); nu îl compara direct cu anii compleți.` : undefined}
-            >
-              <ColumnChart columns={yearColumns} label={`Cazuri documentate pe ani, ${county ? getCounty(county).name : "toate județele"}`} height={220} />
-              <TableView
-                caption="Cazuri documentate pe ani"
-                headers={["Anul", "Cazuri"]}
-                rows={yearly.map((y) => [`${y.year}${y.partial ? " (incomplet)" : ""}`, y.count])}
-              />
-            </ChartBlock>
-            <ChartBlock
-              title="Comparație între perioade echivalente"
-              note={`Cazuri din intervalul ${spanLabel(equivalent.throughMonthDay)} al fiecărui an, pentru o comparație corectă cu anul în curs.`}
-            >
-              <BarList
-                label="Cazuri în perioade echivalente"
-                labelWidth="4rem"
-                rows={equivalent.counts.map((e) => ({
-                  key: String(e.year),
-                  label: String(e.year),
-                  value: e.count,
-                  display: formatNumber(e.count),
-                  tone: e.year === emphasisYear ? "accent" : "context",
-                }))}
-              />
-              <TableView
-                caption="Cazuri în perioade echivalente"
-                headers={["Anul", `Cazuri (${spanLabel(equivalent.throughMonthDay)})`]}
-                rows={equivalent.counts.map((e) => [String(e.year), e.count])}
-              />
-            </ChartBlock>
-          </div>
-
-          <ChartBlock
-            title="Evoluție cumulată în fiecare an"
-            note="Totalul cazurilor documentate de la începutul anului până la sfârșitul fiecărei luni."
-          >
-            <CumulativeChart series={cumulative} emphasisYear={emphasisYear} label="Evoluția cumulată a cazurilor documentate, pe ani" />
-            <TableView
-              caption="Evoluție cumulată"
-              headers={["Luna", ...cumulative.map((c) => String(c.year))]}
-              rows={ROMANIAN_MONTHS.map((m, i) => [m, ...cumulative.map((c) => c.values[i] ?? "—")])}
-            />
-          </ChartBlock>
-        </div>
-      </StatSection>
-
-      {/* C — Geography */}
-      <StatSection
-        id="geografie"
-        title="Distribuție geografică"
-        intro={
-          <p>
-            Numărul de cazuri documentate în fiecare județ, {period.kind === "year" ? `în ${period.year}` : "în toată perioada"}. Diferențele
-            mici între județe nu indică diferențe reale de risc: numerele sunt mici și depind de acoperirea presei locale.
-          </p>
-        }
-      >
-        <ChartBlock title="Județe ordonate după numărul de cazuri" note={county ? `${getCounty(county).name} este evidențiat.` : undefined}>
-          <div className="grid gap-x-16 gap-y-1.5 xl:grid-cols-2">
-            {[withCases.slice(0, Math.ceil(withCases.length / 2)), withCases.slice(Math.ceil(withCases.length / 2))].map((part, i) => (
-              <BarList
-                key={i}
-                label={i === 0 ? "Județe ordonate după numărul de cazuri" : "Județe ordonate după numărul de cazuri (continuare)"}
-                labelWidth="9.5rem"
-                max={withCases[0]?.count ?? 1}
-                rows={part.map((r) => ({
-                  key: r.code,
-                  label: getCounty(r.code).name,
-                  value: r.count,
-                  display: formatNumber(r.count),
-                  tone: county && r.code !== county ? "context" : "accent",
-                }))}
-              />
-            ))}
-          </div>
-          {withoutCases.length > 0 && (
-            <p className="mt-5 text-[0.875rem] leading-relaxed text-ink-2">
-              <span className="text-ink">Fără cazuri documentate:</span>{" "}
-              {withoutCases
-                .map((r) => `${getCounty(r.code).name}${gapCounties.includes(r.code) ? " (fără monitorizare sistematică)" : ""}`)
-                .join(", ")}
-              .
-            </p>
-          )}
-          <TableView
-            caption="Cazuri documentate pe județe"
-            headers={["Județ", "Cazuri"]}
-            rows={ranking.map((r) => [getCounty(r.code).name, r.count])}
-          />
-        </ChartBlock>
-
-        <div className="mt-12 max-w-[46rem] border-t border-line pt-6">
-          <h3 className="text-[1rem] font-medium text-ink">Rate raportate la populație</h3>
-          <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">
-            Ratele la 100.000 de femei vor fi publicate doar după verificarea datelor oficiale ale Institutului Național de Statistică
-            privind populația feminină pe județe, cu anul de referință și metoda de calcul indicate explicit. Până atunci, pe această
-            pagină nu este afișată nicio rată, pentru a nu prezenta clasamente instabile ca diferențe reale de risc.
-          </p>
-        </div>
-      </StatSection>
-
-      {/* D — Age */}
-      <StatSection
-        id="varsta"
-        title="Vârsta victimelor"
-        intro={
-          <p>
-            Numărate pe victime, nu pe incidente. Vârsta este cunoscută pentru {formatNumber(ages.known)} din{" "}
-            {formatQuantity(ages.total, VICTIM_NOUN)} documentate ({percentText(ages.known, ages.total)}); procentele din tabel sunt
-            calculate din victimele cu vârstă cunoscută.
-            {ov.incidentsWithUnknownVictimCount === 1 && " Nu este inclus un incident în care numărul victimelor nu este cunoscut."}
-            {ov.incidentsWithUnknownVictimCount > 1 &&
-              ` Nu sunt incluse ${formatQuantity(ov.incidentsWithUnknownVictimCount, { one: "incident", many: "incidente" })} în care numărul victimelor nu este cunoscut.`}
-          </p>
-        }
-      >
-        <BarList label="Victime pe grupe de vârstă" labelWidth="11.5rem" rows={distributionRows(ages, "under18")} />
-        <p className="mt-4 text-[0.8125rem] leading-relaxed text-muted">
-          Pentru protecția datelor, grupele foarte mici sunt afișate ca „1–2”{narrow ? "" : " (întotdeauna în cazul minorilor)"}.
+        <p className="font-display text-[1.75rem] leading-[1.2] text-ink sm:text-[2.375rem] sm:leading-[1.15]" aria-live="polite">
+          {lead.before}
+          <span className="whitespace-nowrap text-burgundy">{lead.emphasis}</span>
+          {lead.after}
         </p>
-        <TableView caption="Victime pe grupe de vârstă" headers={["Grupa de vârstă", "Victime", "Din vârstele cunoscute"]} rows={distributionTable(ages, "under18")} />
-      </StatSection>
-
-      {/* E — Relationship */}
-      <StatSection
-        id="relatie"
-        title="Relația cu autorul"
-        intro={
-          <p>
-            Numărată pe incidente. Relația este cunoscută în {formatNumber(relationships.known)} din{" "}
-            {formatQuantity(relationships.total, { one: "incident", many: "incidente" })}.
-            {intimate.yes + intimate.no > 0 && (
+        {ov.incidents > 0 && (
+          <p className="max-w-[40rem] text-[1.0625rem] leading-relaxed text-pretty text-ink-2 lg:pt-1">
+            {ov.victims > 0 && (
               <>
-                {" "}
-                În {shown(intimate.yes)} dintre acestea ({percentText(intimate.yes, intimate.yes + intimate.no)}), autorul era partenerul actual sau
-                un fost partener al victimei.
+                În ele sunt documentate <Strong>{formatQuantity(ov.victims, VICTIM_NOUN)}</Strong>
+                {ov.incidentsWithUnknownVictimCount > 0 &&
+                  `; ${inCases(ov.incidentsWithUnknownVictimCount)} numărul victimelor nu este cunoscut`}
+                .{" "}
+              </>
+            )}
+            {ov.averagePerMonth !== null && (
+              <>
+                Media este de <Strong>{formatDecimal(ov.averagePerMonth)} cazuri pe lună</Strong>.{" "}
+              </>
+            )}
+            {!county && (
+              <>
+                Cazurile s-au petrecut în <Strong>{ov.countiesWithCases} din cele 42 de județe</Strong>
+                {ov.unassigned > 0 && ` (${inCases(ov.unassigned)} județul nu este identificat)`}.
               </>
             )}
           </p>
-        }
-      >
-        <BarList label="Incidente după relația cu autorul" labelWidth="15rem" rows={distributionRows(relationships)} />
-        <TableView
-          caption="Incidente după relația cu autorul"
-          headers={["Relația", "Incidente", "Din relațiile cunoscute"]}
-          rows={distributionTable(relationships)}
-        />
+        )}
+        {comparison && coverageGaps.some((g) => g.year === comparison.previousYear || g.year === comparison.year) && (
+          <p className="max-w-[40rem] text-[0.9375rem] leading-relaxed text-muted">
+            Monitorizarea nu a acoperit toate județele în ambii ani comparați.
+          </p>
+        )}
+      </section>
+
+      <StatSection id="evolutie" title="Lună de lună">
+        <YearCalendar years={calendar} county={county} emphasisYear={period.kind === "year" ? period.year : null} cutoffLabel={cutoffLabel} />
+        <p className="mt-5 max-w-[46rem] text-[0.8125rem] leading-relaxed text-muted">
+          Fiecare linie este un caz. Apasă pe o lună ca să vezi cazurile ei.
+          {hasPartialMonth && ` Luna în curs este numărată până la ${cutoffDay}.`}
+          {undatedMonth > 0 && ` ${formatQuantity(undatedMonth, CASE_NOUN)} cu luna necunoscută ${undatedMonth === 1 ? "apare" : "apar"} doar în totalul anului.`}
+        </p>
       </StatSection>
 
-      {/* F — Additional information */}
-      <StatSection
-        id="suplimentar"
-        title="Informații suplimentare"
-        intro="Aceste informații apar doar în unele relatări. Când lipsesc, cazul este numărat la „informație indisponibilă”, niciodată ca răspuns negativ. Procentele sunt calculate doar din cazurile în care informația este disponibilă."
-      >
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16">
-          <ChartBlock title="Mediul de rezidență" note={`Cunoscut în ${formatNumber(areas.known)} din ${formatQuantity(areas.total, CASE_NOUN)}.`}>
-            <BarList label="Incidente după mediul de rezidență" labelWidth="11rem" rows={distributionRows(areas)} />
-            <TableView caption="Incidente după mediul de rezidență" headers={["Mediu", "Incidente", "Din cazurile cu informație"]} rows={distributionTable(areas)} />
-          </ChartBlock>
+      <StatSection id="geografie" title="Unde" className="mt-16 sm:mt-20">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16">
           <div>
-            <TriStateLegend />
-            <div className="mt-4">
-              {ADDITIONAL_INDICATORS.map((ind) => {
-                const t = triStateCount(scoped, ind.value);
-                const known = t.yes + t.no;
-                return (
-                  <TriStateRow
-                    key={ind.key}
-                    label={ind.label}
-                    yes={t.yes}
-                    no={t.no}
-                    unknown={t.unknown}
-                    display={{ yes: shown(t.yes), no: shown(t.no), unknown: formatNumber(t.unknown) }}
-                    summary={
-                      known > 0
-                        ? `Da în ${percentText(t.yes, known)} din cele ${formatQuantity(known, CASE_NOUN)} cu informație disponibilă. Informația lipsește pentru ${formatQuantity(t.unknown, CASE_NOUN)}.`
-                        : `${UNKNOWN_LABEL} pentru toate cazurile din selecție.`
-                    }
-                  />
-                );
-              })}
-            </div>
+            {tiers.length === 0 ? (
+              <p className="text-ink-2">Niciun caz cu județ identificat în această perioadă.</p>
+            ) : (
+              <table className="w-full border-collapse text-left">
+                <caption className="sr-only">Județe ordonate după numărul de cazuri</caption>
+                <thead>
+                  <tr className="text-[0.8125rem] text-muted">
+                    <th scope="col" className="pr-6 pb-2 font-normal whitespace-nowrap" colSpan={2}>
+                      Cazuri pe județ
+                    </th>
+                    <th scope="col" className="pb-2 font-normal">
+                      Județe
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tiers.map((t) => (
+                    <tr key={t.count} className="border-t border-line align-top">
+                      <td className="w-px py-3 pr-3">
+                        <UnitRow count={t.count} max={countyMax} />
+                      </td>
+                      <td className="tabular w-px py-2 pr-6 text-[0.9375rem] font-medium text-ink">{formatNumber(t.count)}</td>
+                      <td className="py-2 text-[0.9375rem] leading-relaxed text-ink">
+                        {t.codes.map((code, i) => (
+                          <span key={code}>
+                            {i > 0 && ", "}
+                            <Link
+                              href={archiveHref({ county: code, year: archiveYear })}
+                              prefetch={false}
+                              className={`underline-offset-4 hover:underline ${code === county ? "font-semibold text-burgundy" : ""}`}
+                            >
+                              {getCounty(code).name}
+                            </Link>
+                          </span>
+                        ))}
+                      </td>
+                    </tr>
+                  ))}
+                  {withoutCases.length > 0 && (
+                    <tr className="border-t border-line align-top">
+                      <td />
+                      <td className="tabular py-2 pr-6 text-[0.9375rem] font-medium text-muted">0</td>
+                      <td className="py-2 text-[0.9375rem] leading-relaxed text-ink-2">
+                        {withoutCases
+                          .map((r) => `${getCounty(r.code).name}${noCoverage.has(r.code) ? " (fără monitorizare sistematică)" : ""}`)
+                          .join(", ")}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            )}
+          </div>
+          <div>
+            <CountyMap counts={countyCounts} noCoverage={noCoverage} selected={county} onSelect={(code) => setScope({ county: code })} />
+            {areas.known > 0 && (
+              <p className="mt-5 border-t border-line pt-5 text-[1rem] leading-relaxed text-ink-2">
+                {county ? `În ${getCounty(county).locative}, mediul` : "Mediul"} de rezidență este cunoscut în {formatNumber(areas.known)} din{" "}
+                {formatQuantity(areas.total, CASE_NOUN)}: <Strong>{shown(areaCount("urban"))} în urban</Strong> și{" "}
+                <Strong>{shown(areaCount("rural"))} în rural</Strong>.
+              </p>
+            )}
           </div>
         </div>
       </StatSection>
 
-      <section aria-labelledby="cum-citim" className="mt-6 border-t border-line pt-10">
-        <h2 id="cum-citim" className="font-serif text-[1.5rem] font-normal text-ink">
-          Cum citim aceste cifre
-        </h2>
-        <ul className="mt-4 max-w-[46rem] space-y-2.5 text-[0.9375rem] leading-relaxed text-ink-2">
-          {[
-            "Cifrele includ doar cazurile documentate din surse publice și verificate. Ele nu reprezintă numărul total al femicidelor din România.",
-            "Un incident este numărat o singură dată, indiferent de câte articole l-au relatat. Victimele sunt numărate separat de incidente.",
-            "Informațiile nepublicate nu sunt deduse și nu sunt tratate ca răspuns negativ.",
-            "Anul în curs este incomplet; comparațiile cu anii anteriori folosesc aceeași perioadă calendaristică.",
-            "Numerele mici variază mult de la un an la altul și de la un județ la altul. Ele nu permit concluzii despre diferențe de risc.",
-          ].map((t) => (
-            <li key={t} className="flex gap-3">
-              <span aria-hidden className="mt-[0.7em] h-px w-3 shrink-0 bg-line-strong" />
-              <span>{t}</span>
-            </li>
+      {ov.incidents > 0 && (
+        <>
+          <div className="mt-16 grid gap-16 sm:mt-20 lg:grid-cols-2 lg:gap-16">
+            <StatSection
+              id="varsta"
+              title="Vârsta victimelor"
+              finding={
+                <p>
+                  Cunoscută pentru {formatNumber(ages.known)} din {formatQuantity(ages.total, VICTIM_NOUN)}.
+                  {topAge && topAge.key !== "under18" && ages.known >= MIN_AGES_FOR_FINDING && !hidden(topAge.count) && (
+                    <>
+                      {" "}
+                      Cele mai multe aveau <Strong>{AGE_TEXT[topAge.key as keyof typeof AGE_TEXT].phrase}</Strong>.
+                    </>
+                  )}
+                </p>
+              }
+            >
+              <ol className="grid grid-cols-[repeat(7,minmax(0,1fr))_0.35fr_minmax(0,1fr)] items-end gap-x-1.5 sm:gap-x-2" aria-label="Victime pe grupe de vârstă">
+                {ages.categories.map((c) => {
+                  const minor = c.key === "under18";
+                  const unknown = c.key === "unknown";
+                  return (
+                    <li key={c.key} className={`flex min-w-0 flex-col ${unknown ? "col-start-9" : ""}`}>
+                      <span className="sr-only">
+                        {c.label}: {shown(c.count, minor)}
+                      </span>
+                      <span aria-hidden className={`tabular mb-1.5 text-[0.875rem] leading-none ${c.count === 0 ? "text-muted" : "text-ink"}`}>
+                        {shown(c.count, minor)}
+                      </span>
+                      {!hidden(c.count, minor) && (
+                        <UnitColumn count={c.count} max={ageMax} height={AGE_COLUMN_HEIGHT} tone={unknown ? "unknown" : "case"} />
+                      )}
+                      <span aria-hidden className="mt-0 h-9 border-t border-line-strong pt-2 text-[0.75rem] leading-tight text-ink-2">
+                        {unknown ? NOT_KNOWN : AGE_TEXT[c.key as keyof typeof AGE_TEXT].tick}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </StatSection>
+
+            <StatSection
+              id="relatie"
+              title="Cine era autorul"
+              finding={
+                intimateKnown > 0 ? (
+                  <p>
+                    În <Strong>{`${shown(intimate.yes)} din ${formatQuantity(intimateKnown, CASE_NOUN)}`}</Strong> în care relația este cunoscută
+                    {shareNote(intimate.yes, intimateKnown)}, autorul era partenerul sau fostul partener al victimei.
+                  </p>
+                ) : (
+                  <p>Relația cu victima nu este cunoscută în niciun caz din selecție.</p>
+                )
+              }
+            >
+              <ul className="space-y-2.5" aria-label="Cazuri după relația autorului cu victima">
+                {relationships.categories.map((c) => {
+                  const tone: Tone = c.key === "unknown" ? "unknown" : INTIMATE.has(c.key) ? "case" : "other";
+                  return (
+                    <li key={c.key} className="grid grid-cols-[9.5rem_minmax(0,1fr)] items-center gap-x-3 text-[0.9375rem] leading-snug sm:grid-cols-[13rem_minmax(0,1fr)]">
+                      <span className="text-ink">{c.key === "unknown" ? "Nu se știe" : c.label}</span>
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        {!hidden(c.count) && <UnitRow count={c.count} max={relationshipMax} tone={tone} />}
+                        <span className={`tabular ${c.count === 0 ? "text-muted" : "text-ink"}`}>{shown(c.count)}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              {relationships.categories.some((c) => c.count > 0 && !hidden(c.count)) && (
+                <div className="mt-6">
+                  <UnitKey
+                    items={[
+                      { tone: "case", label: "partener sau fost partener" },
+                      { tone: "other", label: "altă persoană" },
+                      { tone: "unknown", label: NOT_KNOWN },
+                    ]}
+                  />
+                </div>
+              )}
+            </StatSection>
+          </div>
+
+          <StatSection
+            id="suplimentar"
+            title="Ce se știa dinainte"
+            className="mt-16 sm:mt-20"
+            finding={(
+              <p>
+                Semnale care au apărut în presă după fiecare caz.
+                {gridsDrawn && " Pătratele goale sunt cazurile despre care relatările nu spun nimic."}
+              </p>
+            )}
+          >
+            <div className="grid gap-x-16 gap-y-12 md:grid-cols-3 md:gap-x-10 lg:gap-x-16">
+              {warningSigns.map(({ key, label, t, drawable }) => {
+                const known = t.yes + t.no;
+                return (
+                  <div key={key}>
+                    <h3 className="text-[1.0625rem] leading-snug font-medium text-ink">{label}</h3>
+                    <p className="mt-1.5 mb-5 text-[0.9375rem] leading-relaxed text-ink-2">
+                      {known === 0 ? (
+                        "Nu se știe pentru niciun caz din selecție."
+                      ) : (
+                        <>
+                          <Strong>{t.yes === 0 ? "Niciun „da”" : `Da în ${shown(t.yes)}`}</Strong> din {formatQuantity(known, CASE_NOUN)} cu informație
+                          {shareNote(t.yes, known)}.{t.unknown > 0 && ` Nu se știe ${inCases(t.unknown)}.`}
+                        </>
+                      )}
+                    </p>
+                    {drawable && <CaseGrid value={t} />}
+                  </div>
+                );
+              })}
+            </div>
+            {gridsDrawn && (
+              <div className="mt-6">
+                <UnitKey
+                  items={[
+                    { tone: "case", label: "da" },
+                    { tone: "other", label: "nu" },
+                    { tone: "unknown", label: NOT_KNOWN },
+                  ]}
+                />
+              </div>
+            )}
+          </StatSection>
+        </>
+      )}
+
+      <StatSection id="cum-citim" title="Cum citim cifrele" className="mt-16 sm:mt-20">
+        <ul className="grid gap-x-16 gap-y-4 text-[0.9375rem] leading-relaxed text-ink-2 md:grid-cols-2">
+          {NOTES.map((t) => (
+            <li key={t}>{t}</li>
           ))}
         </ul>
-        <p className="mt-6 text-[0.9375rem]">
-          <Link href="/despre#metodologie" className="font-medium text-burgundy underline-offset-4 hover:text-burgundy-dark hover:underline">
-            Citește metodologia completă
+        <p className="mt-7 flex flex-wrap gap-x-8 gap-y-2 text-[0.9375rem] text-ink">
+          <Link href="/despre#metodologie" className="link-underline">
+            Metodologia completă
           </Link>
-          <span className="text-muted"> · </span>
-          <Link
-            href={archiveHref({ county, year: period.kind === "year" ? period.year : null })}
-            className="font-medium text-burgundy underline-offset-4 hover:text-burgundy-dark hover:underline"
-          >
-            Vezi cazurile din această selecție
+          <Link href={archiveHref({ county, year: archiveYear })} className="link-underline">
+            Cazurile din această selecție
           </Link>
         </p>
-      </section>
+
+        <details className="group mt-10 border-t border-line pt-4">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-[0.9375rem] font-medium text-ink [&::-webkit-details-marker]:hidden">
+            Vezi datele ca tabele
+            <ChevronDown size={16} strokeWidth={1.75} aria-hidden className="transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="mt-8 grid items-start gap-x-16 gap-y-12 md:grid-cols-2">
+            <DataTable
+              caption="Cazuri pe luni"
+              headers={["Luna", ...calendar.map((y) => String(y.year))]}
+              rows={ROMANIAN_MONTHS.map((name, i) => [
+                name,
+                ...calendar.map((y) => (y.months[i].available ? `${formatNumber(y.months[i].count)}${y.months[i].partial ? "*" : ""}` : "—")),
+              ])}
+              footer={[
+                ["Total", ...calendar.map((y) => y.count)],
+                ...(cutoffLabel ? [[`Până la ${cutoffLabel}`, ...calendar.map((y) => y.sameSpan)]] : []),
+              ]}
+            />
+            <DataTable
+              caption="Cazuri pe județe"
+              headers={["Județ", "Cazuri"]}
+              rows={ranking.filter((r) => r.count > 0).map((r) => [getCounty(r.code).name, r.count])}
+            />
+            <DataTable caption="Vârsta victimelor" headers={["Grupa", "Victime", "Din vârstele cunoscute"]} rows={distributionTable(ages, "under18")} />
+            <DataTable caption="Relația autorului cu victima" headers={["Relația", "Cazuri", "Din relațiile cunoscute"]} rows={distributionTable(relationships)} />
+            <DataTable caption="Mediul de rezidență" headers={["Mediul", "Cazuri", "Din cazurile cu informație"]} rows={distributionTable(areas)} />
+            <DataTable
+              caption="Alte informații"
+              headers={["Informația", "Da", "Nu", "Nu se știe"]}
+              rows={ADDITIONAL_INDICATORS.map((ind) => {
+                const t = triStateCount(scoped, ind.value);
+                return [ind.label, shown(t.yes), shown(t.no), formatNumber(t.unknown)];
+              })}
+            />
+          </div>
+          {hasPartialMonth && <p className="mt-6 text-[0.8125rem] text-muted">* Lună incompletă, până la {cutoffDay}.</p>}
+        </details>
+      </StatSection>
     </div>
   );
 }
 
-function Figure({ label, value, note, small = false }: { label: string; value: string; note: string; small?: boolean }) {
-  return (
-    <div className="lg:px-8 lg:first:pl-0">
-      <dt className="text-[0.875rem] text-ink-2">{label}</dt>
-      <dd className={`mt-2 font-medium tracking-[-0.02em] text-ink ${small ? "text-[1.75rem] leading-[1.15]" : "text-[2.5rem] leading-none"}`}>{value}</dd>
-      <dd className="mt-2 text-[0.8125rem] leading-snug text-muted">{note}</dd>
-    </div>
-  );
-}
+const NOTES = [
+  "Cifrele cuprind doar cazurile documentate din surse publice, nu toate femicidele din România.",
+  "Un incident este numărat o singură dată, oricâte articole îl relatează. Victimele sunt numărate separat de cazuri.",
+  "Când data incidentului nu este cunoscută, cazul este trecut la data primei publicări și este marcat în arhivă.",
+  "Ce nu apare în relatări rămâne „nu se știe” și nu este numărat ca „nu”. Procentele sunt calculate doar din cazurile cu informație.",
+  "Numerele sunt mici: diferențele dintre ani sau județe pot fi întâmplătoare ori pot veni din felul în care relatează presa. Ele nu arată diferențe de risc.",
+  "Un grup de una sau două persoane apare ca „1–\u20602” acolo unde cifra exactă ar putea duce la o persoană: mereu pentru minori și în datele unui singur județ.",
+  "Rate la 100.000 de femei vor apărea abia după verificarea datelor oficiale ale Institutului Național de Statistică despre populația feminină pe județe.",
+];

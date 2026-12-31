@@ -51,7 +51,7 @@ export function SiteHeader() {
                     aria-current={active ? "page" : undefined}
                     className={`relative flex items-center px-3 text-[0.9375rem] transition-colors duration-150 after:absolute after:inset-x-3 after:-bottom-px after:h-[2px] after:transition-colors after:duration-150 ${
                       active
-                        ? "text-ink after:bg-burgundy"
+                        ? "font-medium text-ink after:bg-ink"
                         : "text-ink-2 after:bg-transparent hover:text-ink hover:after:bg-line-strong"
                     }`}
                   >
@@ -67,7 +67,7 @@ export function SiteHeader() {
           <Link
             href={HELP_NAV.href}
             aria-current={isActivePath(pathname, HELP_NAV.href) ? "page" : undefined}
-            className="hidden rounded-sm border border-burgundy/70 px-3.5 py-[7px] text-[0.875rem] leading-none font-medium text-burgundy transition-colors duration-150 hover:border-burgundy hover:bg-burgundy-soft sm:inline-flex aria-[current=page]:bg-burgundy-soft"
+            className="hidden rounded-xs bg-ink px-3.5 py-2.5 text-[0.875rem] leading-none font-medium text-white transition-colors duration-150 hover:bg-ink-2 sm:inline-flex"
           >
             {HELP_NAV.label}
           </Link>
@@ -100,7 +100,7 @@ export function SiteHeader() {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     onClick={() => setMenuOpen(false)}
-                    className={`flex min-h-12 items-center text-[1.0625rem] ${active ? "font-medium text-burgundy" : "text-ink"}`}
+                    className={`flex min-h-12 items-center text-[1.0625rem] ${active ? "font-semibold text-ink" : "text-ink"}`}
                   >
                     {item.label}
                   </Link>
@@ -111,7 +111,7 @@ export function SiteHeader() {
           <Link
             href={HELP_NAV.href}
             onClick={() => setMenuOpen(false)}
-            className="mt-3 flex min-h-12 items-center justify-center rounded-sm border border-burgundy/70 text-[1rem] font-medium text-burgundy"
+            className="mt-3 flex min-h-12 items-center justify-center rounded-xs bg-ink text-[1rem] font-medium text-white"
           >
             {HELP_NAV.label}
           </Link>

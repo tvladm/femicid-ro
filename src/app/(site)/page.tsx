@@ -20,7 +20,7 @@ export default async function HomePage() {
         <Container>
           <h1
             id="harta-titlu"
-            className="text-center font-serif text-[2.125rem] leading-[1.1] font-normal tracking-[-0.02em] text-ink sm:text-[2.75rem] lg:text-[3rem] [@media(min-width:768px)_and_(max-height:820px)]:text-[2.5rem]"
+            className="text-center font-display text-[2.25rem] leading-[1.05] text-ink sm:text-[3rem] lg:text-[3.25rem] [@media(min-width:768px)_and_(max-height:820px)]:text-[2.5rem]"
           >
             Femicidul în România
           </h1>

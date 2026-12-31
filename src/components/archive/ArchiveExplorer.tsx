@@ -149,7 +149,7 @@ export function ArchiveExplorer({ cases, years, coverageGaps, minDate, maxDate }
         >
           <SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden />
           {filtersOpen ? "Ascunde filtrele" : "Filtre"}
-          {filterCount > 0 && <span className="tabular text-burgundy">({filterCount})</span>}
+          {filterCount > 0 && <span className="tabular">({filterCount})</span>}
         </button>
       </div>
 

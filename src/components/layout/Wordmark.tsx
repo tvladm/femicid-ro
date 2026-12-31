@@ -12,7 +12,7 @@ interface WordmarkProps {
  */
 export function Wordmark({ className = "", asLink = true }: WordmarkProps) {
   const mark = (
-    <span className={`font-serif text-[1.5rem] leading-none font-medium tracking-[-0.025em] ${className}`}>
+    <span className={`font-serif text-[1.625rem] leading-none font-semibold tracking-[-0.035em] ${className}`}>
       <span className="text-ink">femicid</span>
       <span className="text-burgundy">.ro</span>
     </span>

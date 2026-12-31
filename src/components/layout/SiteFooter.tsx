@@ -21,7 +21,7 @@ interface SiteFooterProps {
  */
 export function SiteFooter({ demo }: SiteFooterProps) {
   return (
-    <footer className="mt-24 border-t border-line">
+    <footer className="mt-20 border-t-2 border-ink">
       <Container className="grid gap-10 py-12 md:grid-cols-[minmax(0,1fr)_auto] md:gap-16">
         <div className="max-w-sm">
           <Wordmark />

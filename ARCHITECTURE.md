@@ -53,9 +53,10 @@ app/cazuri/page.tsx      static shell (heading, last update) + <Suspense>
             ├─ ArchiveFiltersPanel   selects / date inputs → pushState
             └─ ArchiveResults        count (live region), tags, month groups, Pagination (<a href>)
 app/statistici/page.tsx  same pattern → StatisticsExplorer (client)
-  ├─ ColumnChart / CumulativeChart   SVG at measured pixel width, hover + arrow-key readout
-  ├─ BarList / TriStateRow           HTML bars (scale with text)
-  └─ TableView                       <details> table for every chart
+  ├─ YearCalendar                    one row per year, one column per month; months link to the archive
+  ├─ CountyMap                       small map, pointer shortcut for the county filter
+  ├─ Units                           the marks: one mark = one case (columns, rows, grid)
+  └─ StatParts                       section frame and data tables (one <details> with every figure)
 ```
 
 - **URL state** uses `window.history.pushState/replaceState`, which Next.js
@@ -248,11 +249,14 @@ comparability across periods; `NO_COVERAGE_STYLE` for missing coverage (hatched)
 
 ## Charts
 
-Hand-built SVG/HTML, no chart library. Colour roles in `src/lib/statistics/chart.ts`:
-accent (burgundy) for the data being read, a lighter step for incomplete periods,
-warm gray for comparison/"no", light gray for unknown — checked for contrast and
-colour-vision separation against the page background. Every chart has a text
-alternative (table view) and keyboard access; tooltips never gate values.
+Hand-built HTML/SVG, no chart library. One mark is one documented case (or one
+victim, where the text says so), so the small numbers can be counted and need no
+axis; above 40 marks a row or column becomes a solid bar (`Units.tsx`). Colour
+roles are tokens in `globals.css`: burgundy for the cases being read, gray for
+another answer or for years shown as context, hollow marks for information that
+was not reported. Every value is printed next to its marks, so nothing depends on
+hovering, and all figures are repeated as tables at the end of the page. A grid is
+not drawn when its squares would reveal a suppressed count.
 
 ## Testing
 
@@ -264,7 +268,7 @@ alternative (table view) and keyboard access; tooltips never gate values.
   states, multi-source expansion, recent-case ordering, keyboard access, mobile
   bottom sheet, overflow, 404, console cleanliness; archive search/filters/URL
   sync/back button/pagination focus; statistics filters, partial-year labels,
-  table views, keyboard chart readout, small-group suppression, CSV download;
+  month links, map filter, data tables, small-group suppression, CSV download;
   axe-core WCAG 2.1 A/AA scans (`accessibility.spec.ts`, plus mobile).
 - `tests/integration` (`npm run test:db`) — against a throwaway database on
   the local Supabase stack: privileges of the application role, append-only

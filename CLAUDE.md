@@ -91,7 +91,7 @@ production must never use demo data silently.
 - `src/lib/formatting/*` — Romanian dates (no `Date` parsing of stored dates),
   plural grammar ("20 de cazuri"), summary sentences.
 - `src/lib/statistics/*` — pure aggregation (`aggregate.ts` for the map, `stats.ts` for
-  /statistici); every displayed number comes from here. `chart.ts` holds chart colours.
+  /statistici); every displayed number comes from here. Mark colours are tokens in `globals.css`.
 - `src/lib/classification/categories.ts` — age groups, relationships, area types,
   Romanian labels and URL slugs (shared by archive and statistics).
 - `src/lib/archive/filters.ts` — archive URL format, search normalization, filtering,
@@ -127,8 +127,11 @@ production must never use demo data silently.
 
 Editorial, calm, airy; the map is the centerpiece and must stay large. No KPI
 cards, gradients, glassmorphism, emojis, heavy shadows, pill shapes, or sensational
-imagery. Newsreader (serif headings) + Inter (UI). Burgundy is an accent, not a
-fill colour for chrome. All UI text in Romanian with comma-below ș/ț; code and docs
+imagery. Black ink on white; Newsreader headings (`font-display`, optical-size axis)
++ Inter (UI). Burgundy means a documented case (map, chart marks, the count); rules,
+links, buttons and navigation are ink. On /statistici one mark is one case: print the
+value next to the marks, state the finding with its denominator in words, and do not
+add a second chart for something a chart on the page already shows. All UI text in Romanian with comma-below ș/ț; code and docs
 in English.
 
 ## Data & privacy rules

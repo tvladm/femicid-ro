@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { forwardRef } from "react";
-import { ArrowRight, ArrowUpRight, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { CaseDate, PublishedOn } from "@/components/cases/CaseDate";
+import { HeadlineText } from "@/components/cases/CaseRow";
 import { ExternalLink } from "@/components/cases/ExternalLink";
 import type { PublicCase } from "@/lib/data/public-case";
 import type { County } from "@/lib/geography/counties";
@@ -38,7 +39,7 @@ export const CountyCasesPanel = forwardRef<HTMLHeadingElement, CountyCasesPanelP
             ref={headingRef}
             id={titleId}
             tabIndex={-1}
-            className="font-serif text-[1.5rem] leading-tight font-medium tracking-[-0.01em] text-ink outline-none"
+            className="font-display text-[1.625rem] leading-tight text-ink outline-none"
           >
             {county.name}
           </h2>
@@ -75,7 +76,7 @@ export const CountyCasesPanel = forwardRef<HTMLHeadingElement, CountyCasesPanelP
       <div className="border-t border-line px-5 py-3">
         <Link
           href={archiveHref}
-          className="group inline-flex items-center gap-1.5 text-[0.875rem] font-medium text-burgundy hover:text-burgundy-dark"
+          className="group inline-flex items-center gap-1.5 text-[0.875rem] font-medium text-ink underline-offset-4 hover:underline"
         >
           Vezi toate cazurile din {county.name}
           <ArrowRight size={15} strokeWidth={1.75} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
@@ -101,15 +102,9 @@ function CaseListItem({ item }: { item: PublicCase }) {
       </p>
       <ExternalLink
         href={item.primarySource.url}
-        className="group mt-1 block text-[0.9375rem] leading-snug font-medium text-ink transition-colors hover:text-burgundy"
+        className="group mt-1 block text-[0.9375rem] leading-snug font-medium text-ink underline-offset-[0.2em] hover:underline hover:decoration-1"
       >
-        {item.title}
-        <ArrowUpRight
-          size={14}
-          strokeWidth={2}
-          aria-hidden
-          className="ml-1 inline-block -translate-y-px text-muted transition-colors group-hover:text-burgundy"
-        />
+        <HeadlineText title={item.title} size={14} />
       </ExternalLink>
     </li>
   );

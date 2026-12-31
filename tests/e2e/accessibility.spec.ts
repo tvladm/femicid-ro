@@ -45,7 +45,7 @@ test.describe("accessibility (axe-core)", () => {
 
   test("statistics table views have no violations", async ({ page }) => {
     await page.goto("/statistici?an=2025");
-    for (const toggle of await page.getByText("Vezi datele ca tabel").all()) await toggle.click();
+    await page.getByText("Vezi datele ca tabele").click();
     const violations = await scan(page);
     expect(violations, violations.join("\n")).toEqual([]);
   });

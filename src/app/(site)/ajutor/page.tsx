@@ -51,9 +51,9 @@ const HELPLINES: Helpline[] = [
 export default function HelpPage() {
   return (
     <main>
-      <Container className="pt-14 pb-24 sm:pt-20">
+      <Container className="pt-10 pb-16 sm:pt-14">
         <div className="max-w-[46rem]">
-          <h1 className="font-serif text-[2.5rem] leading-[1.1] font-normal tracking-[-0.02em] text-ink sm:text-[3rem]">
+          <h1 className="font-display text-[2.75rem] leading-[1.02] text-ink sm:text-[3.5rem]">
             Ai nevoie de ajutor?
           </h1>
           <p className="mt-5 text-[1.125rem] leading-relaxed text-ink-2">
@@ -61,12 +61,12 @@ export default function HelpPage() {
             Nu trebuie să ai dovezi și nu trebuie să ai certitudinea că situația este „suficient de gravă” pentru a cere ajutor.
           </p>
 
-          <ul className="mt-10 border-t border-line">
+          <ul className="mt-10 border-t-2 border-ink">
             {HELPLINES.map((h) => (
               <li key={h.tel} className="grid gap-2 border-b border-line py-6 sm:grid-cols-[13.5rem_minmax(0,1fr)] sm:gap-8">
                 <a
                   href={`tel:${h.tel}`}
-                  className="tabular font-serif text-[2rem] leading-none font-normal whitespace-nowrap text-burgundy hover:text-burgundy-dark"
+                  className="font-display text-[2rem] leading-none whitespace-nowrap text-ink underline-offset-4 hover:underline"
                   aria-label={`Sună la ${h.number}`}
                 >
                   {h.number}
@@ -80,8 +80,8 @@ export default function HelpPage() {
             ))}
           </ul>
 
-          <section aria-labelledby="ordin-titlu" className="mt-12">
-            <h2 id="ordin-titlu" className="font-serif text-[1.625rem] font-normal text-ink">
+          <section aria-labelledby="ordin-titlu" className="mt-12 border-t-2 border-ink pt-4">
+            <h2 id="ordin-titlu" className="font-display text-[1.75rem] leading-tight text-ink">
               Ordinul de protecție
             </h2>
             <p className="mt-3 text-[1rem] leading-relaxed text-ink-2">
@@ -91,7 +91,7 @@ export default function HelpPage() {
             </p>
           </section>
 
-          <section aria-labelledby="iesire-titlu" className="mt-12 rounded-sm border border-line bg-surface p-5 sm:p-6">
+          <section aria-labelledby="iesire-titlu" className="mt-12 bg-wash p-5 sm:p-6">
             <h2 id="iesire-titlu" className="text-[1.0625rem] font-medium text-ink">
               Despre butonul „Ieșire rapidă”
             </h2>

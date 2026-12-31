@@ -30,7 +30,7 @@ const PAGE = `<!DOCTYPE html>
 <title>Femicid România — în pregătire</title>
 <style>
   body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-         background: #fbfaf8; color: #1c1c1c; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+         background: #ffffff; color: #161616; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width: 34rem; padding: 3rem 1.5rem; }
   p.mark { margin: 0 0 1.5rem; color: #8b1e3f; font-weight: 600; letter-spacing: .01em; }
   h1 { margin: 0 0 1rem; font: 400 2rem/1.2 Georgia, "Times New Roman", serif; }

@@ -255,39 +255,6 @@ export function yearlySeries(cases: readonly PublicCase[], county: CountyCode | 
   return out;
 }
 
-export interface CumulativeSeries {
-  year: number;
-  /** Running total at the end of each month (index 0 = January); `null` after the cut-off. */
-  values: (number | null)[];
-}
-
-/** Running yearly totals by month, for comparing the pace of each year. */
-export function cumulativeByMonth(cases: readonly PublicCase[], county: CountyCode | null, years: readonly number[], cutoff: string): CumulativeSeries[] {
-  const cutoffMonth = monthOf(cutoff);
-  return years.map((year) => {
-    const scoped = filterScope(cases, { period: { kind: "year", year }, county });
-    const perMonth = Array.from({ length: 12 }, () => 0);
-    let undated = 0;
-    for (const c of scoped) {
-      if (c.referenceDate.length >= 7) perMonth[Number(c.referenceDate.slice(5, 7)) - 1] += 1;
-      else undated += 1;
-    }
-    let running = 0;
-    const values = perMonth.map((n, i) => {
-      if (monthKey(year, i + 1) > cutoffMonth) return null;
-      running += n;
-      return running;
-    });
-    // Cases dated only to the year are added at the end of the year (or at the
-    // cut-off for the current year) so the final total matches the yearly count.
-    if (undated > 0) {
-      const lastIndex = values.reduce<number>((acc, v, i) => (v !== null ? i : acc), -1);
-      if (lastIndex >= 0) values[lastIndex] = (values[lastIndex] ?? 0) + undated;
-    }
-    return { year, values };
-  });
-}
-
 // ---------------------------------------------------------------------------
 // Geography
 // ---------------------------------------------------------------------------
@@ -304,6 +271,24 @@ export function countyRanking(scoped: readonly PublicCase[]): CountyCount[] {
   return [...counts.entries()]
     .map(([code, count]) => ({ code, count }))
     .sort((a, b) => b.count - a.count || getCounty(a.code).name.localeCompare(getCounty(b.code).name, "ro"));
+}
+
+export interface CountyTier {
+  /** Incidents in each county of the tier. */
+  count: number;
+  codes: CountyCode[];
+}
+
+/** Counties grouped by their number of incidents, most first; counties without cases are left out. */
+export function countyTiers(ranking: readonly CountyCount[]): CountyTier[] {
+  const tiers: CountyTier[] = [];
+  for (const { code, count } of ranking) {
+    if (count === 0) continue;
+    const last = tiers[tiers.length - 1];
+    if (last?.count === count) last.codes.push(code);
+    else tiers.push({ count, codes: [code] });
+  }
+  return tiers;
 }
 
 // ---------------------------------------------------------------------------
@@ -416,6 +401,13 @@ export function isSuppressed(count: number, opts: { minorGroup?: boolean; narrow
 export function share(count: number, denominator: number): number | null {
   if (denominator <= 0) return null;
   return Math.round((count / denominator) * 100);
+}
+
+/** The category with the most units among the known ones; `null` for a tie or no data. */
+export function largestCategory<K extends string>(d: Distribution<K>, unknownKey: K): CategoryCount<K> | null {
+  const [first, second] = d.categories.filter((c) => c.key !== unknownKey).sort((a, b) => b.count - a.count);
+  if (!first || first.count === 0 || first.count === second?.count) return null;
+  return first;
 }
 
 /** Newest case date in the scope, useful for "date până la" captions. */

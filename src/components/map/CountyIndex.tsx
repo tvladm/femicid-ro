@@ -31,7 +31,7 @@ export function CountyIndex({ counts, noCoverage, periodLabel, onSelect }: Count
                 <button
                   type="button"
                   onClick={() => onSelect(c.code)}
-                  className="flex min-h-9 w-full items-center justify-between gap-3 border-b border-line/70 text-left text-[0.875rem] text-ink hover:text-burgundy"
+                  className="flex min-h-9 w-full items-center justify-between gap-3 border-b border-line/70 text-left text-[0.875rem] text-ink hover:underline"
                 >
                   <span>{c.name}</span>
                   <span className="tabular text-ink-2">{missing ? "—" : counts[c.code]}</span>

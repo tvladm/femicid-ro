@@ -7,7 +7,8 @@ const newsreader = Newsreader({
   subsets: ["latin", "latin-ext"],
   variable: "--font-newsreader",
   display: "swap",
-  style: ["normal", "italic"],
+  // Optical size: headings get the display cut, small text the text cut.
+  axes: ["opsz"],
 });
 
 const inter = Inter({
@@ -40,7 +41,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fbfaf8",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

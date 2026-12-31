@@ -4,7 +4,6 @@ import { StatisticsExplorer } from "@/components/statistics/StatisticsExplorer";
 import { Container } from "@/components/ui/Container";
 import { isDemoMode } from "@/lib/config/site";
 import { getPublishedData } from "@/lib/data/published";
-import { formatRomanianDate } from "@/lib/formatting/dates";
 
 export const metadata: Metadata = {
   title: "Statistici",
@@ -19,19 +18,10 @@ export default async function StatisticsPage({ searchParams }: PageProps<"/stati
 
   return (
     <main>
-      <Container className="pt-12 pb-20 sm:pt-16">
-        <header className="max-w-[46rem]">
-          <h1 className="font-serif text-[2.5rem] leading-[1.1] font-normal tracking-[-0.02em] text-ink sm:text-[3rem]">Statistici</h1>
-          <p className="mt-4 text-[1.0625rem] leading-relaxed text-ink-2 sm:text-[1.125rem]">
-            O privire de ansamblu asupra cazurilor documentate: cum au evoluat în timp, unde au avut loc și ce se știe despre victime și
-            autori. Cifrele includ doar cazurile documentate din surse publice și nu reprezintă numărul total al femicidelor din România.
-          </p>
-          <p className="mt-3 text-[0.875rem] text-muted">
-            Date până la <time dateTime={cutoff}>{formatRomanianDate(cutoff)}</time>
-          </p>
-        </header>
+      <Container className="pt-10 pb-8 sm:pt-14">
+        <h1 className="font-display text-[2.75rem] leading-none text-ink sm:text-[3.5rem]">Statistici</h1>
 
-        <div className="mt-10 sm:mt-12">
+        <div className="mt-6 sm:mt-8">
           <Suspense fallback={<p className="text-[0.9375rem] text-ink-2">Se încarcă statisticile…</p>}>
             <RequestTime searchParams={searchParams}>
               <StatisticsExplorer

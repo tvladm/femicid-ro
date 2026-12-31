@@ -7,10 +7,11 @@ import {
   ageDistribution,
   compareWithPreviousYear,
   countyRanking,
+  countyTiers,
   coveredMonths,
-  cumulativeByMonth,
   filterScope,
   isSuppressed,
+  largestCategory,
   monthlySeries,
   monthsBetween,
   overview,
@@ -79,15 +80,6 @@ describe("time series", () => {
     ]);
   });
 
-  it("cumulative totals end at the yearly totals", () => {
-    const series = cumulativeByMonth(cases, null, [2024, 2025, 2026], cutoff);
-    expect(series.map((s) => s.values.filter((v) => v !== null).at(-1))).toEqual([41, 48, 46]);
-    for (const s of series) {
-      const values = s.values.filter((v): v is number => v !== null);
-      for (let i = 1; i < values.length; i++) expect(values[i]).toBeGreaterThanOrEqual(values[i - 1]);
-    }
-  });
-
   it("compares equivalent spans and refuses multi-year or out-of-range comparisons", () => {
     const cmp = compareWithPreviousYear(cases, y2026, range, cutoff)!;
     expect(cmp).toMatchObject({ year: 2026, previousYear: 2025, current: 46, throughMonthDay: "12-15", fullYear: false });
@@ -105,6 +97,26 @@ describe("distributions", () => {
     expect(ranking).toHaveLength(42);
     expect(ranking[0].code).toBe("B");
     expect(ranking.reduce((s, r) => s + r.count, 0)).toBe(summarize(cases, { kind: "all" }).assignedToCounty);
+  });
+
+  it("groups counties with the same count and leaves out those without cases", () => {
+    const ranking = countyRanking(filterScope(cases, y2026));
+    const tiers = countyTiers(ranking);
+    expect(tiers[0]).toEqual({ count: 12, codes: ["B"] });
+    expect(tiers.map((t) => t.count)).toEqual([...new Set(ranking.map((r) => r.count).filter((n) => n > 0))]);
+    expect(tiers.reduce((s, t) => s + t.count * t.codes.length, 0)).toBe(ranking.reduce((s, r) => s + r.count, 0));
+    expect(countyTiers([])).toEqual([]);
+  });
+
+  it("names the largest known group only when there is one", () => {
+    const d = (counts: Record<string, number>) => ({
+      categories: Object.entries(counts).map(([key, count]) => ({ key, label: key, count })),
+      total: 0,
+      known: 0,
+    });
+    expect(largestCategory(d({ a: 2, b: 5, unknown: 9 }), "unknown")?.key).toBe("b");
+    expect(largestCategory(d({ a: 5, b: 5, unknown: 1 }), "unknown")).toBeNull();
+    expect(largestCategory(d({ a: 0, b: 0, unknown: 4 }), "unknown")).toBeNull();
   });
 
   it("counts ages per victim and keeps unknown as its own group", () => {
@@ -149,13 +161,9 @@ describe("privacy and presentation", () => {
   });
 });
 
-describe("chart helpers", () => {
-  it("produces clean integer ticks", async () => {
-    const { niceTicks, formatDecimal } = await import("@/lib/statistics/chart");
-    expect(niceTicks(7)).toEqual([0, 2, 4, 6, 8]);
-    expect(niceTicks(3)).toEqual([0, 1, 2, 3]);
-    expect(niceTicks(46)).toEqual([0, 20, 40, 60]);
-    expect(niceTicks(0)).toEqual([0, 1]);
+describe("number formatting", () => {
+  it("uses one decimal and the Romanian comma", async () => {
+    const { formatDecimal } = await import("@/lib/statistics/chart");
     expect(formatDecimal(46 / 12)).toBe("3,8");
   });
 });

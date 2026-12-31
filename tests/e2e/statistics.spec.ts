@@ -2,14 +2,12 @@ import { expect, test } from "@playwright/test";
 import { trackConsole } from "./helpers";
 
 test.describe("statistics", () => {
-  test("shows the overview for all periods without console errors", async ({ page }) => {
+  test("opens with the total for all periods, without console errors", async ({ page }) => {
     const consoleTracker = trackConsole(page);
     await page.goto("/statistici");
     await expect(page.getByRole("radio", { name: "Toate perioadele" })).toHaveAttribute("aria-checked", "true");
-    const figures = page.locator("dl > div");
-    await expect(figures.first()).toContainText("Incidente documentate");
-    await expect(figures.first().locator("dd").first()).toHaveText("135");
-    await expect(page.getByText("Pentru o comparație între perioade echivalente, selectează un an.")).toBeVisible();
+    await expect(page.getByText("Din 2024 până la 15 decembrie 2026 au fost documentate 135 de cazuri.")).toBeVisible();
+    await expect(page.getByText(/În ele sunt documentate 121 de victime; în 16 cazuri numărul victimelor nu este cunoscut/)).toBeVisible();
     await page.waitForLoadState("networkidle");
     consoleTracker.expectClean();
   });
@@ -18,40 +16,54 @@ test.describe("statistics", () => {
     await page.goto("/statistici");
     await page.getByRole("radio", { name: "2026" }).click();
     await expect(page).toHaveURL(/\?an=2026$/);
-    await expect(page.locator("dl > div").first().locator("dd").first()).toHaveText("46");
-    await expect(page.getByText(/În perioada 1 ianuarie – 15 decembrie 2026 au fost documentate 46 de cazuri/)).toBeVisible();
+    await expect(
+      page.getByText("Din 1 ianuarie până la 15 decembrie 2026 au fost documentate 46 de cazuri, față de 45 în aceeași perioadă din 2025."),
+    ).toBeVisible();
     await page.getByLabel("Județ", { exact: true }).selectOption("CJ");
     await expect(page).toHaveURL(/\?judet=cluj&an=2026$/);
-    await expect(page.locator("dl > div").first().locator("dd").first()).toHaveText("6");
+    await expect(page.getByText(/^În județul Cluj, din 1 ianuarie până la 15 decembrie 2026 au fost documentate 6 cazuri/)).toBeVisible();
   });
 
-  test("marks the current year as incomplete", async ({ page }) => {
+  test("shows an unfinished year next to the same span of earlier years", async ({ page }) => {
     await page.goto("/statistici");
-    await expect(page.getByText(/2026 este un an incomplet/)).toBeVisible();
+    const years = page.locator("section[aria-labelledby=evolutie] > div > ol > li");
+    await expect(years).toHaveCount(3);
+    await expect(years.nth(0)).toContainText("202646 de cazuripână la 15 decembrie");
+    await expect(years.nth(1)).toContainText("202548 de cazuri45 până la 15 decembrie");
   });
 
-  test("every chart has a table alternative", async ({ page }) => {
-    await page.goto("/statistici?an=2025");
-    const toggles = page.getByText("Vezi datele ca tabel");
-    expect(await toggles.count()).toBeGreaterThanOrEqual(7);
-    await toggles.first().click();
-    await expect(page.locator("table").first()).toBeVisible();
-    await expect(page.locator("table").first().locator("tbody tr")).toHaveCount(12);
+  test("a month opens exactly the cases it counts", async ({ page }) => {
+    await page.goto("/statistici?judet=cluj");
+    await page.getByRole("link", { name: "ianuarie 2026: 2 cazuri. Vezi cazurile" }).click();
+    await expect(page).toHaveURL(/\/cazuri\?judet=cluj&an=2026&luna=1$/);
+    await expect(page.locator("#rezultate-titlu")).toHaveText("2 cazuri");
   });
 
-  test("chart values are reachable from the keyboard", async ({ page }) => {
-    await page.goto("/statistici?an=2025");
-    // Key handlers attach on hydration.
+  test("the small map selects and clears a county", async ({ page }) => {
+    await page.goto("/statistici?an=2026");
     await page.waitForLoadState("networkidle");
-    const chart = page.locator("figure").first().locator("[role=group]");
-    await chart.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(chart.locator("p[aria-live]")).toHaveText(/^ianuarie 2025: \d+ (caz|cazuri)$/);
+    const map = page.locator("section[aria-labelledby=geografie] svg").last();
+    const cluj = map.locator('path[data-code="CJ"]');
+    await cluj.click();
+    await expect(page).toHaveURL(/\?judet=cluj&an=2026$/);
+    await expect(page.getByLabel("Județ", { exact: true })).toHaveValue("CJ");
+    await cluj.click();
+    await expect(page).toHaveURL(/\?an=2026$/);
+  });
+
+  test("every figure is also available as a table", async ({ page }) => {
+    await page.goto("/statistici?an=2025");
+    await page.getByText("Vezi datele ca tabele").click();
+    const tables = page.locator("section[aria-labelledby=cum-citim] table");
+    await expect(tables).toHaveCount(6);
+    await expect(tables.first()).toBeVisible();
+    await expect(tables.first().locator("tbody tr")).toHaveCount(12);
+    await expect(tables.first().locator("tfoot tr").first()).toHaveText("Total464841");
   });
 
   test("small groups are suppressed in a single county", async ({ page }) => {
     await page.goto("/statistici?judet=cluj");
-    await expect(page.locator("#varsta").locator("..").getByText("1–2").first()).toBeVisible();
+    await expect(page.locator("section[aria-labelledby=varsta]").getByText("1–2", { exact: true }).first()).toBeVisible();
   });
 
   test("downloads aggregated CSV labelled as demo data", async ({ page }) => {

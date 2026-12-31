@@ -35,12 +35,12 @@ export function ArchiveFiltersPanel({ filters, years, minDate, maxDate, onChange
   return (
     <div className="border-t border-line pt-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:border-t-0 lg:pt-0">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-[0.8125rem] font-medium tracking-[0.06em] text-ink-2 uppercase">Filtre</h2>
+        <h2 className="text-[1rem] font-semibold text-ink">Filtre</h2>
         {count > 0 && (
           <button
             type="button"
             onClick={onReset}
-            className="text-[0.875rem] font-medium text-burgundy underline-offset-4 hover:text-burgundy-dark hover:underline"
+            className="link-underline text-[0.875rem] text-ink"
           >
             Resetează filtrele
           </button>
@@ -98,7 +98,7 @@ export function ArchiveFiltersPanel({ filters, years, minDate, maxDate, onChange
         className="mt-5 inline-flex items-center gap-1.5 text-[0.875rem] font-medium text-ink-2 hover:text-ink"
       >
         Mai multe filtre
-        {moreCount > 0 && <span className="tabular text-burgundy">({moreCount})</span>}
+        {moreCount > 0 && <span className="tabular text-ink">({moreCount})</span>}
         <ChevronDown
           size={15}
           strokeWidth={1.75}

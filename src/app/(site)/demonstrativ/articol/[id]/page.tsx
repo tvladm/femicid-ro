@@ -46,7 +46,7 @@ export default async function DemoArticlePage({ params }: { params: Promise<{ id
           <p className="mt-6 text-[0.875rem] text-muted">
             {article.publicationName} · <time dateTime={article.publishedOn}>{formatRomanianDate(article.publishedOn)}</time>
           </p>
-          <h1 className="mt-2 font-serif text-[2rem] leading-[1.15] font-normal tracking-[-0.015em] text-ink sm:text-[2.5rem]">
+          <h1 className="mt-2 font-display text-[2rem] leading-[1.1] text-ink sm:text-[2.5rem]">
             {article.title}
           </h1>
           <p className="mt-6 text-[1.0625rem] leading-relaxed text-ink-2">

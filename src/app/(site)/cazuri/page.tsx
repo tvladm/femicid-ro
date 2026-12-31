@@ -18,7 +18,7 @@ export default async function CasesPage({ searchParams }: PageProps<"/cazuri">) 
     <main>
       <Container className="pt-12 pb-20 sm:pt-16">
         <header className="max-w-[46rem]">
-          <h1 className="font-serif text-[2.5rem] leading-[1.1] font-normal tracking-[-0.02em] text-ink sm:text-[3rem]">Cazuri</h1>
+          <h1 className="font-display text-[2.75rem] leading-[1.02] text-ink sm:text-[3.5rem]">Cazuri</h1>
           <p className="mt-4 text-[1.0625rem] leading-relaxed text-ink-2 sm:text-[1.125rem]">
             Toate cazurile documentate și publicate pe platformă. Fiecare caz corespunde unui singur incident, indiferent de
             numărul de articole, iar titlurile trimit către sursele publice originale.

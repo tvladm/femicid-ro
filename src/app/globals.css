@@ -2,22 +2,27 @@
 
 /*
  * femicid.ro design tokens.
- * Light editorial palette with restrained burgundy accents. Text colours are
- * tuned for WCAG AA contrast on the page background (#FBFAF8).
+ * Black ink on white paper. Burgundy has one meaning: a documented case (map
+ * fills, chart marks, the case count). Rules, buttons and navigation use ink.
+ * Text colours are tuned for WCAG AA contrast on the page background.
  */
 @theme {
-  --color-page: #fbfaf8;
+  --color-page: #ffffff;
   --color-surface: #ffffff;
-  --color-ink: #1c1c1c;
-  --color-ink-2: #55514e; /* secondary text, 7.4:1 */
-  --color-muted: #6b6662; /* muted text, 5.4:1 */
-  --color-line: #e7e4e2;
-  --color-line-strong: #d4cfcb;
-  --color-wash: #f3f1ee;
+  --color-ink: #161616;
+  --color-ink-2: #4c4c4a; /* secondary text, 8.6:1 */
+  --color-muted: #6a6a67; /* muted text, 5.4:1 */
+  --color-line: #e2e2df;
+  --color-line-strong: #c4c4c0;
+  --color-wash: #f4f4f2;
   --color-burgundy: #8b1e3f;
   --color-burgundy-dark: #63132d;
   --color-burgundy-soft: #f7e9ed;
   --color-map-bg: #edebe9;
+  /* Chart marks beside burgundy: another answer, and years shown for context. */
+  --color-mark-other: #868682;
+  --color-mark-context: #b0b0ab;
+  --color-mark-unknown: #a0a09b;
 
   --font-serif: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -66,10 +71,22 @@
 
   /* Visible, consistent keyboard focus. */
   :focus-visible {
-    outline: 2px solid var(--color-burgundy);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
     border-radius: 2px;
   }
+}
+
+/*
+ * Headings: Newsreader with its optical-size axis, so large sizes use the
+ * sharper display cut instead of an enlarged text cut.
+ */
+@utility font-display {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-weight: 500;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
 }
 
 /* Numbers in data contexts align vertically. */
@@ -82,7 +99,7 @@
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
   transition: text-decoration-color 150ms ease;
 }
 .link-underline:hover {
@@ -134,14 +151,13 @@
   color: var(--color-muted);
 }
 .prose-editorial a:not([class]) {
-  color: var(--color-burgundy);
+  color: var(--color-ink);
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
 }
 .prose-editorial a:not([class]):hover {
-  color: var(--color-burgundy-dark);
   text-decoration-color: currentColor;
 }
 }

@@ -65,7 +65,7 @@ export function PeriodSelector({ options, value, onChange, label = "Perioada afi
       <span id={labelId} className="sr-only">
         {label}
       </span>
-      <div role="radiogroup" aria-labelledby={labelId} className="flex items-center gap-1 border-b border-line">
+      <div role="radiogroup" aria-labelledby={labelId} className="flex items-center gap-1">
         {options.map((o, i) => {
           const checked = o.key === value;
           return (
@@ -80,10 +80,10 @@ export function PeriodSelector({ options, value, onChange, label = "Perioada afi
               tabIndex={checked ? 0 : -1}
               onClick={() => onChange(o.key)}
               onKeyDown={onKeyDown}
-              className={`tabular relative -mb-px min-h-10 px-2.5 text-[0.875rem] transition-colors duration-150 sm:px-3 ${
+              className={`tabular relative -mb-px min-h-10 px-2.5 text-[0.9375rem] transition-colors duration-150 sm:px-3 ${
                 checked
-                  ? "font-medium text-ink after:absolute after:inset-x-2 after:bottom-0 after:h-[2px] after:bg-burgundy sm:after:inset-x-3"
-                  : "text-muted hover:text-ink"
+                  ? "font-semibold text-ink after:absolute after:inset-x-2 after:bottom-1 after:h-[2px] after:bg-ink sm:after:inset-x-3"
+                  : "text-ink-2 hover:text-ink"
               }`}
             >
               {o.label}

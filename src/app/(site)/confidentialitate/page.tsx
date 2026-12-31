@@ -59,7 +59,7 @@ export default function PrivacyPage() {
       <ArticleSection id="ajutor" title="Pagina de ajutor">
         <p>
           Pagina{" "}
-          <Link href="/ajutor" className="link-underline text-burgundy hover:text-burgundy-dark">
+          <Link href="/ajutor" className="link-underline text-ink">
             Ai nevoie de ajutor?
           </Link>{" "}
           nu conține niciun instrument de urmărire și nu cere nicio informație. Butonul de ieșire rapidă deschide un site neutru, dar nu șterge
@@ -82,7 +82,7 @@ export default function PrivacyPage() {
       <ArticleSection id="articole" title="Articole analizate automat">
         <p>
           Platforma caută automat articole în surse publice de știri (fluxuri RSS, fișiere sitemap, indexul GDELT; vezi{" "}
-          <Link href="/despre#automatizare" className="link-underline text-burgundy hover:text-burgundy-dark">
+          <Link href="/despre#automatizare" className="link-underline text-ink">
             Despre proiect
           </Link>
           ). Pentru fiecare articol găsit se păstrează intern doar legătura, titlul, publicația, data, rezumatul publicat de site și informațiile

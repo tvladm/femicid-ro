@@ -146,7 +146,7 @@ src/proxy.ts               Session refresh + no-store/noindex for /admin
 src/components/layout/     Header, footer, wordmark, demo notice, article page layout
 src/components/map/        Map, tooltip, popover, bottom sheet, legend, period selector
 src/components/archive/    Archive explorer, search, filters, results, pagination
-src/components/statistics/ Statistics explorer, column/line charts, bar lists, table views
+src/components/statistics/ Statistics explorer, year calendar, county map, unit marks, data tables
 src/components/cases/      Recent cases list, data note, source links
 src/components/admin/      Admin forms, tables, workflow panel, audit list, ingestion UI
 src/data/demo/             Fictional deterministic dataset (JSON)

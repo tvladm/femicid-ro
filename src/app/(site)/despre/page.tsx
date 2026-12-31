@@ -53,7 +53,7 @@ export default async function AboutPage() {
       toc={TOC}
     >
       {demo && (
-        <p className="mb-10 border-l-2 border-burgundy/60 pl-4 text-[0.9375rem] leading-relaxed">
+        <p className="mb-10 bg-wash p-4 text-[0.9375rem] leading-relaxed">
           <strong>Versiune demonstrativă.</strong> Toate cazurile, titlurile și publicațiile afișate în prezent pe platformă sunt fictive și
           servesc doar la testarea interfeței. Metodologia de mai jos descrie modul în care vor fi tratate datele reale.
         </p>
@@ -310,7 +310,7 @@ export default async function AboutPage() {
         )}
         <p>
           Dacă ești în pericol sau cunoști pe cineva care are nevoie de ajutor, consultă pagina{" "}
-          <Link href="/ajutor" className="link-underline text-burgundy hover:text-burgundy-dark">
+          <Link href="/ajutor" className="link-underline text-ink">
             Ai nevoie de ajutor?
           </Link>
           . În caz de urgență, sună la 112.

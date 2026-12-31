@@ -1,15 +1,13 @@
 "use client";
 
 import { forwardRef, useId } from "react";
-import { ArrowUpRight, ChevronDown, X } from "lucide-react";
-import { CaseDate, PublishedOn } from "@/components/cases/CaseDate";
-import { ExternalLink } from "@/components/cases/ExternalLink";
+import { ChevronDown, X } from "lucide-react";
+import { CaseRow } from "@/components/cases/CaseRow";
 import { activeFilterTags, monthGroupLabel } from "@/lib/archive/describe";
 import { activeFilterCount, type ArchiveFilters, type Page } from "@/lib/archive/filters";
 import { getAgeGroup, getArea, getRelationship } from "@/lib/classification/categories";
 import type { PublicCase } from "@/lib/data/public-case";
 import { CASE_NOUN, formatNumber, formatQuantity, quantityNoun } from "@/lib/formatting/plural";
-import { getCounty } from "@/lib/geography/counties";
 import { Pagination } from "./Pagination";
 
 interface ArchiveResultsProps {
@@ -37,13 +35,13 @@ export const ArchiveResults = forwardRef<HTMLHeadingElement, ArchiveResultsProps
 
   return (
     <section aria-labelledby="rezultate-titlu">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
           <h2
             ref={headingRef}
             id="rezultate-titlu"
             tabIndex={-1}
-            className="scroll-mt-[calc(var(--header-height)+1rem)] font-serif text-[1.75rem] leading-tight font-normal tracking-[-0.015em] text-ink outline-none"
+            className="scroll-mt-[calc(var(--header-height)+1rem)] font-display text-[1.75rem] leading-tight text-ink outline-none"
           >
             <span className="tabular">{formatNumber(total)}</span> {quantityNoun(total, CASE_NOUN)}
           </h2>
@@ -102,7 +100,7 @@ export const ArchiveResults = forwardRef<HTMLHeadingElement, ArchiveResultsProps
       )}
 
       {(coverageNote || unknownDateExcluded > 0) && (
-        <div className="mt-4 space-y-1.5 border-l-2 border-line-strong pl-3.5 text-[0.875rem] leading-relaxed text-ink-2">
+        <div className="mt-4 space-y-1.5 text-[0.875rem] leading-relaxed text-ink-2">
           {coverageNote && <p>{coverageNote}</p>}
           {unknownDateExcluded > 0 && (
             <p>
@@ -116,7 +114,7 @@ export const ArchiveResults = forwardRef<HTMLHeadingElement, ArchiveResultsProps
 
       {total === 0 ? (
         <div className="py-10">
-          <p className="font-serif text-[1.375rem] leading-snug text-ink">Niciun caz nu corespunde criteriilor selectate.</p>
+          <p className="font-display text-[1.375rem] leading-snug text-ink">Niciun caz nu corespunde criteriilor selectate.</p>
           <p className="mt-3 max-w-xl text-[0.9375rem] leading-relaxed text-ink-2">
             Încearcă o căutare mai scurtă sau elimină unele filtre. Absența cazurilor documentate nu înseamnă că astfel de
             incidente nu au avut loc.
@@ -134,11 +132,11 @@ export const ArchiveResults = forwardRef<HTMLHeadingElement, ArchiveResultsProps
       ) : (
         <div>
           {groups.map((group) => (
-            <section key={group.key} aria-labelledby={`luna-${group.key}`} className="mt-8 first:mt-6">
-              <h3 id={`luna-${group.key}`} className="text-[0.8125rem] font-medium tracking-[0.06em] text-muted uppercase">
+            <section key={group.key} aria-labelledby={`luna-${group.key}`} className="mt-10 border-t-2 border-ink pt-3 first:mt-6">
+              <h3 id={`luna-${group.key}`} className="pb-3 text-[1rem] font-semibold text-ink">
                 {group.label}
               </h3>
-              <ol className="mt-2 border-t border-line">
+              <ol>
                 {group.items.map((item) => (
                   <ArchiveCaseItem key={item.id} item={item} />
                 ))}
@@ -155,54 +153,18 @@ export const ArchiveResults = forwardRef<HTMLHeadingElement, ArchiveResultsProps
 function ArchiveCaseItem({ item }: { item: PublicCase }) {
   const details = caseDetails(item);
   return (
-    <li className="border-b border-line py-5">
-      <p className="text-[0.8125rem] leading-snug text-muted">
-        <CaseDate item={item} />
-        <span aria-hidden> · </span>
-        {item.countyCode ? getCounty(item.countyCode).name : "Județ neidentificat"}
-        {item.locality && (
-          <>
-            <span aria-hidden> · </span>
-            {item.locality}
-          </>
-        )}
-      </p>
-      <h4 className="mt-1.5">
-        <ExternalLink
-          href={item.primarySource.url}
-          className="group font-serif text-[1.1875rem] leading-snug font-normal text-ink transition-colors hover:text-burgundy sm:text-[1.25rem]"
-        >
-          {item.title}
-          <ArrowUpRight
-            size={16}
-            strokeWidth={1.75}
-            aria-hidden
-            className="ml-1.5 inline-block -translate-y-0.5 text-muted transition-colors group-hover:text-burgundy"
-          />
-        </ExternalLink>
-      </h4>
-      <div className="mt-1.5 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[0.8125rem]">
-        <p className="text-ink-2">
-          {item.primarySource.publicationName}
-          {!item.referenceIsIncidentDate && (
-            <span className="text-muted">
-              <span aria-hidden> · </span>
-              <PublishedOn date={item.primarySource.publishedOn} />
-            </span>
-          )}
-        </p>
-        {details.length > 0 && (
-          <dl className="flex flex-wrap gap-x-5 gap-y-1">
-            {details.map(([term, value]) => (
-              <div key={term} className="flex gap-1.5">
-                <dt className="text-muted">{term}:</dt>
-                <dd className="text-ink-2">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </div>
-    </li>
+    <CaseRow item={item} headingLevel="h4">
+      {details.length > 0 && (
+        <dl className="flex flex-wrap gap-x-4 gap-y-1">
+          {details.map(([term, value]) => (
+            <div key={term} className="flex gap-1.5">
+              <dt>{term}:</dt>
+              <dd className="text-ink-2">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </CaseRow>
   );
 }
 
@@ -215,9 +177,9 @@ function caseDetails(item: PublicCase): [string, string][] {
   if (item.victimCount !== null && item.victimCount > 1) out.push(["Victime", String(item.victimCount)]);
   const knownAges = [...new Set(item.victimAgeGroups.filter((g) => g !== "unknown"))];
   if (knownAges.length > 0) {
-    out.push([item.victimAgeGroups.length > 1 ? "Vârste" : "Vârsta", knownAges.map((g) => getAgeGroup(g).label).join(", ")]);
+    out.push([item.victimAgeGroups.length > 1 ? "Victimele" : "Victima", knownAges.map((g) => getAgeGroup(g).label).join(", ")]);
   }
-  if (item.relationship) out.push(["Relația cu autorul", getRelationship(item.relationship).label]);
+  if (item.relationship) out.push(["Autorul", getRelationship(item.relationship).label.toLowerCase()]);
   if (item.areaType) out.push(["Mediu", getArea(item.areaType).label.replace("Mediu ", "")]);
   return out;
 }
