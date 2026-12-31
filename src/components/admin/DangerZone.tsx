@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { deleteDraftAction, mergeAction } from "@/app/admin/actions";
+import { deleteDraftAction, mergeAction, unmergeAction } from "@/app/admin/actions";
 import { formatPartialDate } from "@/lib/formatting/dates";
 import type { AdminCaseListItem } from "@/lib/admin/cases";
 import { Alert, Button, TextField } from "./ui";
@@ -59,6 +59,23 @@ export function MergePanel({ caseId, version, candidates }: { caseId: string; ve
       <div>
         <Button type="submit" variant="danger" disabled={pending}>
           {pending ? "Se unesc…" : "Unește cazurile"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function UnmergePanel({ caseId, version }: { caseId: string; version: number }) {
+  const [state, unmerge, pending] = useActionState(unmergeAction, {});
+  return (
+    <form action={unmerge} className="mt-3 grid gap-3">
+      <input type="hidden" name="id" value={caseId} />
+      <input type="hidden" name="version" value={version} />
+      <p>Dacă este alt incident, separați-l: își primește înapoi articolele și statutul de dinainte de unire.</p>
+      {state.error && <p className="text-burgundy">{state.error}</p>}
+      <div>
+        <Button type="submit" variant="secondary" disabled={pending}>
+          {pending ? "Se separă…" : "Separă cazurile"}
         </Button>
       </div>
     </form>

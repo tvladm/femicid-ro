@@ -1,6 +1,6 @@
 import "server-only";
 import { writeAudit } from "@/lib/admin/audit";
-import { betterPrimary, chosenPrimaries, lockCaseIn, mergeLockedCases, rankedArticlesOf, rankPrimaryArticleIn, setPrimaryArticleIn, type CaseRow } from "@/lib/admin/cases";
+import { betterPrimary, chosenPrimaries, lockCaseIn, mergeLockedCases, rankedArticlesOf, rankPrimaryArticleIn, separatedPairs, setPrimaryArticleIn, type CaseRow } from "@/lib/admin/cases";
 import { AdminError } from "@/lib/admin/errors";
 import { actorLabel, AI_ACTOR, type Actor, type AdminUser } from "@/lib/auth/types";
 import { getPool, withTransaction, type Queryable } from "@/lib/db/pool";
@@ -219,6 +219,11 @@ async function mergeGroup(
     for (const { id } of current) {
       const row = await lockCaseIn(db, id);
       if (row && row.workflow_status === "published") rows.push(row);
+    }
+    // Cases that were merged once and then separated are different incidents.
+    for (const pair of await separatedPairs(db, rows.map((r) => r.id))) {
+      const [separated, from] = pair.map((id) => rows.findIndex((r) => r.id === id));
+      if (separated >= 0 && from >= 0) rows.splice(separated, 1);
     }
     if (rows.length < 2) return null;
     const articles = await rankedArticlesOf(db, rows.map((r) => r.id));

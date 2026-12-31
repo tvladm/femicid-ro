@@ -389,13 +389,21 @@ encrypted backups, private stage first).
 - [x] The AI follows the definition on /despre (partner, family, or signs of a gender-related motive);
       cases published earlier are checked once in ordinary runs, the others withdrawn, and victims
       count only women and girls killed (methodology `2026-12-v13`; tests use a fake model)
-- [ ] Owner: after the check, look through Admin → Cazuri → "Retrase" for cases withdrawn wrongly
+- [ ] Owner: after the check, look through Admin → Cazuri → "Retras" for cases withdrawn wrongly
 - [x] Admin → Cazuri: one CSV with every case (withdrawn and merged ones too) and the articles the AI
       rejected, with the recorded reason, for comparing the archive with other lists
-- [ ] Compare that file, case by case, with the femicides of 2026 reported by the press (Stop Femicidelor
-      counted 48 on 29 December 2026, the site showed 43), and correct the rule that loses real cases
+- [x] Compare that file, case by case, with the 48 femicides of 2026 counted by Stop Femicidelor (31
+      December 2026; their number 8 is not identified). 37 of their incidents are on the site. Missing:
+      one merged with another killing (fixed below), six withdrawn because they do not meet the
+      definition on /despre, two reported only by local press, which is not monitored
+- [x] Merges between reports that are months apart are looked at again by the AI, once each, and separated
+      when they are different killings; "Separă cazurile" on a merged case undoes a merge by hand
+      (tests use a fake model)
+- [ ] Owner: import the two cases reported only by local press, and withdraw the two published cases that
+      are not femicides of the covered period (an article about the law; a killing of 2024)
+- [ ] An autopsy that shows a woman was not killed does not reach her published case: the article is
+      rejected on its own (seen once, April 2026)
 - [ ] Check `src/lib/geography/cities.ts` against the official register of localities (SIRUTA)
-- [ ] Undo for a merged case (today a wrong merge can only be repaired by hand)
 - [ ] Owner: rotate `FEMICID_SYNC_SECRET` (it was pasted in a chat): Vercel + redeploy, GitHub
       secret, Supabase Vault (`vault.update_secret`)
 - [ ] Owner: stop the Adevărul archive search and disable "Adevărul (arhivă)" (owner's decision:

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AuditList } from "@/components/admin/AuditList";
 import { CaseForm } from "@/components/admin/CaseForm";
-import { DeleteDraftPanel, MergePanel } from "@/components/admin/DangerZone";
+import { DeleteDraftPanel, MergePanel, UnmergePanel } from "@/components/admin/DangerZone";
 import { FlashMessage } from "@/components/admin/FlashMessage";
 import { SourcesPanel } from "@/components/admin/SourcesPanel";
 import { StatusBadge } from "@/components/admin/StatusBadge";
@@ -24,6 +24,7 @@ const MESSAGES: Record<string, string> = {
   creat: "Ciorna a fost creată. Verificați datele, apoi trimiteți cazul la verificare.",
   "sursa-adaugata": "Articolul descoperit a fost adăugat ca sursă a acestui caz.",
   unit: "Cazurile au fost unite. Verificați detaliile acestui caz (data, victimele, relația) și completați-le din sursele mutate.",
+  separat: "Cazurile au fost separate. Verificarea duplicatelor nu le mai unește.",
 };
 
 export default async function AdminCasePage({ params, searchParams }: PageProps<"/admin/cazuri/[id]">) {
@@ -70,6 +71,7 @@ export default async function AdminCasePage({ params, searchParams }: PageProps<
               alt caz
             </Link>{" "}
             și nu mai este numărat. Este păstrat pentru istoric.
+            <UnmergePanel caseId={c.id} version={c.version} />
           </Alert>
         )}
         {c.mergedFrom.length > 0 && (

@@ -19,6 +19,7 @@ import { approveIncident, associateIncident, getIncident } from "./incident-revi
 import { caseContexts, tellingQuotes } from "./case-context";
 import { fillMissingCounties } from "./case-county";
 import { checkPublishedDefinition } from "./definition-check";
+import { recheckDistantMerges } from "./merge-check";
 import { casesToCompare, findDuplicates, type DuplicateTarget } from "./dedup";
 import {
   DiscoveryParseError,
@@ -72,6 +73,8 @@ export const MAX_ATTEMPTS = 5;
 const COUNTY_PASS_MS = 60_000;
 /** Longest time a run spends checking published cases against the definition, after the new articles. */
 const DEFINITION_PASS_MS = 150_000;
+/** Longest the second look at merges between distant reports may take in one run. */
+const MERGE_PASS_MS = 120_000;
 const MAX_LOG = 200;
 
 export type RunTrigger = "schedule" | "manual" | "import";
@@ -1146,6 +1149,10 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
         // Deferred rows stay queued; stop when nothing in this batch could advance.
         if (options.candidateIds) break;
       }
+      const merges = options.candidateIds || options.sourceId ? null : await recheckDistantMerges(ctx, Math.min(ctx.deadline, Date.now() + MERGE_PASS_MS));
+      if (merges) {
+        ctx.log("info", `Cazuri unite cu relatări la luni distanță: ${merges.checked} verificate din nou, ${merges.separated} separate, ${merges.left} rămase.`);
+      }
       const definition =
         options.candidateIds || options.sourceId ? null : await checkPublishedDefinition(ctx, Math.min(ctx.deadline, Date.now() + DEFINITION_PASS_MS));
       if (definition) {
@@ -1162,7 +1169,7 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
       if (ctx.aiRejected) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.aiRejected, QUEUED_ARTICLE_NOUN)} fără legătură cu un femicid, respinse automat.`);
       if (ctx.autoPublished) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.autoPublished, CASE_NOUN)} publicate automat.`);
       if (ctx.autoAssociated) ctx.log("info", `Analiza AI: ${formatQuantity(ctx.autoAssociated, QUEUED_ARTICLE_NOUN)} adăugate automat la cazuri existente.`);
-      if (ctx.autoPublished || ctx.autoAssociated || counties?.filled || definition?.checked) {
+      if (ctx.autoPublished || ctx.autoAssociated || counties?.filled || merges?.separated || definition?.checked) {
         try {
           revalidateTag(PUBLIC_DATA_TAG, "max");
         } catch {

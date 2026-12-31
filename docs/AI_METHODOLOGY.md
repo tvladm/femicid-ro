@@ -407,6 +407,22 @@ methodology version are skipped. The check respects the monthly budget, never
 overlaps a synchronization, and stops after about four minutes; pressing the
 button again continues with what is left.
 
+### Undoing a merge (`merge-check.ts`, `unmergeCaseIn`)
+
+Among many reports, the check once merged a killing of November with a similar
+one of March in the same city. So every synchronization looks again, once per
+merge, at the merges the AI made between cases whose dates, or first reports,
+are more than 45 days apart. The AI compares that pair alone, with the
+beginning of one article of each side, and must say whether the later report is
+about the earlier killing (its trial, an anniversary). If not, the case is
+separated. When the text of neither article could be read, the merge stays.
+
+An administrator can also press "Separă cazurile" on the page of a merged case.
+A separated case gets back its own articles and its earlier status, the kept
+case loses the facts it had taken from it, and the duplicate check never merges
+the two again. Everything is in the audit log (`case.unmerged`,
+`case.merge_released`, `case.merge_confirmed`).
+
 ### New reports of a recorded case
 
 Before the AI's femicide verdict publishes a new case, the report is compared
@@ -460,6 +476,10 @@ deleted after 12 months, failed ones after 90 days.
   rejected as probably an older case, so such a case can be missed.
 
 ## Changelog
+
+- **31 December 2026, no new version** (prompts, schema and validation are
+  unchanged): merges between reports that are months apart get a second look, and
+  a merge can be undone (see "Undoing a merge").
 
 - **2026-12-v13** (29 December 2026, owner's choice, after comparing the totals
   with those of a civil society monitor): the article prompt follows the

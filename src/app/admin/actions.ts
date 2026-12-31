@@ -12,6 +12,7 @@ import {
   removeArticle,
   setPrimaryArticle,
   transitionCase,
+  unmergeCase,
   updateArticle,
   updateCase,
   type MutationResult,
@@ -209,6 +210,21 @@ export async function mergeAction(_prev: ActionState, formData: FormData): Promi
   }
   if (result.publicChanged) updateTag(PUBLIC_DATA_TAG);
   redirect(`/admin/cazuri/${result.caseId}?mesaj=unit`);
+}
+
+export async function unmergeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const id = uuid.safeParse(formData.get("id"));
+  const v = version.safeParse(formData.get("version"));
+  if (!id.success || !v.success) return { error: "Cerere invalidă." };
+  let result: MutationResult;
+  try {
+    result = await unmergeCase(admin, id.data, v.data);
+  } catch (error) {
+    return fail(error);
+  }
+  if (result.publicChanged) updateTag(PUBLIC_DATA_TAG);
+  redirect(`/admin/cazuri/${result.caseId}?mesaj=separat`);
 }
 
 export async function deleteDraftAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

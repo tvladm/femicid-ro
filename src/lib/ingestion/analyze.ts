@@ -165,7 +165,8 @@ export async function analyzeMaterial(
  */
 export async function compareIncident(
   ctx: AnalysisContext,
-  candidateId: string,
+  /** Null when the report is a recorded case, not a discovered article. */
+  candidateId: string | null,
   report: IncidentSummary,
   records: IncidentSummary[],
 ): Promise<string | null | "failed"> {

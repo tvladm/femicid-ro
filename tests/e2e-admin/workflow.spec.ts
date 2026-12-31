@@ -100,6 +100,14 @@ test.describe("editorial workflow", () => {
 
     await page.goto(duplicate);
     await expect(main(page).getByText("Unit cu alt caz").first()).toBeVisible();
+
+    // A wrong merge can be undone: the case gets its article and its status back.
+    await main(page).getByRole("button", { name: "Separă cazurile" }).click();
+    await page.waitForURL(duplicate + "?mesaj=separat");
+    await expectMessage(page, /separate/i);
+    await expect(main(page).locator("#surse")).toContainText("Caz fictiv: duplicat");
+    await page.goto(keep);
+    await expect(main(page).locator("#surse")).not.toContainText("Caz fictiv: duplicat");
   });
 
   test("a never-published draft can be deleted", async ({ page }) => {

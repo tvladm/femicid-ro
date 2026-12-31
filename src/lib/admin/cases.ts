@@ -663,6 +663,122 @@ export async function mergeLockedCases(
   return { caseId: targetId, publicChanged };
 }
 
+const FILLED_COLUMNS = {
+  countyCode: "county_code",
+  locality: "locality",
+  areaType: "area_type",
+  incidentDate: "incident_date",
+  incidentDatePrecision: "incident_date_precision",
+  perpetratorRelationship: "perpetrator_relationship",
+  previousViolenceReported: "previous_violence_reported",
+  protectionOrderIssued: "protection_order_issued",
+  previousThreatsDocumented: "previous_threats_documented",
+} as const satisfies Record<string, keyof CaseRow>;
+
+/** Undoes a merge (an administrator's button): see unmergeCaseIn. */
+export async function unmergeCase(admin: AdminUser, caseId: string, version: number): Promise<MutationResult> {
+  return withTransaction(async (db) => {
+    const row = await lockCase(db, caseId);
+    if (row.version !== version) throw new AdminError(STALE);
+    return unmergeCaseIn(db, admin, row);
+  });
+}
+
+/**
+ * Undoes a merge: the case gets back the articles it had and its earlier
+ * status, and the case that kept them loses the facts the duplicate check
+ * copied from it (unless another merged case states the same). The row must
+ * already be locked. The duplicate check never merges the two again.
+ */
+export async function unmergeCaseIn(db: pg.PoolClient, admin: Actor, source: CaseRow, context: Record<string, unknown> = {}): Promise<MutationResult> {
+  if (source.workflow_status !== "merged") throw new AdminError("Cazul nu este unit cu alt caz.");
+  const { rows: merges } = await db.query<{ id: string; previous: WorkflowStatus | null; into: string; articles: string[] | null }>(
+    `select id::text as id, details->>'previousStatus' as previous, details->>'into' as into,
+            (select array_agg(x) from jsonb_array_elements_text(details->'movedArticles') x) as articles
+       from femicid.audit_logs where case_id = $1 and action = 'case.merged' order by femicid.audit_logs.id desc limit 1`,
+    [source.id],
+  );
+  const merge = merges[0];
+  if (!merge) throw new AdminError("Unirea nu apare în jurnal, deci nu poate fi desfăcută.");
+
+  // The case that kept it may have been merged further since.
+  let keeper = await lockCase(db, source.merged_into_id!);
+  for (let depth = 0; keeper.merged_into_id && depth < 10; depth++) keeper = await lockCase(db, keeper.merged_into_id);
+  const ranked = await rankedArticlesOf(db, [keeper.id]);
+  const own = ranked.filter((a) => merge.articles?.includes(a.id));
+  const rest = ranked.filter((a) => !own.includes(a));
+  if (!own.length) throw new AdminError("Articolele acestui caz nu mai sunt la cazul cu care a fost unit, deci nu poate fi separat.");
+  if (!rest.length) throw new AdminError("Cazul cu care a fost unit nu are alte articole, deci nu poate fi separat.");
+
+  if (own.some((a) => a.id === keeper.primary_article_id)) await setPrimaryArticleIn(db, admin, keeper, rest[0].id, { rule: "unmerge", ...context });
+  const ids = own.map((a) => a.id);
+  await db.query("delete from femicid.case_articles where case_id = $1 and article_id = any($2::uuid[])", [keeper.id, ids]);
+  await db.query(
+    "insert into femicid.case_articles (case_id, article_id, added_by) select $1, x, $3 from unnest($2::uuid[]) x on conflict do nothing",
+    [source.id, ids, admin.userId],
+  );
+  const restored = merge.previous && merge.previous !== "merged" ? merge.previous : "unpublished";
+  const status = restored === "published" && source.classification_status !== "meets_criteria" ? "unpublished" : restored;
+  await db.query(
+    "update femicid.cases set merged_into_id = null, workflow_status = $2, primary_article_id = $3, version = version + 1, updated_by = $4 where id = $1",
+    [source.id, status, own[0].id, admin.userId],
+  );
+
+  // The facts the keeper took in the same transaction as this merge.
+  const { rows: filled } = await db.query<{ changes: Record<string, { from: unknown; to: unknown }> }>(
+    `select f.details->'changes' as changes from femicid.audit_logs f join femicid.audit_logs m on m.id = $2 and m.occurred_at = f.occurred_at
+      where f.case_id = $1 and f.action = 'case.updated' and f.details->>'method' = 'ai_duplicate_check'`,
+    [keeper.id, merge.id],
+  );
+  const { rows: others } = await db.query<CaseRow>("select * from femicid.cases where merged_into_id = $1", [keeper.id]);
+  const changes: Record<string, { from: unknown; to: null }> = {};
+  for (const [field, change] of filled.flatMap((f) => Object.entries(f.changes))) {
+    const column = FILLED_COLUMNS[field as keyof typeof FILLED_COLUMNS];
+    if (!column || change.from !== null || keeper[column] !== change.to || source[column] !== change.to) continue;
+    if (others.some((o) => o[column] === change.to)) continue;
+    changes[field] = { from: change.to, to: null };
+  }
+  // A date and its precision go together.
+  if (!changes.incidentDate !== !changes.incidentDatePrecision) {
+    delete changes.incidentDate;
+    delete changes.incidentDatePrecision;
+  }
+  const fields = Object.keys(changes) as (keyof typeof FILLED_COLUMNS)[];
+  if (fields.length) {
+    await db.query(`update femicid.cases set ${fields.map((f) => `${FILLED_COLUMNS[f]} = null`).join(", ")} where id = $1`, [keeper.id]);
+    await writeAudit(db, actorOf(admin), { action: "case.updated", entityType: "case", entityId: keeper.id, caseId: keeper.id, details: { changes, ...context } });
+  }
+  await bumpVersion(db, keeper.id, admin);
+
+  const publicChanged = status === "published" || keeper.workflow_status === "published";
+  if (publicChanged) await touchPublicData(db);
+  await writeAudit(db, actorOf(admin), {
+    action: "case.unmerged",
+    entityType: "case",
+    entityId: source.id,
+    caseId: source.id,
+    details: { from: keeper.id, to: status, movedArticles: ids, ...context },
+  });
+  await writeAudit(db, actorOf(admin), {
+    action: "case.merge_released",
+    entityType: "case",
+    entityId: keeper.id,
+    caseId: keeper.id,
+    details: { case: source.id, movedArticles: ids, ...context },
+  });
+  return { caseId: source.id, publicChanged };
+}
+
+/** Among the given cases, the pairs that were merged and then separated: they are different incidents. */
+export async function separatedPairs(db: Queryable, caseIds: string[]): Promise<[string, string][]> {
+  const { rows } = await db.query<{ a: string; b: string }>(
+    `select distinct case_id::text as a, details->>'from' as b from femicid.audit_logs
+      where action = 'case.unmerged' and case_id = any($1::uuid[]) and details->>'from' = any($1::text[])`,
+    [caseIds],
+  );
+  return rows.map((r) => [r.a, r.b]);
+}
+
 /** Deletes a draft that was never published (a mistake); everything else is kept and unpublished instead. */
 export async function deleteDraft(admin: AdminUser, caseId: string, version: number): Promise<void> {
   await withTransaction(async (db) => {

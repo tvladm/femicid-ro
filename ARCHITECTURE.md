@@ -197,6 +197,7 @@ touch the network, the database or secrets (a unit test checks this).
 | `anthropic.ts`, `costs.ts` | Optional language-model analyser, price table, worst-case budget check |
 | `analyze.ts` | Chooses the analyser: cache → budget → model, falling back to the heuristic |
 | `src/lib/admin/case-export.ts` | Administrator download (`/admin/cazuri/descarca`): all cases and the articles the AI rejected, with reasons |
+| `merge-check.ts` | A second look, once per merge, at the AI's merges between reports that are months apart; separates different killings |
 | `definition-check.ts` | One AI check of the cases published before the AI followed the published definition: withdraws the others, corrects victims; a few cases in every run |
 | `case-county.ts` | County of cases whose articles name only a city: for later reports, and one pass over published cases per methodology version (no AI) |
 | `dedup.ts` | Duplicate scoring against cases and candidates (pure) |
