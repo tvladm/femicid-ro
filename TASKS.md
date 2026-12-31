@@ -417,7 +417,9 @@ encrypted backups, private stage first).
       became /metodologie (redirect) with folded sections; archive, help, privacy, 404, private placeholder,
       icons and the admin area in the same style. The map and the statistics open on the newest year with
       cases, so January does not start empty; public browser tests pass with the clock in 2026 and in 2027
-- [ ] Owner: look at the new interface on a phone and approve updating `main`
+- [x] Owner: approve updating `main` with the new interface (approved from pictures; live on the private
+      site since 31 December 2026)
+- [ ] Owner: look at the new interface on a real phone
 - [ ] Owner: import the two cases reported only by local press, and withdraw the two published cases that
       are not femicides of the covered period (an article about the law; a killing of 2024)
 - [ ] An autopsy that shows a woman was not killed does not reach her published case: the article is
