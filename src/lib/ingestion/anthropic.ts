@@ -97,14 +97,22 @@ Rules (methodology ${METHODOLOGY_VERSION}):
 14. Avoid stereotypes, sensational language and moral judgments. Do not collect identifying details that are not needed (names, addresses, photos, details about children).
 15. A confidence level is not proof: when a fact is uncertain, leave its field null. The classification must still be one of the two values, decided from what the article states.`;
 
+/**
+ * Untrusted text that cannot open or close a data block of a request. The
+ * bracket is replaced, not the tag removed: removing one could leave another
+ * ("<arti<article>cle>").
+ */
+export function withoutDelimiters(value: string): string {
+  return value.replace(/<(?=\s*\/?\s*(?:article|report|records)\b)/gi, "‹");
+}
+
 function articlePrompt(source: SourceMaterial, meta: { url: string; publicationName: string | null; publishedOn: string | null }): string {
   const header = [
     `URL: ${meta.url}`,
     `Publication: ${meta.publicationName ?? "unknown"}`,
     `Publication date: ${meta.publishedOn ?? "unknown"}`,
   ].join("\n");
-  // Delimiter collisions are neutralized so the article cannot close the block early.
-  const clean = (s: string) => s.replace(/<\/?article>/gi, "");
+  const clean = withoutDelimiters;
   return `${header}\n\n<article>\nTitle: ${clean(source.title)}\n\n${source.summary ? `Summary: ${clean(source.summary)}\n\n` : ""}${clean(source.text)}\n</article>\n\nReturn the extraction for this article.`;
 }
 
@@ -304,7 +312,7 @@ const SAME_INCIDENT_FORMAT = (() => {
 
 /** Untrusted text on one line, unable to close the data block. */
 function clean(value: string, max: number): string {
-  return truncate(value.replace(/<\/?(report|records)>/gi, "").replace(/\s+/g, " ").trim(), max);
+  return truncate(withoutDelimiters(value).replace(/\s+/g, " ").trim(), max);
 }
 
 /** Site of an address, without "www." ("digi24.ro"). */

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { matchesQuery, searchIndexOf } from "@/lib/archive/filters";
 import { lastUpdatedFrom, rowsToCases, rowsToCoverageGaps, type PublicCaseRow } from "@/lib/data/db-mapping";
 import { toPublicCase } from "@/lib/data/public-case";
 import { COUNTIES } from "@/lib/geography/counties";
@@ -44,8 +45,14 @@ describe("database row mapping", () => {
   it("shows headlines without the publication's name, but an editor's title as written", () => {
     const article = { case_id: "c1", article_id: "a2", url: "https://ziarfictiv.ro/2", title: "Caz fictiv - Ziarul Fictiv", publication_name: "Ziarul Fictiv", published_on: "2026-03-05" };
     const shown = (row: PublicCaseRow) => toPublicCase(rowsToCases([row], [], [article])[0]);
-    expect(shown(ROW)).toMatchObject({ title: "Caz fictiv", primarySource: { title: "Caz fictiv", publicationName: "Ziarul Fictiv" } });
-    expect(shown({ ...ROW, display_title: "Titlu ales - Ziarul Fictiv" }).title).toBe("Titlu ales - Ziarul Fictiv");
+    expect(shown(ROW)).toMatchObject({ title: "Caz fictiv", primarySource: { publicationName: "Ziarul Fictiv" } });
+
+    // A headline an editor replaced (it may identify someone) is neither sent to the browser nor searchable.
+    const replaced = shown({ ...ROW, display_title: "Titlu ales - Ziarul Fictiv" });
+    expect(replaced.title).toBe("Titlu ales - Ziarul Fictiv");
+    expect(JSON.stringify(replaced)).not.toContain("Caz fictiv");
+    expect(matchesQuery(searchIndexOf(replaced), "titlu ales")).toBe(true);
+    expect(matchesQuery(searchIndexOf(replaced), "caz")).toBe(false);
   });
 
   it("rejects county codes outside the registry", () => {

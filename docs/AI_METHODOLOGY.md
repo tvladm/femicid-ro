@@ -540,6 +540,13 @@ address imported as a case of Stop Femicidelor is always analysed again.
 
 ## Changelog
 
+- **1 January 2027, no new version** (prompts, schema and validation are
+  unchanged): links found in a source's feed, sitemap or list are used only when
+  they lead to the source's own site, also after redirects, because their
+  articles are credited to it; GDELT, a search of the whole press, is the
+  exception. Text that imitates the marks around an article in a request is
+  altered so it cannot end the article early.
+
 - **31 December 2026, no new version** (prompts, schema and validation are
   unchanged): the cases on the list of Stop Femicidelor are published whatever
   the verdict (see "Cases on the list of Stop Femicidelor"). The definition is

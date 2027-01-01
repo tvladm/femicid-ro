@@ -75,7 +75,7 @@ export function statisticsCsvRows(report: StatisticsReport, { range, cutoff, isD
     {
       section: "meta",
       category: "nota",
-      value: "Cazuri documentate din surse publice; nu reprezintă numărul total al femicidelor. Valorile <3 sunt suprimate pentru protecția datelor.",
+      value: "Cazuri documentate din surse publice; nu reprezintă numărul total al femicidelor. Valorile mici apar ca <3, ca să nu scoată în evidență o singură persoană.",
     },
     { section: "prezentare", category: "incidente", value: overview.incidents },
     { section: "prezentare", category: "victime", value: overview.victims, note: `${overview.incidentsWithUnknownVictimCount} incidente cu număr necunoscut de victime` },

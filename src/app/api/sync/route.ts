@@ -5,7 +5,8 @@ import { runSync } from "@/lib/ingestion/pipeline";
 /**
  * Scheduled synchronization endpoint, called by an external scheduler
  * (cron) with `Authorization: Bearer <FEMICID_SYNC_SECRET>`. It discovers
- * new feed articles and analyses queued candidates; it never publishes.
+ * new articles and analyses the queued ones; what the AI finds to be a
+ * femicide is published (see pipeline.ts).
  * Disabled (404) when no secret is configured or the site has no database.
  * Runs only when "schedule" is enabled in the admin settings.
  */

@@ -1,9 +1,11 @@
 # Scheduled news synchronization for a deployed femicid.ro instance.
 #
 # Calls POST /api/sync every 15 minutes. Each call discovers new articles,
-# advances historical backfill jobs and analyses queued articles; it never
-# publishes anything. Nothing happens until both repository secrets are set
-# (Settings → Secrets and variables → Actions):
+# advances historical backfill jobs and analyses queued articles; the AI's
+# decisions are published by the site itself. The job fails, and GitHub
+# e-mails its owner, when the site does not answer, when a run breaks or when
+# the AI cannot work (no credit, monthly budget spent). Nothing happens until
+# both repository secrets are set (Settings → Secrets and variables → Actions):
 #   FEMICID_SYNC_URL     e.g. https://example.org/api/sync
 #   FEMICID_SYNC_SECRET  the same value as the deployment's FEMICID_SYNC_SECRET
 # and "Sincronizare programată" is enabled in /admin/sincronizare.
@@ -43,3 +45,11 @@ jobs:
           # The summary holds counts only (no article content or personal data).
           head -c 2000 response.json; echo
           test "$status" = "200"
+          if grep -q '"status":"failed"' response.json; then
+            echo "::error::The synchronization stopped with an error (see /admin/sincronizare)."
+            exit 1
+          fi
+          if grep -q '"aiStopped":true' response.json; then
+            echo "::error::The AI cannot analyse articles: no credit, the monthly budget is spent or the API is failing (see /admin/sincronizare). Articles are waiting."
+            exit 1
+          fi

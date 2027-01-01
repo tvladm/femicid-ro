@@ -25,6 +25,7 @@
 import { parseArgs } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import pg from "pg";
+import { databaseSsl } from "../src/lib/db/ssl.ts";
 
 const ACTOR = "Linie de comandă (scripts/admin.ts)";
 
@@ -59,7 +60,8 @@ if (role !== undefined && role !== "admin" && role !== "editor") fail('--role mu
 const supabase = createClient(env("SUPABASE_URL"), env("SUPABASE_SECRET_KEY"), {
   auth: { persistSession: false, autoRefreshToken: false },
 });
-const db = new pg.Client({ connectionString: env("DATABASE_URL"), application_name: "femicid-ro-admin-cli" });
+const databaseUrl = env("DATABASE_URL");
+const db = new pg.Client({ connectionString: databaseUrl, ssl: databaseSsl(databaseUrl), application_name: "femicid-ro-admin-cli" });
 
 async function findUserId(address: string): Promise<string | null> {
   for (let page = 1; page < 100; page++) {

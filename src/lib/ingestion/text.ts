@@ -34,10 +34,11 @@ export function htmlToText(html: string): string {
   );
 }
 
+/** One space between words and one line break between lines. */
 export function collapse(value: string): string {
   return value
-    .replace(/[ \t\f\v\u00a0]+/g, " ")
-    .replace(/\s*\n\s*/g, "\n")
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ ?\n[ \n]*/g, "\n")
     .trim();
 }
 

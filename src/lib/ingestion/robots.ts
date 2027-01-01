@@ -20,7 +20,7 @@ export function parseRobots(text: string, token: string): RobotsRules {
   let lastWasAgent = false;
 
   for (const rawLine of text.split(/\r?\n/).slice(0, 20000)) {
-    const line = rawLine.replace(/#.*$/, "").trim();
+    const line = rawLine.split("#", 1)[0].trim();
     if (!line) continue;
     const idx = line.indexOf(":");
     if (idx === -1) continue;
@@ -55,13 +55,22 @@ export function parseRobots(text: string, token: string): RobotsRules {
   };
 }
 
-function patternToRegExp(pattern: string): RegExp {
+/**
+ * `*` stands for any text and a final `$` for the end of the address. Written
+ * without a regular expression: a rule with many `*` can make one take minutes.
+ */
+function matchesPattern(pattern: string, target: string): boolean {
   const anchored = pattern.endsWith("$");
-  const body = (anchored ? pattern.slice(0, -1) : pattern)
-    .split("*")
-    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
-    .join(".*");
-  return new RegExp(`^${body}${anchored ? "$" : ""}`);
+  const [start, ...rest] = (anchored ? pattern.slice(0, -1) : pattern).split("*");
+  if (!target.startsWith(start)) return false;
+  let at = start.length;
+  for (const [i, part] of rest.entries()) {
+    if (anchored && i === rest.length - 1) return target.length - part.length >= at && target.endsWith(part);
+    const found = target.indexOf(part, at);
+    if (found === -1) return false;
+    at = found + part.length;
+  }
+  return !anchored || at === target.length;
 }
 
 function safeDecode(value: string): string {
@@ -77,7 +86,7 @@ export function isAllowedByRobots(robots: RobotsRules, pathWithQuery: string): b
   const target = safeDecode(pathWithQuery);
   let best: { allow: boolean; length: number } | null = null;
   for (const rule of robots.rules) {
-    if (!patternToRegExp(safeDecode(rule.pattern)).test(target)) continue;
+    if (!matchesPattern(safeDecode(rule.pattern), target)) continue;
     const length = rule.pattern.length;
     // Longest match wins; on a tie, Allow wins (least restrictive).
     if (!best || length > best.length || (length === best.length && rule.allow)) best = { allow: rule.allow, length };

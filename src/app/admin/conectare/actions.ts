@@ -21,6 +21,19 @@ export interface FormState {
 }
 
 const WINDOW = 15 * 60;
+
+/**
+ * Attempts for one account are limited per visitor, with a far higher limit
+ * for everybody together: otherwise anyone who knows the administrator's
+ * address could keep them out with a few wrong passwords.
+ */
+async function accountAttempt(scope: string, email: string, ip: string, perVisitor: number, together: number, window: number): Promise<boolean> {
+  return (
+    (await consumeRateLimit(`${scope}:email-ip`, `${email} ${ip}`, perVisitor, window)) &&
+    (await consumeRateLimit(`${scope}:email`, email, together, window))
+  );
+}
+
 const TOO_MANY = "Prea multe încercări. Așteptați 15 minute, apoi încercați din nou.";
 
 const credentials = z.object({
@@ -35,7 +48,7 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
 
   const ip = await clientIp();
   const allowed =
-    (await consumeRateLimit("login:ip", ip, 30, WINDOW)) && (await consumeRateLimit("login:email", parsed.data.email, 8, WINDOW));
+    (await consumeRateLimit("login:ip", ip, 30, WINDOW)) && (await accountAttempt("login", parsed.data.email, ip, 8, 100, WINDOW));
   if (!allowed) return { error: TOO_MANY, email };
 
   const supabase = await createSupabaseServerClient();
@@ -128,7 +141,7 @@ export async function requestPasswordReset(_prev: FormState, formData: FormData)
   if (!parsed.success) return { error: "Introduceți o adresă de e-mail validă." };
   const ip = await clientIp();
   const allowed =
-    (await consumeRateLimit("reset:ip", ip, 10, 3600)) && (await consumeRateLimit("reset:email", parsed.data, 3, 3600));
+    (await consumeRateLimit("reset:ip", ip, 10, 3600)) && (await accountAttempt("reset", parsed.data, ip, 3, 10, 3600));
   // Same answer whether or not the account exists, and when rate limited.
   if (allowed) {
     const supabase = await createSupabaseServerClient();

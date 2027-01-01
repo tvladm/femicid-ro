@@ -1,3 +1,5 @@
+import { databaseSsl } from "../db/ssl.ts";
+
 /**
  * Checks a production configuration (environment variables) before or after
  * deployment: `npm run check:production` (scripts/check-production.ts).
@@ -65,6 +67,9 @@ export function checkProductionEnv(env: Env): CheckResult[] {
       else ok("DATABASE_URL uses a dedicated login role.");
       if (db.hostname.endsWith(".pooler.supabase.com") && db.port !== "6543") warn("DATABASE_URL: use the pooler's transaction mode (port 6543) for serverless functions.");
       if (!db.password) fail("DATABASE_URL has no password.");
+      const sslMode = db.searchParams.get("sslmode");
+      if (sslMode ? sslMode !== "disable" && sslMode !== "no-verify" : databaseSsl(db.href)) ok("The connection to the database is encrypted and verified.");
+      else fail("DATABASE_URL: the connection would not be protected; add ?sslmode=verify-full (not needed for Supabase).");
     } catch {
       fail("DATABASE_URL is not a valid connection string.");
     }
@@ -98,6 +103,7 @@ export function checkProductionEnv(env: Env): CheckResult[] {
   const contact = env.FEMICID_CONTACT_EMAIL?.trim();
   if (contact && !EMAIL.test(contact)) fail("FEMICID_CONTACT_EMAIL is not a valid e-mail address.");
   else if (!contact && siteMode === "public") warn("FEMICID_CONTACT_EMAIL is not set: pages say no contact address is published.");
+  if (!set("FEMICID_OPERATOR_NAME") && siteMode === "public") warn("FEMICID_OPERATOR_NAME is not set: the privacy page calls itself a draft.");
 
   const mfa = env.FEMICID_ADMIN_MFA?.trim();
   if (mfa && mfa !== "required" && mfa !== "off") fail('FEMICID_ADMIN_MFA must be "required", "off" or unset.');

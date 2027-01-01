@@ -101,7 +101,9 @@ application obeys.
 
 A synchronization stops itself at `FEMICID_SYNC_MAX_SECONDS` (default 240).
 Set it below the hosting provider's function time limit (`/api/sync` declares
-`maxDuration = 300`). Interrupted items are retried automatically (leases).
+`maxDuration = 300`). Interrupted items are retried automatically (leases),
+later and later, and given up after five attempts; no request or page can hold
+a run (limits on the whole request and on the reading of a page).
 With the defaults (at least 10 seconds between requests to the same site, 30
 article fetches per run), one run processes up to 30 articles; every 15
 minutes that is at most about 2,900 a day, so a large backfill is worked
@@ -148,8 +150,8 @@ topic filter are analysed. As an order of magnitude, a few hundred to a
 thousand articles a month from monitoring, and a one-time backfill of several
 thousand to tens of thousands of articles for a decade of archives. Start with
 a small budget (for example $10), check the measured cost per article, then
-adjust. Once the budget is reached, the rule-based analyser takes over until
-the next month.
+adjust. Once the budget is reached or the credit is used up, articles wait in
+the queue (the scheduled GitHub run then fails, and GitHub e-mails the owner).
 
 The Anthropic request enables server-side fallbacks
 (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`): if the model

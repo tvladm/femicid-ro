@@ -11,6 +11,7 @@ import { HostPolicy } from "./host-policy";
 import { isAllowedByRobots } from "./robots";
 import type { SourceFields } from "./sources";
 import { collapse, decodeEntities, truncate } from "./text";
+import { TimeLimitError, withTimeLimit } from "./time-limit";
 
 /**
  * Source detection: from a site's address, finds its RSS/Atom feeds (HTML
@@ -68,6 +69,14 @@ export function isOnSite(url: string, site: URL): boolean {
   return host === domain || host.endsWith(`.${domain}`);
 }
 
+/** The same site, whichever of its addresses each one uses ("m.", "www.", "rss.", none). */
+export function isSameSite(a: string, b: string): boolean {
+  return URL.canParse(a) && URL.canParse(b) && (isOnSite(a, new URL(b)) || isOnSite(b, new URL(a)));
+}
+
+/** Longest time for reading one feed, sitemap or list; the largest ones take a few seconds. */
+export const DOCUMENT_READING_MS = 20_000;
+
 const COMMON_FEED_PATHS = ["/feed", "/rss", "/rss.xml", "/feed.xml"];
 const COMMON_SITEMAP_PATHS = ["/sitemap.xml", "/sitemap_index.xml"];
 // A one-off check of a few addresses; robots.txt Crawl-delay still applies when longer.
@@ -106,7 +115,7 @@ export async function detectSource(db: Queryable, rawUrl: string): Promise<Detec
       const page = await get(home.toString(), "text/html");
       if (page && page.status === 200) {
         home = new URL(page.url);
-        const root = parse(decodeText(page));
+        const root = withTimeLimit(DOCUMENT_READING_MS, () => parse(decodeText(page)));
         const siteName = root.querySelector('meta[property="og:site_name"]')?.getAttribute("content") ?? root.querySelector("title")?.textContent ?? null;
         report.name = siteName ? truncate(collapse(decodeEntities(siteName)), 200) || null : null;
         for (const link of root.querySelectorAll('link[rel~="alternate"]')) {
@@ -135,7 +144,7 @@ export async function detectSource(db: Queryable, rawUrl: string): Promise<Detec
       const res = await get(url, "application/rss+xml, application/atom+xml, application/xml;q=0.9");
       if (!res || res.status !== 200 || !isOnSite(res.url, home)) continue;
       try {
-        const feed = parseFeed(decodeText(res));
+        const feed = withTimeLimit(DOCUMENT_READING_MS, () => parseFeed(decodeText(res)));
         if (!feed.items.length) continue;
         report.feeds.push({
           url: res.url,
@@ -157,7 +166,7 @@ export async function detectSource(db: Queryable, rawUrl: string): Promise<Detec
       const res = await get(url, "application/xml, text/xml;q=0.9");
       if (!res || res.status !== 200 || !isOnSite(res.url, home)) continue;
       try {
-        const map = parseSitemap(decodeText(res));
+        const map = withTimeLimit(DOCUMENT_READING_MS, () => parseSitemap(decodeText(res)));
         report.sitemaps.push({
           url: res.url,
           kind: map.kind,
@@ -174,7 +183,7 @@ export async function detectSource(db: Queryable, rawUrl: string): Promise<Detec
     if (!report.sitemaps.length) report.problems.push("Nu a fost găsit niciun fișier sitemap.");
   } catch (error) {
     if (error instanceof Deferred) report.problems.push("Site-ul cere pauze lungi între cereri (Crawl-delay); detectarea va fi reluată mai târziu.");
-    else if (error instanceof FetchError) report.problems.push(error.message);
+    else if (error instanceof FetchError || error instanceof TimeLimitError) report.problems.push(error.message);
     else throw error;
   }
   return report;

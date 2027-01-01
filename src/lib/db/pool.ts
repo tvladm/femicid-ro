@@ -1,5 +1,6 @@
 import "server-only";
 import pg from "pg";
+import { databaseSsl } from "./ssl";
 
 /**
  * PostgreSQL access for the server only.
@@ -37,8 +38,10 @@ export function getDatabaseUrl(): string {
 
 export function getPool(): pg.Pool {
   if (!globalForPool.femicidPool) {
+    const connectionString = getDatabaseUrl();
     globalForPool.femicidPool = new pg.Pool({
-      connectionString: getDatabaseUrl(),
+      connectionString,
+      ssl: databaseSsl(connectionString),
       max: Number(process.env.DATABASE_POOL_MAX ?? 5),
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 10_000,

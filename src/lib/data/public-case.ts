@@ -15,7 +15,6 @@ import type { AreaType, Case, PartialDate, PerpetratorRelationship, SourceArticl
  */
 
 export interface PublicSource {
-  title: string;
   url: string;
   publicationName: string;
   publishedOn: string;
@@ -23,7 +22,11 @@ export interface PublicSource {
 
 export interface PublicCase {
   id: string;
-  /** Public title: editorial display title, otherwise the original headline. */
+  /**
+   * Public title: the editorial display title, otherwise the original
+   * headline. An editor replaces a headline that identifies someone, so the
+   * original one is then not sent to the browser at all.
+   */
   title: string;
   incidentDate: PartialDate | null;
   /**
@@ -54,7 +57,7 @@ export interface PublicCase {
 }
 
 function toPublicSource(a: SourceArticle): PublicSource {
-  return { title: headlineOf(a), url: a.url, publicationName: a.publicationName, publishedOn: a.publishedOn };
+  return { url: a.url, publicationName: a.publicationName, publishedOn: a.publishedOn };
 }
 
 export function toPublicCase(c: Case): PublicCase {

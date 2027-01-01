@@ -12,6 +12,9 @@
 #   FEMICID_BACKUP_DATABASE_URL   Supabase session-pooler connection string
 #                                 (port 5432, IPv4), postgres role
 #   FEMICID_BACKUP_AGE_RECIPIENT  the owner's age public key (age1...)
+#
+# The actions and the PostgreSQL image are pinned to exact versions, because
+# they run beside the database password: a changed tag could replace them.
 name: Database backup
 
 on:
@@ -31,12 +34,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Dump, compress and encrypt
         id: backup
         env:
           BACKUP_DATABASE_URL: ${{ secrets.FEMICID_BACKUP_DATABASE_URL }}
           BACKUP_AGE_RECIPIENT: ${{ secrets.FEMICID_BACKUP_AGE_RECIPIENT }}
+          POSTGRES_DIGEST: sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
         run: |
           if [ -z "$BACKUP_DATABASE_URL" ] || [ -z "$BACKUP_AGE_RECIPIENT" ]; then
             echo "Backup secrets are not set; nothing to do."
@@ -44,11 +50,12 @@ jobs:
             exit 0
           fi
           sudo apt-get install -y -qq age >/dev/null
-          PG_DUMP="docker run --rm --network host postgres:17 pg_dump" scripts/backup/backup.sh backup
+          # PGSSLMODE: never send the password or the data over an unencrypted connection.
+          PG_DUMP="docker run --rm --network host -e PGSSLMODE=require postgres:17@$POSTGRES_DIGEST pg_dump" scripts/backup/backup.sh backup
           echo "configured=true" >> "$GITHUB_OUTPUT"
       - name: Keep the encrypted file for 30 days
         if: steps.backup.outputs.configured == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: femicid-backup-${{ github.run_id }}
           path: backup/*.age

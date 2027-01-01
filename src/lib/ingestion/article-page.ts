@@ -4,6 +4,7 @@ import type { HostPolicy } from "./host-policy";
 import { extractArticlePage, type ArticlePage } from "./html";
 import { isAllowedByRobots } from "./robots";
 import { collapse } from "./text";
+import { TimeLimitError, withTimeLimit } from "./time-limit";
 
 /**
  * Reads one article page politely: robots.txt, the per-host pause, size and
@@ -14,7 +15,13 @@ import { collapse } from "./text";
 /** A failure worth another attempt later (its message is shown to editors). */
 export class TransientError extends Error {}
 
-export type PageResult = { status: "deferred"; seconds: number } | { status: string; page: ArticlePage | null };
+export type PageResult =
+  | { status: "deferred"; seconds: number }
+  /** `finalUrl`: where the page was read, after any redirects. */
+  | { status: string; page: ArticlePage | null; finalUrl?: string };
+
+/** An ordinary article page is read in well under a second. */
+const READING_MS = 5_000;
 
 export async function fetchArticlePage(rawUrl: string, policy: HostPolicy, onRequest: () => void = () => {}): Promise<PageResult> {
   const url = new URL(rawUrl);
@@ -42,10 +49,17 @@ export async function fetchArticlePage(rawUrl: string, policy: HostPolicy, onReq
   // A redirect to another site must be allowed by that site's robots.txt too.
   const finalUrl = new URL(result.url);
   if (finalUrl.host !== url.host && !(await policy.isAllowed(finalUrl))) return { status: "robots_disallowed", page: null };
-  const page = extractArticlePage(decodeText(result), result.url);
+  let page: ArticlePage;
+  try {
+    page = withTimeLimit(READING_MS, () => extractArticlePage(decodeText(result), result.url));
+  } catch (error) {
+    // Like a page that is too large: the article is judged by its headline and summary.
+    if (error instanceof TimeLimitError) return { status: "unavailable", page: null };
+    throw error;
+  }
   // Paywalled content: only the publicly declared metadata is used.
-  if (page.accessibleForFree === false) return { status: "metadata_only", page: { ...page, text: "" } };
-  return { status: "fetched", page };
+  if (page.accessibleForFree === false) return { status: "metadata_only", page: { ...page, text: "" }, finalUrl: result.url };
+  return { status: "fetched", page, finalUrl: result.url };
 }
 
 /**

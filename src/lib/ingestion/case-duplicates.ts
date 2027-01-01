@@ -36,7 +36,7 @@ import {
   type PublishedCaseFacts,
 } from "./duplicate-plan";
 import { HostPolicy } from "./host-policy";
-import { LOCK_KEY } from "./pipeline";
+import { closeRun, startRun } from "./runs";
 import { aiSpendThisMonth, readIngestionSettings } from "./settings";
 
 /**
@@ -292,23 +292,16 @@ export async function checkPublishedDuplicates(admin: AdminUser, options: { maxM
   const price = priceFor(config.model);
   if (!price) throw new AdminError("Prețul modelului AI nu este cunoscut, deci bugetul nu poate fi respectat.");
 
-  const lockClient = await pool.connect();
-  let locked = false;
+  const runId = await startRun("manual", admin.userId);
+  if (!runId) {
+    return { status: "skipped", message: "O sincronizare este în desfășurare. Încercați din nou peste câteva minute.", casesMerged: 0, primariesChanged: 0, aiCalls: 0, costUsd: 0, publicChanged: false };
+  }
   try {
-    locked = (await lockClient.query<{ ok: boolean }>("select pg_try_advisory_lock($1) as ok", [LOCK_KEY])).rows[0].ok;
-    if (!locked) {
-      return { status: "skipped", message: "O sincronizare este în desfășurare. Încercați din nou peste câteva minute.", casesMerged: 0, primariesChanged: 0, aiCalls: 0, costUsd: 0, publicChanged: false };
-    }
     const deadline = Date.now() + (options.maxMs ?? 210_000);
     const lines: { at: string; level: "info" | "warn" | "error"; message: string }[] = [];
     const log = (level: "info" | "warn" | "error", message: string) => {
       if (lines.length < MAX_LOG) lines.push({ at: new Date().toISOString(), level, message: message.length > 300 ? `${message.slice(0, 299)}…` : message });
     };
-    const { rows: run } = await pool.query<{ id: string }>(
-      "insert into femicid.ingestion_runs (trigger, triggered_by) values ('manual', $1) returning id",
-      [admin.userId],
-    );
-    const runId = run[0].id;
     log("info", "Verificare duplicate cu AI între cazurile publicate.");
 
     let aiCalls = 0;
@@ -561,7 +554,6 @@ export async function checkPublishedDuplicates(admin: AdminUser, options: { maxM
     ];
     return { status, message: parts.filter(Boolean).join(" "), casesMerged, primariesChanged, aiCalls, costUsd, publicChanged };
   } finally {
-    if (locked) await lockClient.query("select pg_advisory_unlock($1)", [LOCK_KEY]).catch(() => {});
-    lockClient.release();
+    await closeRun(runId);
   }
 }

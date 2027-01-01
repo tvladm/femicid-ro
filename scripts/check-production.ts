@@ -10,11 +10,13 @@
  */
 import pg from "pg";
 import { checkProductionEnv, type CheckResult } from "../src/lib/config/production-check.ts";
+import { databaseSsl } from "../src/lib/db/ssl.ts";
 
 const results: CheckResult[] = checkProductionEnv(process.env);
 
 if (process.argv.includes("--connect") && process.env.DATABASE_URL) {
-  const client = new pg.Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10_000 });
+  const connectionString = process.env.DATABASE_URL;
+  const client = new pg.Client({ connectionString, ssl: databaseSsl(connectionString), connectionTimeoutMillis: 10_000 });
   try {
     await client.connect();
     const { rows: [role] } = await client.query<{ superuser: boolean; bypass: boolean; app: boolean }>(

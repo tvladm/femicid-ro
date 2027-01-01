@@ -3,6 +3,7 @@ import { lookup as dnsLookup } from "node:dns";
 import http from "node:http";
 import https from "node:https";
 import type { LookupFunction, Socket } from "node:net";
+import { pipeline } from "node:stream/promises";
 import tls from "node:tls";
 import zlib from "node:zlib";
 import { getDataSource, getSiteUrl } from "@/lib/config/site";
@@ -15,7 +16,7 @@ import { isBlockedAddress } from "./net";
  * - every resolved address must be public (checked inside the socket's own
  *   DNS lookup, so a host cannot resolve differently after the check);
  * - redirects are followed manually (at most 5), each one re-validated;
- * - response size (after decompression) and total time are capped;
+ * - response size (after decompression) and the total time of the request, body included, are capped;
  * - identifies itself with a descriptive User-Agent.
  *
  * Egress proxy (optional): FEMICID_FETCH_PROXY="http://proxy-host:port" sends
@@ -139,10 +140,10 @@ function checkResolvesPublic(hostname: string): Promise<void> {
   });
 }
 
+const timedOut = () => new FetchError("timeout", "Timpul de așteptare a expirat.");
+
 /** Opens a CONNECT tunnel to host:port through the proxy. */
-function openTunnel(proxy: URL, host: string, port: number, deadline: number): Promise<Socket> {
-  const remaining = deadline - Date.now();
-  if (remaining <= 0) return Promise.reject(new FetchError("timeout", "Timpul de așteptare a expirat."));
+function openTunnel(proxy: URL, host: string, port: number, signal: AbortSignal): Promise<Socket> {
   return new Promise((resolve, reject) => {
     const req = http.request({
       hostname: proxy.hostname,
@@ -150,7 +151,7 @@ function openTunnel(proxy: URL, host: string, port: number, deadline: number): P
       method: "CONNECT",
       path: `${host}:${port}`,
       headers: { host: `${host}:${port}`, "user-agent": userAgent() },
-      timeout: remaining,
+      signal,
     });
     req.on("connect", (res, socket) => {
       if (res.statusCode !== 200) {
@@ -159,8 +160,7 @@ function openTunnel(proxy: URL, host: string, port: number, deadline: number): P
       }
       resolve(socket);
     });
-    req.on("timeout", () => req.destroy(new FetchError("timeout", "Timpul de așteptare a expirat.")));
-    req.on("error", (e) => reject(e instanceof FetchError ? e : new FetchError("network", `Proxy indisponibil: ${e.message}`)));
+    req.on("error", (e) => reject(signal.aborted ? timedOut() : new FetchError("network", `Proxy indisponibil: ${e.message}`)));
     req.end();
   });
 }
@@ -179,25 +179,21 @@ function decompress(encoding: string | undefined): NodeJS.ReadWriteStream | null
   }
 }
 
-async function requestOnce(url: URL, options: FetchOptions, deadline: number): Promise<FetchResult> {
+/** `signal` ends everything at the deadline, however slowly the server sends its answer. */
+async function requestOnce(url: URL, options: FetchOptions, signal: AbortSignal): Promise<FetchResult> {
   const mapped = testHostMap().get(url.hostname.toLowerCase());
   const client = url.protocol === "https:" && !mapped ? https : http;
   const proxy = mapped ? null : fetchProxy();
   let tunnel: Socket | null = null;
   if (proxy) {
     await checkResolvesPublic(url.hostname);
-    tunnel = await openTunnel(proxy, url.hostname, Number(url.port || (client === https ? 443 : 80)), deadline);
-  }
-  const remaining = deadline - Date.now();
-  if (remaining <= 0) {
-    tunnel?.destroy();
-    throw new FetchError("timeout", "Timpul de așteptare a expirat.");
+    tunnel = await openTunnel(proxy, url.hostname, Number(url.port || (client === https ? 443 : 80)), signal);
   }
   const createConnection = tunnel
     ? () => (client === https ? tls.connect({ socket: tunnel, servername: url.hostname, ALPNProtocols: ["http/1.1"] }) : tunnel)
     : undefined;
 
-  return new Promise((resolve, reject) => {
+  const res = await new Promise<http.IncomingMessage>((resolve, reject) => {
     const req = client.request(
       {
         protocol: client === https ? "https:" : "http:",
@@ -216,51 +212,61 @@ async function requestOnce(url: URL, options: FetchOptions, deadline: number): P
           "accept-language": "ro,en;q=0.5",
           ...options.headers,
         },
-        timeout: remaining,
+        signal,
       },
-      (res) => {
-        const headers: Record<string, string> = {};
-        for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) headers[k] = Array.isArray(v) ? v.join(", ") : v;
-        const status = res.statusCode ?? 0;
-        if ((status >= 300 && status < 400) || status === 204 || status === 304) {
-          res.resume();
-          return resolve({ status, url: url.toString(), headers, body: Buffer.alloc(0) });
-        }
-        const declared = Number(headers["content-length"]);
-        if (Number.isFinite(declared) && declared > options.maxBytes * 4) {
-          res.destroy();
-          return reject(new FetchError("too_large", "Răspunsul este prea mare."));
-        }
-        const decoder = decompress(headers["content-encoding"]);
-        const stream: NodeJS.ReadableStream = decoder ? res.pipe(decoder) : res;
-        const chunks: Buffer[] = [];
-        let size = 0;
-        stream.on("data", (chunk: Buffer) => {
-          size += chunk.length;
-          if (size > options.maxBytes) {
-            res.destroy();
-            (stream as NodeJS.ReadableStream & { destroy?: () => void }).destroy?.();
-            reject(new FetchError("too_large", "Răspunsul este prea mare."));
-            return;
-          }
-          chunks.push(chunk);
-        });
-        stream.on("end", () => resolve({ status, url: url.toString(), headers, body: Buffer.concat(chunks) }));
-        stream.on("error", (e: Error) => reject(e instanceof FetchError ? e : new FetchError("network", `Răspuns invalid: ${e.message}`)));
-      },
+      resolve,
     );
-    req.on("timeout", () => req.destroy(new FetchError("timeout", "Timpul de așteptare a expirat.")));
-    req.on("error", (e) => reject(e instanceof FetchError ? e : new FetchError("network", `Eroare de rețea: ${e.message}`)));
+    req.on("error", (e) => reject(signal.aborted ? timedOut() : e instanceof FetchError ? e : new FetchError("network", `Eroare de rețea: ${e.message}`)));
     req.end();
   });
+
+  const headers: Record<string, string> = {};
+  for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) headers[k] = Array.isArray(v) ? v.join(", ") : v;
+  const status = res.statusCode ?? 0;
+  const result = (body: Buffer): FetchResult => ({ status, url: url.toString(), headers, body });
+  if ((status >= 300 && status < 400) || status === 204 || status === 304) {
+    res.on("error", () => {}); // its body is not wanted
+    res.resume();
+    return result(Buffer.alloc(0));
+  }
+  const tooLarge = () => new FetchError("too_large", "Răspunsul este prea mare.");
+  const declared = Number(headers["content-length"]);
+  if (Number.isFinite(declared) && declared > options.maxBytes * 4) {
+    res.on("error", () => {});
+    res.destroy();
+    throw tooLarge();
+  }
+  const chunks: Buffer[] = [];
+  let oversized = false;
+  const collect = async (source: AsyncIterable<string | Buffer>) => {
+    let size = 0;
+    for await (const chunk of source as AsyncIterable<Buffer>) {
+      size += chunk.length;
+      oversized = size > options.maxBytes;
+      if (oversized) throw tooLarge();
+      chunks.push(chunk);
+    }
+  };
+  const decoder = decompress(headers["content-encoding"]);
+  try {
+    // pipeline() also notices an answer that stops halfway; pipe() would wait for the rest for ever.
+    await (decoder ? pipeline(res, decoder, collect, { signal }) : pipeline(res, collect, { signal }));
+  } catch (error) {
+    // pipeline() may report the stream it closed instead of the reason.
+    if (oversized) throw tooLarge();
+    if (signal.aborted) throw timedOut();
+    throw new FetchError("network", `Răspuns invalid: ${(error as Error).message}`);
+  }
+  return result(Buffer.concat(chunks));
 }
 
 /** GET with SSRF protection, manual redirects, size and time limits. */
 export async function safeFetch(rawUrl: string, options: FetchOptions): Promise<FetchResult> {
-  const deadline = Date.now() + options.timeoutMs;
+  const signal = AbortSignal.timeout(options.timeoutMs);
   let url = validateFetchUrl(rawUrl);
   for (let hop = 0; hop <= (options.maxRedirects ?? 5); hop++) {
-    const result = await requestOnce(url, options, deadline);
+    if (signal.aborted) throw timedOut();
+    const result = await requestOnce(url, options, signal);
     if (result.status >= 300 && result.status < 400 && result.status !== 304) {
       const location = result.headers.location;
       if (!location) return result;

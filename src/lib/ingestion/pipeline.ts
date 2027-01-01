@@ -1,7 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
-import type pg from "pg";
 import { revalidateTag } from "next/cache";
 import { AdminError } from "@/lib/admin/errors";
 import { publishListedCase, restoreIfWithdrawnByAi } from "@/lib/admin/cases";
@@ -36,19 +35,22 @@ import {
 } from "./discovery";
 import { METHODOLOGY_VERSION, readExtraction, withCounty, withStatedDate, type SourceMaterial } from "./extraction";
 import { FeedParseError, parseFeed } from "./feeds";
-import { isOnSite } from "./detect";
+import { DOCUMENT_READING_MS, isOnSite, isSameSite } from "./detect";
 import { decodeText, FetchError, safeFetch, userAgent } from "./fetcher";
 import { REVIEWABLE_STATUSES } from "./statuses";
 import { matchesTopic } from "./heuristic";
 import { HostPolicy } from "./host-policy";
 import { isAllowedByRobots } from "./robots";
+import { closeRun, maxRunMs, startRun, type RunTrigger } from "./runs";
 import { aiSpendThisMonth, readIngestionSettings, type IngestionSettings } from "./settings";
 import { truncate } from "./text";
+import { TimeLimitError, withTimeLimit } from "./time-limit";
 
 const NEW_ARTICLE_NOUN = { one: "articol nou", many: "articole noi" };
 /** How many recorded cases a new femicide report is compared with, at most. */
 const COMPARED_CASES = 8;
 const QUEUED_ARTICLE_NOUN = { one: "articol", many: "articole" };
+const LINK_NOUN = { one: "legătură", many: "legături" };
 
 function isOnSiteUrl(url: string, homepage: string): boolean {
   try {
@@ -62,13 +64,16 @@ function isOnSiteUrl(url: string, homepage: string): boolean {
  * Synchronization: discovers new articles in the configured sources (feeds,
  * sitemaps, listing pages, GDELT search), advances historical backfill jobs,
  * then fetches and analyses queued candidates and groups articles about the
- * same incident. Runs never overlap (a PostgreSQL advisory lock), are
- * bounded in time and in the number of requests, and are recorded in
- * femicid.ingestion_runs. Candidates only ever reach the review queue:
- * nothing here creates or publishes a case.
+ * same incident. Runs never overlap (runs.ts), are bounded in time and in the
+ * number of requests, and are recorded in femicid.ingestion_runs. The AI's
+ * decisions are applied on their own (auto-publish.ts); what only the rules
+ * analysed waits in the review queue.
+ *
+ * Whatever a run reads is counted as a failed attempt before it is read and
+ * cleared when it ends well: something that stops the whole run is then
+ * retried later and later, not first thing in every run.
  */
 
-export const LOCK_KEY = 4_120_261_221; // arbitrary constant for pg_try_advisory_lock
 export const MAX_ATTEMPTS = 5;
 /** Longest time a run spends on the one-time pass over cases without a county. */
 const COUNTY_PASS_MS = 60_000;
@@ -78,7 +83,7 @@ const DEFINITION_PASS_MS = 150_000;
 const MERGE_PASS_MS = 120_000;
 const MAX_LOG = 200;
 
-export type RunTrigger = "schedule" | "manual" | "import";
+export type { RunTrigger };
 export type RunStatus = "running" | "succeeded" | "partial" | "failed" | "skipped";
 
 export interface RunSummary {
@@ -92,6 +97,8 @@ export interface RunSummary {
   aiCalls: number;
   failures: number;
   estimatedCostUsd: number;
+  /** The AI could not be used (no credit, budget spent, API failing): articles are waiting. */
+  aiStopped: boolean;
 }
 
 interface LogLine {
@@ -136,11 +143,6 @@ function makeSerial(): RunContext["serial"] {
 function analysisLanes(): number {
   const n = Number(process.env.FEMICID_SYNC_CONCURRENCY ?? 3);
   return Number.isInteger(n) && n >= 1 ? Math.min(n, 8) : 3;
-}
-
-function maxRunMs(): number {
-  const seconds = Number(process.env.FEMICID_SYNC_MAX_SECONDS ?? 240);
-  return (Number.isFinite(seconds) && seconds >= 10 ? Math.min(seconds, 900) : 240) * 1000;
 }
 
 /** Calendar date in Europe/Bucharest of an ISO timestamp. */
@@ -336,16 +338,34 @@ interface IngestOptions {
   range?: { from: string; to: string };
 }
 
+/** A source as far as its links are concerned. */
+interface LinkSource {
+  id: string;
+  name: string;
+  /** Where its links must lead; null for a search of the whole press (GDELT). */
+  site: string | null;
+}
+
+/**
+ * Links are credited to the source's publication, so they must lead to its
+ * own site: an advertisement or a hacked feed could name any other one. A
+ * source without a homepage is held to the site of its feed.
+ */
+function linkSource(s: { id: string; name: string; kind: SourceKind; feed_url: string; homepage_url: string | null }): LinkSource {
+  return { id: s.id, name: s.name, site: s.kind === "gdelt" ? null : (s.homepage_url ?? s.feed_url) };
+}
+
 /** Filters discovered links and queues the relevant new ones as candidates. */
 async function ingestEntries(
   ctx: RunContext,
-  source: { id: string; name: string },
+  source: LinkSource,
   entries: DiscoveredEntry[],
   opts: IngestOptions,
 ): Promise<{ seen: number; created: number }> {
   const db = ctx.db;
   let seen = 0;
   let created = 0;
+  let elsewhere = 0;
   for (const entry of entries.slice(0, opts.limit)) {
     if (opts.pattern && !opts.pattern.test(entry.url)) continue;
     const normalized = normalizeArticleUrl(entry.url);
@@ -356,6 +376,10 @@ async function ingestEntries(
         [source.id, normalized.url],
       );
       if (!fresh) continue;
+    }
+    if (source.site && !isSameSite(normalized.url, source.site)) {
+      elsewhere++;
+      continue;
     }
     seen++;
     const publishedOn = entry.publishedAt ? bucharestDate(entry.publishedAt) : null;
@@ -387,6 +411,7 @@ async function ingestEntries(
     );
     created += rowCount ?? 0;
   }
+  if (elsewhere) ctx.log("warn", `${source.name}: ${formatQuantity(elsewhere, LINK_NOUN)} către alte site-uri, ignorate.`);
   return { seen, created };
 }
 
@@ -430,6 +455,9 @@ const newestFirst = (a: DiscoveredEntry, b: DiscoveredEntry) => {
   return ka < kb ? 1 : ka > kb ? -1 : 0;
 };
 
+/** Reads a document somebody else wrote, for a limited time. */
+const reading = <T,>(read: () => T): T => withTimeLimit(DOCUMENT_READING_MS, read);
+
 /** The newest links of a source, by discovery method. */
 async function monitorEntries(
   ctx: RunContext,
@@ -445,20 +473,20 @@ async function monitorEntries(
       const doc = await fetchDocument(ctx, source.feed_url, FEED_ACCEPT, conditional);
       if (doc.status === 304) return { notModified: true };
       expectOk(doc, "Fluxul");
-      return { notModified: false, entries: feedEntries(doc.text), ...validators(doc) };
+      return { notModified: false, entries: reading(() => feedEntries(doc.text)), ...validators(doc) };
     }
     case "sitemap": {
       const doc = await fetchDocument(ctx, source.feed_url, SITEMAP_ACCEPT, conditional);
       if (doc.status === 304) return { notModified: true };
       expectOk(doc, "Fișierul sitemap");
-      const map = parseSitemap(doc.text);
+      const map = reading(() => parseSitemap(doc.text));
       let entries = map.entries;
       if (map.kind === "index") {
         entries = [];
         for (const ref of newestSitemaps(map.sitemaps, 2)) {
           try {
             const child = await fetchDocument(ctx, ref.url, SITEMAP_ACCEPT);
-            if (child.status === 200) entries.push(...parseSitemap(child.text).entries);
+            if (child.status === 200) entries.push(...reading(() => parseSitemap(child.text)).entries);
           } catch (error) {
             if (error instanceof DeferredError) break; // the rest next time
             throw error;
@@ -470,7 +498,7 @@ async function monitorEntries(
     case "listing": {
       const doc = await fetchDocument(ctx, listingPageUrl(source.feed_url, 1), HTML_ACCEPT);
       expectOk(doc, "Pagina de listă");
-      return { notModified: false, entries: extractListingLinks(doc.text, doc.url, compilePattern(source.link_pattern)), etag: null, lastModified: null };
+      return { notModified: false, entries: reading(() => extractListingLinks(doc.text, doc.url, compilePattern(source.link_pattern))), etag: null, lastModified: null };
     }
     case "gdelt": {
       const now = Date.now();
@@ -478,13 +506,13 @@ async function monitorEntries(
       const start = new Date(Math.max(since, now - GDELT_WINDOW_DAYS * 86_400_000));
       const doc = await fetchDocument(ctx, gdeltRequestUrl(source.feed_url, start, new Date(now)), JSON_ACCEPT);
       expectOk(doc, "Căutarea GDELT");
-      return { notModified: false, entries: parseGdelt(doc.text), etag: null, lastModified: null };
+      return { notModified: false, entries: reading(() => parseGdelt(doc.text)), etag: null, lastModified: null };
     }
   }
 }
 
 function sourceErrorMessage(error: unknown): string | null {
-  if (error instanceof TransientError || error instanceof FetchError || error instanceof DiscoveryParseError) return error.message;
+  if (error instanceof TransientError || error instanceof FetchError || error instanceof DiscoveryParseError || error instanceof TimeLimitError) return error.message;
   if (error instanceof FeedParseError) return "Fluxul nu a putut fi citit (format RSS/Atom invalid).";
   return null;
 }
@@ -500,11 +528,19 @@ async function discoverSource(ctx: RunContext, source: SourceRow): Promise<void>
     ctx.log("error", `${source.name}: adresa nu este pe site-ul publicației; sursa nu este citită. Dezactivați-o.`);
     return;
   }
+  // Counted as a failure until it ends well (see the top of this file). The
+  // interval doubles with each consecutive failure (at most 8×).
+  await db.query(
+    `update femicid.news_sources set last_checked_at = now(), consecutive_failures = consecutive_failures + 1,
+       next_check_at = now() + make_interval(hours => poll_interval_hours * least(8, power(2, least(consecutive_failures, 8)))::int)
+     where id = $1`,
+    [source.id],
+  );
   try {
     const result = await monitorEntries(ctx, source);
     let created = 0;
     if (!result.notModified) {
-      const ingested = await ingestEntries(ctx, source, result.entries, {
+      const ingested = await ingestEntries(ctx, linkSource(source), result.entries, {
         origin: "feed",
         priority: 0,
         recordSeen: true,
@@ -524,7 +560,11 @@ async function discoverSource(ctx: RunContext, source: SourceRow): Promise<void>
     ctx.log("info", `${source.name}: ${result.notModified ? "fără modificări" : `${formatQuantity(created, NEW_ARTICLE_NOUN)} în coadă`}.`);
   } catch (error) {
     if (error instanceof DeferredError) {
-      await db.query("update femicid.news_sources set next_check_at = now() + make_interval(secs => $2) where id = $1", [source.id, error.seconds]);
+      await db.query("update femicid.news_sources set consecutive_failures = $3, next_check_at = now() + make_interval(secs => $2) where id = $1", [
+        source.id,
+        error.seconds,
+        source.consecutive_failures,
+      ]);
       return;
     }
     const known = sourceErrorMessage(error);
@@ -532,14 +572,7 @@ async function discoverSource(ctx: RunContext, source: SourceRow): Promise<void>
     const message = known ?? "Eroare neașteptată la verificarea sursei.";
     ctx.counters.failures++;
     ctx.log("warn", `${source.name}: ${message}`);
-    // Back off: the interval doubles with each consecutive failure (at most 8×).
-    await db.query(
-      `update femicid.news_sources set last_checked_at = now(), last_error = $2, last_error_at = now(),
-         consecutive_failures = consecutive_failures + 1,
-         next_check_at = now() + make_interval(hours => poll_interval_hours * least(8, power(2, consecutive_failures)::int))
-       where id = $1`,
-      [source.id, truncate(message, 1000)],
-    );
+    await db.query("update femicid.news_sources set last_error = $2, last_error_at = now() where id = $1", [source.id, truncate(message, 1000)]);
   }
 }
 
@@ -553,6 +586,7 @@ interface JobRow {
   name: string;
   kind: SourceKind;
   feed_url: string;
+  homepage_url: string | null;
   link_pattern: string | null;
   from_date: string;
   to_date: string;
@@ -568,7 +602,7 @@ async function backfillStep(ctx: RunContext, job: JobRow): Promise<void> {
   const db = ctx.db;
   const range = { from: job.from_date, to: job.to_date };
   const pattern = compilePattern(job.link_pattern);
-  const source = { id: job.source_id, name: job.name };
+  const source = linkSource({ ...job, id: job.source_id });
   const ingest = (entries: DiscoveredEntry[]) =>
     ingestEntries(ctx, source, entries, { origin: "backfill", priority: 1, recordSeen: false, limit: 50_000, pattern, jobId: job.id, range });
   let cursor: Record<string, unknown> = job.cursor ?? {};
@@ -576,7 +610,16 @@ async function backfillStep(ctx: RunContext, job: JobRow): Promise<void> {
   let note: string | null = null;
   let seen = 0;
   let created = 0;
+  const failures = job.consecutive_failures + 1;
+  // Counted as a failure until it ends well (see the top of this file).
+  await db.query(
+    `update femicid.backfill_jobs set status = 'running', last_step_at = now(), consecutive_failures = $2,
+       next_step_at = now() + make_interval(mins => $3)
+     where id = $1 and status in ('queued', 'running')`,
+    [job.id, failures, retryDelayMinutes(failures)],
+  );
   try {
+    if (failures > BACKFILL_MAX_FAILURES) throw new TransientError("Căutarea a oprit colectarea de mai multe ori.");
     switch (job.kind) {
       case "sitemap": {
         const pending = Array.isArray(cursor.pending) ? (cursor.pending as string[]).slice() : cursor.started ? [] : [job.feed_url];
@@ -584,7 +627,7 @@ async function backfillStep(ctx: RunContext, job: JobRow): Promise<void> {
         if (next) {
           const doc = await fetchDocument(ctx, next, SITEMAP_ACCEPT);
           if (doc.status === 200) {
-            const map = parseSitemap(doc.text);
+            const map = reading(() => parseSitemap(doc.text));
             if (map.kind === "index") {
               for (const ref of map.sitemaps) if (pending.length < 5000 && sitemapMayCover(ref, range.from, range.to)) pending.push(ref.url);
             } else {
@@ -604,7 +647,7 @@ async function backfillStep(ctx: RunContext, job: JobRow): Promise<void> {
         const page = typeof cursor.page === "number" ? cursor.page : 1;
         const doc = await fetchDocument(ctx, listingPageUrl(job.feed_url, page), HTML_ACCEPT);
         if (doc.status === 429 || doc.status >= 500) throw new TransientError(`Pagina de listă a răspuns cu codul HTTP ${doc.status}.`);
-        const links = doc.status === 200 ? extractListingLinks(doc.text, doc.url, pattern) : [];
+        const links = doc.status === 200 ? reading(() => extractListingLinks(doc.text, doc.url, pattern)) : [];
         const signature = createHash("sha256").update(links.slice(0, 8).map((l) => l.url).join("\n")).digest("hex");
         const repeated = signature === cursor.lastSignature;
         if (links.length && !repeated) ({ seen, created } = await ingest(links));
@@ -625,7 +668,7 @@ async function backfillStep(ctx: RunContext, job: JobRow): Promise<void> {
         const windowStart = Math.max(start, windowEnd - 86_400_000);
         const doc = await fetchDocument(ctx, gdeltRequestUrl(job.feed_url, new Date(windowStart), new Date(windowEnd)), JSON_ACCEPT);
         if (doc.status !== 200) throw new TransientError(`Căutarea GDELT a răspuns cu codul HTTP ${doc.status}.`);
-        ({ seen, created } = await ingest(parseGdelt(doc.text)));
+        ({ seen, created } = await ingest(reading(() => parseGdelt(doc.text))));
         cursor = { windowEnd: new Date(windowStart).toISOString() };
         done = windowStart <= start;
         break;
@@ -650,13 +693,16 @@ async function backfillStep(ctx: RunContext, job: JobRow): Promise<void> {
     ctx.backfillSteps++;
   } catch (error) {
     if (error instanceof DeferredError) {
-      await db.query("update femicid.backfill_jobs set next_step_at = now() + make_interval(secs => $2) where id = $1", [job.id, error.seconds]);
+      await db.query("update femicid.backfill_jobs set consecutive_failures = $3, next_step_at = now() + make_interval(secs => $2) where id = $1", [
+        job.id,
+        error.seconds,
+        job.consecutive_failures,
+      ]);
       return;
     }
     const known = sourceErrorMessage(error);
     if (!known) console.error(error);
     const message = known ?? "Eroare neașteptată în căutarea istorică.";
-    const failures = job.consecutive_failures + 1;
     const failed = failures >= BACKFILL_MAX_FAILURES;
     ctx.counters.failures++;
     ctx.log("warn", `Arhivă ${job.name}: ${message}${failed ? " (oprită)" : ""}`);
@@ -665,7 +711,7 @@ async function backfillStep(ctx: RunContext, job: JobRow): Promise<void> {
          status = case when $4 then 'failed' else 'running' end,
          next_step_at = case when $4 then null else now() + make_interval(mins => $5) end,
          finished_at = case when $4 then now() else null end
-       where id = $1`,
+       where id = $1 and status in ('queued', 'running')`,
       [job.id, failures, truncate(message, 1000), failed, retryDelayMinutes(failures)],
     );
   }
@@ -685,7 +731,7 @@ async function runBackfill(ctx: RunContext, maxSteps: number, until: number): Pr
   let steps = 0;
   while (steps < maxSteps && Date.now() < until) {
     const { rows: jobs } = await ctx.db.query<JobRow>(
-      `select j.id, j.source_id, s.name, s.kind, s.feed_url, s.link_pattern, j.from_date::text as from_date, j.to_date::text as to_date,
+      `select j.id, j.source_id, s.name, s.kind, s.feed_url, s.homepage_url, s.link_pattern, j.from_date::text as from_date, j.to_date::text as to_date,
               j.cursor, j.steps, j.max_steps, j.consecutive_failures
          from femicid.backfill_jobs j join femicid.news_sources s on s.id = j.source_id
         where j.status in ('queued', 'running') and s.enabled and (j.next_step_at is null or j.next_step_at <= now())
@@ -858,22 +904,38 @@ function incidentSummary(t: DuplicateTarget): IncidentSummary {
 
 async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<void> {
   const db = ctx.db;
+  const attempts = row.attempts + 1;
+  /** Back in the queue, at once or after a pause, without counting an attempt. */
+  const putBack = (seconds: number | null) =>
+    db.query(
+      "update femicid.candidate_articles set locked_until = null, attempts = $2, next_attempt_at = now() + make_interval(secs => $3) where id = $1",
+      [row.id, row.attempts, seconds],
+    );
   if (ctx.aiPaused) {
     // The AI cannot be used for the rest of this run: the article waits.
-    await db.query("update femicid.candidate_articles set locked_until = null where id = $1", [row.id]);
+    await putBack(null);
     return;
   }
+  // Counted as a failed attempt until it ends well (see the top of this file).
+  await db.query("update femicid.candidate_articles set attempts = $2, next_attempt_at = now() + make_interval(mins => $3) where id = $1", [
+    row.id,
+    attempts,
+    retryDelayMinutes(attempts),
+  ]);
   try {
+    if (attempts > MAX_ATTEMPTS) throw new TransientError("Articolul a oprit colectarea de mai multe ori.");
     const fetched = await fetchArticlePage(row.url, ctx.policy, () => ctx.fetches++);
     if (fetched.status === "deferred" && "seconds" in fetched) {
-      await db.query(
-        "update femicid.candidate_articles set locked_until = null, next_attempt_at = now() + make_interval(secs => $2) where id = $1",
-        [row.id, fetched.seconds],
-      );
+      await putBack(fetched.seconds);
       return;
     }
+    // Found automatically, the article is credited to the site of its link (see linkSource).
+    const found = row.origin === "feed" || row.origin === "backfill";
+    if (found && "finalUrl" in fetched && fetched.finalUrl && !isSameSite(fetched.finalUrl, row.url)) {
+      throw new FetchError("invalid_url", "Adresa articolului duce la alt site.");
+    }
     const page = "page" in fetched ? fetched.page : null;
-    const keepTitle = (row.origin === "feed" || row.origin === "backfill") && !row.provisional_title;
+    const keepTitle = found && !row.provisional_title;
     const title = keepTitle ? row.title : truncate(page?.title || row.title, 500);
     const provisional = !keepTitle && !page?.title;
     const summary = row.summary ?? (page?.description ? truncate(page.description, 600) : null);
@@ -885,7 +947,7 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
     const analysis = await analyzeMaterial(ctx, { id: row.id, url: row.url, publicationName, publishedOn }, material, hash);
     if (analysis === "deferred") {
       // Headed for the AI, but this run used its AI calls: the next run analyses it.
-      await db.query("update femicid.candidate_articles set locked_until = null where id = $1", [row.id]);
+      await putBack(null);
       return;
     }
     // Fetching and analysis run in parallel lanes; decisions run one at a
@@ -948,7 +1010,7 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
              status = 'rejected', rejection_reason = $2, reviewed_by = null, reviewed_at = now(),
              fetch_status = $3, title = $4, summary = $5, publication_name = $6, published_on = $7,
              content_hash = $8, extraction = $9, extraction_method = $10, methodology_version = $11, ai_model = $12,
-             analysis_notes = $13, analyzed_at = now(), duplicate_matches = '[]'::jsonb, last_error = null,
+             analysis_notes = $13, analyzed_at = now(), duplicate_matches = '[]'::jsonb, last_error = null, attempts = 0,
              locked_until = null, next_attempt_at = null, run_id = coalesce($14, run_id), provisional_title = $15
            where id = $1 and status = 'queued'`,
           [
@@ -979,7 +1041,7 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
         `update femicid.candidate_articles set
            status = $2, fetch_status = $3, title = $4, summary = $5, publication_name = $6, published_on = $7,
            content_hash = $8, extraction = $9, extraction_method = $10, methodology_version = $11, ai_model = $12,
-           analysis_notes = $13, analyzed_at = now(), duplicate_matches = $14, last_error = null,
+           analysis_notes = $13, analyzed_at = now(), duplicate_matches = $14, last_error = null, attempts = 0,
            locked_until = null, next_attempt_at = null, run_id = coalesce($15, run_id),
            provisional_title = $16, suggested_case_id = $17
          where id = $1 and status = 'queued'`,
@@ -1029,7 +1091,6 @@ async function processCandidate(ctx: RunContext, row: CandidateRow): Promise<voi
     const known = error instanceof FetchError || error instanceof TransientError;
     if (!known) console.error(error);
     const message = known ? error.message : "Eroare neașteptată la procesarea articolului.";
-    const attempts = row.attempts + 1;
     const failed = permanent || attempts >= MAX_ATTEMPTS;
     ctx.counters.failures++;
     ctx.log(failed ? "error" : "warn", `${truncate(row.url, 120)}: ${message}${failed ? " (abandonat)" : " (se va reîncerca)"}`);
@@ -1086,31 +1147,21 @@ export interface RunOptions {
 }
 
 function emptySummary(status: RunStatus, message: string): RunSummary {
-  return { runId: null, status, message, sourcesChecked: 0, itemsSeen: 0, candidatesCreated: 0, candidatesAnalyzed: 0, aiCalls: 0, failures: 0, estimatedCostUsd: 0 };
+  return { runId: null, status, message, sourcesChecked: 0, itemsSeen: 0, candidatesCreated: 0, candidatesAnalyzed: 0, aiCalls: 0, failures: 0, estimatedCostUsd: 0, aiStopped: false };
 }
 
 export async function runSync(options: RunOptions): Promise<RunSummary> {
   const pool = getPool();
-  const lockClient: pg.PoolClient = await pool.connect();
-  let locked = false;
+  const settings = await readIngestionSettings(pool);
+  if (options.trigger === "schedule" && !settings.scheduleEnabled) {
+    return emptySummary("skipped", "Sincronizarea programată este oprită din setări.");
+  }
+  const runId = await startRun(options.trigger, options.triggeredBy);
+  if (!runId) return emptySummary("skipped", "O altă sincronizare este în desfășurare.");
   try {
-    const { rows: lock } = await lockClient.query<{ ok: boolean }>("select pg_try_advisory_lock($1) as ok", [LOCK_KEY]);
-    locked = lock[0].ok;
-    if (!locked) return emptySummary("skipped", "O altă sincronizare este în desfășurare.");
-
-    const settings = await readIngestionSettings(pool);
-    if (options.trigger === "schedule" && !settings.scheduleEnabled) {
-      return emptySummary("skipped", "Sincronizarea programată este oprită din setări.");
-    }
-    // Holding the lock means no run is active: any "running" row is stale.
-    await pool.query("update femicid.ingestion_runs set status = 'failed', finished_at = now() where status = 'running'");
-    const { rows: run } = await pool.query<{ id: string }>(
-      "insert into femicid.ingestion_runs (trigger, triggered_by) values ($1, $2) returning id",
-      [options.trigger, options.triggeredBy],
-    );
     const ctx: RunContext = {
       db: pool,
-      runId: run[0].id,
+      runId,
       settings,
       today: todayInBucharest(),
       aiCalls: 0,
@@ -1237,10 +1288,10 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
       ...c,
       aiCalls: ctx.aiCalls,
       estimatedCostUsd: ctx.aiCostUsd,
+      aiStopped: Boolean(ctx.aiPaused) && ctx.aiPaused !== AI_RUN_LIMIT_REASON,
     };
   } finally {
-    if (locked) await lockClient.query("select pg_advisory_unlock($1)", [LOCK_KEY]).catch(() => {});
-    lockClient.release();
+    await closeRun(runId);
   }
 }
 

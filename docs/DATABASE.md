@@ -183,10 +183,10 @@ your local data is untouched. `test:e2e:admin` re-imports the fictional
 dataset into the local database. It deletes cases you created locally, and
 refuses to run against a non-local Supabase.
 
-## Production setup (when approved — not done yet)
+## Production setup
 
-Nothing is deployed. These are the steps for when the owner approves a
-deployment. Hosted Supabase's free plan is sufficient. Do not buy add-ons.
+Done on 20 December 2026 (Supabase Free, Ireland); kept here for a new project.
+Hosted Supabase's free plan is sufficient. Do not buy add-ons.
 
 1. **Create the project** and apply the migrations: `supabase link`, then
    `supabase db push --remote` (Supabase CLI 3 targets the local stack unless `--remote` is given). Do **not** run `supabase/seed.sql` on a hosted database.
@@ -200,6 +200,13 @@ deployment. Hosted Supabase's free plan is sufficient. Do not buy add-ons.
    Use the connection-pooler (transaction mode) URL with this role as
    `DATABASE_URL`. The user name follows the pooler's `femicid_web.<project-ref>`
    format.
+   The website and the scripts connect to Supabase only over an encrypted
+   connection whose certificate is signed by Supabase (`src/lib/db/ssl.ts` holds
+   its two public root certificates, valid until 2031 and 2035; replace them
+   when Supabase publishes new ones). No `sslmode` is needed in the address; for
+   a database elsewhere, add `?sslmode=verify-full`.
+   In this mode a query may use another database session than the one before:
+   no session-level locks, settings or temporary tables outside a transaction.
 3. **Configure Auth** in the dashboard, matching `supabase/config.jsonc`:
    - disable sign-ups;
    - set the site URL to the public URL and add `<site>/admin/auth/confirm` as a redirect URL;

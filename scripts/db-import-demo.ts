@@ -16,6 +16,7 @@
  */
 import { readFileSync } from "node:fs";
 import pg from "pg";
+import { databaseSsl } from "../src/lib/db/ssl.ts";
 
 interface DemoArticle { id: string; title: string; url: string; publicationName: string; publishedOn: string }
 interface DemoCase {
@@ -50,7 +51,7 @@ const dataset = JSON.parse(
 ) as DemoDataset;
 if (dataset.meta.kind !== "demo") throw new Error("Refusing to import: dataset.json is not marked as demo data.");
 
-const client = new pg.Client({ connectionString: url, application_name: "femicid-ro-demo-import" });
+const client = new pg.Client({ connectionString: url, ssl: databaseSsl(url), application_name: "femicid-ro-demo-import" });
 await client.connect();
 try {
   await client.query("begin");

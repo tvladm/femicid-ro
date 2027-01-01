@@ -64,7 +64,7 @@ test.describe("access control", () => {
     await expect(page).toHaveURL(/\/admin\/conectare$/);
   });
 
-  test("repeated sign-in attempts for one address are rate-limited", async ({ page }) => {
+  test("repeated sign-in attempts for one address are rate-limited, for that visitor only", async ({ page }) => {
     await page.goto("/admin/conectare");
     const m = main(page);
     await m.locator("#email").fill("inexistent@femicid.test");
@@ -77,6 +77,12 @@ test.describe("access control", () => {
       message = (await m.locator("form [role=alert]").textContent()) ?? "";
     }
     expect(message).toContain("Prea multe încercări");
+
+    // Somebody who knows the address cannot keep its owner out.
+    await page.setExtraHTTPHeaders({ "x-forwarded-for": "203.0.113.20" });
+    await m.locator("#password").fill("parola-gresita-Z9");
+    await m.getByRole("button", { name: "Conectare" }).click();
+    await expect(m.locator("form [role=alert]")).toContainText("nu este corectă");
   });
 });
 
