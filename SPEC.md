@@ -403,6 +403,10 @@ Its structure should be:
 7. Short methodology or transparency note
 8. Footer
 
+(Since 1 January 2027, at the owner's request, the map pages show neither the date of the
+last update nor the methodology note: the methodology is in the main menu, and the note
+stays under the statistics.)
+
 The interactive map must be the visual centerpiece.
 
 When a user opens the website, they should immediately understand

@@ -10,7 +10,7 @@ import { ExternalLink } from "./ExternalLink";
 /** The most recently documented incidents (whole dataset), already sorted newest first. */
 export function RecentCases({ cases }: { cases: PublicCase[] }) {
   return (
-    <section aria-labelledby="recente-titlu" className="pt-16 pb-16 sm:pt-20 sm:pb-20">
+    <section aria-labelledby="recente-titlu" className="pt-16 sm:pt-20">
       <Container wide>
         <h2 id="recente-titlu" className="title-section pb-7">
           Cele mai recente cazuri

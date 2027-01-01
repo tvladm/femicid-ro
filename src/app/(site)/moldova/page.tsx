@@ -1,4 +1,3 @@
-import { MethodologyNote } from "@/components/cases/MethodologyNote";
 import { MoldovaExplorer } from "@/components/map/MoldovaExplorer";
 import { pageMetadata } from "@/lib/config/page-metadata";
 import { getHomepageData } from "@/lib/data/homepage";
@@ -22,9 +21,6 @@ export default async function MoldovaPage() {
         range={data.range}
         coverageGaps={data.meta.coverageGaps}
       />
-      <div className="pt-16 sm:pt-20">
-        <MethodologyNote wide />
-      </div>
     </main>
   );
 }

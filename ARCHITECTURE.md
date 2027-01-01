@@ -40,8 +40,7 @@ app/(site)/page.tsx (server) getHomepageData("ro") (derived from getPublishedDat
   │    ├─ CountyPopover       Floating UI, portal, non-modal dialog   (≥ 768px)
   │    ├─ CountyBottomSheet   modal dialog, drag-to-dismiss            (< 768px)
   │    └─ MapLegend           from binsFor(period, country)
-  ├─ RecentCases (server)    first 6 of the sorted case list
-  └─ MethodologyNote (server) also under the statistics
+  └─ RecentCases (server)    first 6 of the sorted case list
 app/(site)/moldova/page.tsx  the same with MoldovaExplorer, without cases so far
 ```
 

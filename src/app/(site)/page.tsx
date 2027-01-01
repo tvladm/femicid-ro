@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { MethodologyNote } from "@/components/cases/MethodologyNote";
 import { RecentCases } from "@/components/cases/RecentCases";
 import { RomaniaExplorer } from "@/components/map/RomaniaExplorer";
 import { getHomepageData } from "@/lib/data/homepage";
@@ -23,7 +22,6 @@ export default async function HomePage() {
         coverageGaps={data.meta.coverageGaps}
       />
       <RecentCases cases={data.cases.slice(0, RECENT_CASES_LIMIT)} />
-      <MethodologyNote wide />
     </main>
   );
 }
