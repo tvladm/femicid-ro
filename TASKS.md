@@ -458,9 +458,16 @@ encrypted backups, private stage first).
       no cases and says so; the picture's numbers were only an example. Its map is an open one, because the
       picture's cannot be used and draws Chișinău three times too small (DATA_SOURCES.md)
 - [x] Owner: approve updating `main` with the Republic of Moldova (live on the private site since 1 January 2027)
+- [x] The names of all 37 districts on that map instead of the five towns, whose dots looked like cases
+      (owner's request, 1 January 2027); "Stânga Nistrului (Transnistria)" is now just "Transnistria"
+- [x] The Republic of Moldova on /cazuri and /statistici (owner's request, 1 January 2027): the same switch
+      between the countries stands above the title, the list of places holds the districts, and the pages say
+      that no case was added yet. Checked with fictional cases placed in Moldova for a moment
+- [ ] Owner: approve updating `main` with the names and the filters
 - [ ] Owner: find news sources from the Republic of Moldova; then its cases: a migration (country and
       districts, run by the owner in Supabase), the admin form, the definition for the AI (new
-      `METHODOLOGY_VERSION`) and /metodologie, duplicates per country, archive and statistics filters
+      `METHODOLOGY_VERSION`) and /metodologie, duplicates per country, the descriptions of /cazuri and
+      /statistici for search engines
 - [ ] **Before launch: help numbers for the Republic of Moldova** on /ajutor, verified against official sources
 - [ ] Follow the reform that would replace the districts from the local elections of 2027
 - [ ] About once a month, compare the archive with the list of Stop Femicidelor and import what is missing

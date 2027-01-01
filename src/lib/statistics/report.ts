@@ -1,6 +1,6 @@
 import type { AgeGroupKey, AreaKey, RelationshipKey } from "@/lib/classification/categories";
 import type { PublicCase } from "@/lib/data/public-case";
-import type { CountyCode } from "@/lib/geography/counties";
+import type { CountryKey, RegionCode } from "@/lib/geography/countries";
 import type { CoverageGap } from "@/types/case";
 import { coverageGapsFor } from "./aggregate";
 import type { Period, YearRange } from "./periods";
@@ -30,6 +30,8 @@ import {
 } from "./stats";
 
 export interface StatisticsData {
+  country: CountryKey;
+  /** The country's cases. */
   cases: PublicCase[];
   range: YearRange | null;
   coverageStart: string;
@@ -49,18 +51,19 @@ export type IndicatorKey = (typeof ADDITIONAL_INDICATORS)[number]["key"];
 
 export interface StatisticsReport {
   period: Period;
-  county: CountyCode | null;
+  country: CountryKey;
+  county: RegionCode | null;
   overview: Overview;
   comparison: PeriodComparison | null;
   /** Every monitored year, newest first, whatever the selected period. */
   years: YearReport[];
   /** Cases of the selection whose month is not known. */
   undated: number;
-  /** All 42 counties in the period, whatever the selected county. */
+  /** All the regions of the country in the period, whatever the selected one. */
   ranking: CountyCount[];
   /** Cases of the period, in the whole country, without an identified county. */
   unassigned: number;
-  noCoverage: ReadonlySet<CountyCode>;
+  noCoverage: ReadonlySet<RegionCode>;
   ages: Distribution<AgeGroupKey>;
   relationships: Distribution<RelationshipKey>;
   areas: Distribution<AreaKey>;
@@ -68,8 +71,8 @@ export interface StatisticsReport {
 }
 
 /** Everything the statistics page and its CSV show for one period and county. */
-export function buildStatisticsReport(data: StatisticsData, period: Period, county: CountyCode | null): StatisticsReport {
-  const { cases, range, coverageStart, coverageGaps, cutoff } = data;
+export function buildStatisticsReport(data: StatisticsData, period: Period, county: RegionCode | null): StatisticsReport {
+  const { country, cases, range, coverageStart, coverageGaps, cutoff } = data;
   const scope = { period, county };
   const scoped = filterScope(cases, scope);
   const inPeriod = filterScope(cases, { period, county: null });
@@ -94,14 +97,15 @@ export function buildStatisticsReport(data: StatisticsData, period: Period, coun
 
   return {
     period,
+    country,
     county,
     overview: overview(scoped, coveredMonths(period, coverageStart, cutoff).length),
     comparison: compareWithPreviousYear(cases, scope, range, cutoff),
     years,
     undated: casesWithoutMonth(scoped),
-    ranking: countyRanking(inPeriod),
+    ranking: countyRanking(inPeriod, country),
     unassigned: inPeriod.filter((c) => c.countyCode === null).length,
-    noCoverage: coverageGapsFor(coverageGaps, period),
+    noCoverage: coverageGapsFor(coverageGaps, period, country),
     ages: ageDistribution(scoped),
     relationships: relationshipDistribution(scoped),
     areas: areaDistribution(scoped),

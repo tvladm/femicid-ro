@@ -209,6 +209,7 @@ for (const cfg of YEARS) {
     cases.push({
       id,
       incidentDate,
+      country: "ro",
       countyCode,
       locality: null,
       areaType: chance(0.25) ? null : chance(0.55) ? "urban" : "rural",

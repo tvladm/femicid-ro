@@ -38,7 +38,17 @@ test.describe("mobile", () => {
     await expect(page.getByRole("button", { name: "Deschide meniul" })).toBeVisible();
   });
 
-  for (const path of ["/cazuri", "/statistici", "/statistici?vezi=judete", "/statistici?vezi=autori", "/metodologie", "/confidentialitate", "/ajutor"]) {
+  for (const path of [
+    "/cazuri",
+    "/cazuri?tara=moldova",
+    "/statistici",
+    "/statistici?vezi=judete",
+    "/statistici?vezi=autori",
+    "/statistici?raion=basarabeasca",
+    "/metodologie",
+    "/confidentialitate",
+    "/ajutor",
+  ]) {
     test(`${path} fits the screen without horizontal overflow`, async ({ page }) => {
       await page.goto(path);
       await page.waitForLoadState("networkidle");

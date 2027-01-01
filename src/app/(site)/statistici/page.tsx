@@ -13,14 +13,13 @@ export const metadata: Metadata = {
 };
 
 export default async function StatisticsPage({ searchParams }: PageProps<"/statistici">) {
-  const { meta, cases, years, range, today, currentYear } = await getPublishedData();
+  const { meta, cases, today, currentYear } = await getPublishedData();
   // Data are complete up to the last update, never beyond today.
   const cutoff = meta.lastUpdated && meta.lastUpdated < today ? meta.lastUpdated : today;
 
   return (
     <main>
-      <Container className="pt-7 pb-14 md:pt-14 md:pb-[2.875rem]">
-        <p className="eyebrow mb-2.5">Statistici</p>
+      <Container className="pt-5 pb-14 md:pt-14 md:pb-[2.875rem]">
         <Suspense
           fallback={
             <div className="min-h-[42rem]">
@@ -30,8 +29,10 @@ export default async function StatisticsPage({ searchParams }: PageProps<"/stati
         >
           <RequestTime searchParams={searchParams}>
             <StatisticsExplorer
-              data={{ cases, range, coverageStart: meta.coverageStart, coverageGaps: meta.coverageGaps, cutoff }}
-              years={years}
+              cases={cases}
+              coverageStart={meta.coverageStart}
+              coverageGaps={meta.coverageGaps}
+              cutoff={cutoff}
               currentYear={currentYear}
               isDemo={isDemoMode()}
             />

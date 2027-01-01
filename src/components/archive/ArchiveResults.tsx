@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef } from "react";
+import { forwardRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { CaseRow } from "@/components/cases/CaseRow";
 import { QUIET_PILL } from "@/components/ui/Pill";
@@ -17,7 +17,7 @@ interface ArchiveResultsProps {
   page: Page<PublicCase>;
   /** Number of matching cases (all pages). */
   total: number;
-  /** Number of published cases in the archive. */
+  /** Number of published cases in the country. */
   totalAll: number;
   unknownDateExcluded: number;
   coverageNote: string | null;
@@ -104,18 +104,20 @@ export const ArchiveResults = forwardRef<HTMLHeadingElement, ArchiveResultsProps
       )}
 
       {total === 0 ? (
-        <div className="mt-8 rounded-box bg-wash px-6 py-8 md:px-12 md:py-11">
-          <p className="title-small">Niciun caz nu corespunde criteriilor selectate.</p>
-          <p className="mt-3 max-w-[40rem] text-[1.0625rem] leading-7 text-ink-2">
-            Încearcă o căutare mai scurtă sau elimină unele filtre. Absența cazurilor documentate nu înseamnă că astfel de incidente nu au
-            avut loc.
-          </p>
-          {filtered && (
-            <button type="button" onClick={onReset} className={`${QUIET_PILL} mt-6 bg-tint-strong hover:bg-line-strong`}>
-              Arată toate cazurile
-            </button>
-          )}
-        </div>
+        <EmptyBox
+          title="Niciun caz nu corespunde criteriilor selectate."
+          action={
+            filtered && (
+              <button type="button" onClick={onReset} className={`${QUIET_PILL} mt-6 bg-tint-strong hover:bg-line-strong`}>
+                Arată toate cazurile
+              </button>
+            )
+          }
+          className="mt-8"
+        >
+          Încearcă o căutare mai scurtă sau elimină unele filtre. Absența cazurilor documentate nu înseamnă că astfel de incidente nu au avut
+          loc.
+        </EmptyBox>
       ) : (
         <>
           {groups.map((group) => (
@@ -136,6 +138,17 @@ export const ArchiveResults = forwardRef<HTMLHeadingElement, ArchiveResultsProps
     </section>
   );
 });
+
+/** Stands where the list would be. */
+export function EmptyBox({ title, action, className, children }: { title: string; action?: ReactNode; className: string; children: ReactNode }) {
+  return (
+    <div className={`rounded-box bg-wash px-6 py-8 md:px-12 md:py-11 ${className}`}>
+      <p className="title-small">{title}</p>
+      <p className="mt-3 max-w-[40rem] text-[1.0625rem] leading-7 text-ink-2">{children}</p>
+      {action}
+    </div>
+  );
+}
 
 const SORT_LABELS: Record<ArchiveFilters["sort"], string> = {
   recent: "Cele mai recente",

@@ -1,3 +1,4 @@
+import type { CountryKey } from "@/lib/geography/countries";
 import type { Period } from "@/lib/statistics/periods";
 
 /**
@@ -41,15 +42,13 @@ function steps(...starts: number[]): readonly ColorBin[] {
 export const YEAR_BINS = steps(0, 1, 2, 3, 4);
 export const ALL_YEARS_BINS = steps(0, 1, 3, 6, 10);
 
-export type MapCountryKey = "ro" | "md";
-
 /** The Republic of Moldova is much smaller, so its steps end sooner; the same number has the same colour on both maps. */
-const BINS: Record<MapCountryKey, Record<Period["kind"], readonly ColorBin[]>> = {
+const BINS: Record<CountryKey, Record<Period["kind"], readonly ColorBin[]>> = {
   ro: { year: YEAR_BINS, all: ALL_YEARS_BINS },
   md: { year: steps(0, 1, 2, 3), all: steps(0, 1, 3, 6) },
 };
 
-export function binsFor(period: Period, country: MapCountryKey = "ro"): readonly ColorBin[] {
+export function binsFor(period: Period, country: CountryKey = "ro"): readonly ColorBin[] {
   return BINS[country][period.kind];
 }
 

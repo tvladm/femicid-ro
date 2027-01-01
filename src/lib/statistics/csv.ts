@@ -1,5 +1,6 @@
 import { ROMANIAN_MONTHS, formatRomanianDate } from "@/lib/formatting/dates";
-import { getCounty } from "@/lib/geography/counties";
+import { COUNTRIES, getRegion } from "@/lib/geography/countries";
+import { stripDiacritics } from "@/lib/geography/counties";
 import type { YearRange } from "./periods";
 import type { StatisticsReport } from "./report";
 import { ADDITIONAL_INDICATORS, isSuppressed } from "./stats";
@@ -53,7 +54,8 @@ interface CsvContext {
 
 /** All figures of one selection, with the same suppression as on the page. */
 export function statisticsCsvRows(report: StatisticsReport, { range, cutoff, isDemo }: CsvContext): CsvRow[] {
-  const { period, county, overview, years, ranking, ages, relationships, areas, indicators } = report;
+  const { period, country, county, overview, years, ranking, ages, relationships, areas, indicators } = report;
+  const { name: countryName, noun } = COUNTRIES[country];
   const cutoffYear = Number(cutoff.slice(0, 4));
   const partialYear = cutoff.slice(5) < "12-31";
   const value = (count: number, minorGroup = false) => (isSuppressed(count, { minorGroup, narrowScope: county !== null }) ? "<3" : count);
@@ -67,7 +69,8 @@ export function statisticsCsvRows(report: StatisticsReport, { range, cutoff, isD
   return [
     { section: "meta", category: "sursa", value: isDemo ? "DATE DEMONSTRATIVE FICTIVE - nu descriu cazuri reale" : "femicid.ro" },
     { section: "meta", category: "perioada", value: periodText },
-    { section: "meta", category: "judet", value: county ? getCounty(county).name : "toate" },
+    { section: "meta", category: "tara", value: countryName },
+    { section: "meta", category: stripDiacritics(noun.one), value: county ? getRegion(county).name : "toate" },
     { section: "meta", category: "date_pana_la", value: cutoff },
     {
       section: "meta",
@@ -84,7 +87,7 @@ export function statisticsCsvRows(report: StatisticsReport, { range, cutoff, isD
       .map((m) => ({ section: "pe_luni", category: m.key, value: m.count, note: m.partial ? "lună incompletă" : "" })),
     ...years.map((y) => ({ section: "pe_ani", category: String(y.year), value: y.count, note: y.partial ? `an incomplet, până la ${cutoff}` : "" })),
     ...years.map((y) => ({ section: "perioade_echivalente", category: String(y.year), value: y.sameSpan, note: `1 ianuarie – ${dayLabel(cutoff.slice(5))}` })),
-    ...ranking.map((r) => ({ section: "judete", category: getCounty(r.code).name, value: r.count })),
+    ...ranking.map((r) => ({ section: stripDiacritics(noun.many), category: getRegion(r.code).name, value: r.count })),
     ...ages.categories.map((c) => ({
       section: "varsta_victime",
       category: c.label,

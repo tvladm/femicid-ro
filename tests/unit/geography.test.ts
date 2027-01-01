@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { COUNTRIES, countryOf, getRegion } from "@/lib/geography/countries";
 import { COUNTIES, COUNTY_CODES, getCountyBySlug, isCountyCode, stripDiacritics } from "@/lib/geography/counties";
 import { DISTRICT_CODES, DISTRICTS_BY_NAME } from "@/lib/geography/moldova";
 import { MOLDOVA_MAP } from "@/lib/geography/moldova-map";
+import { parsePlace, writePlace, type Place } from "@/lib/geography/place";
 import { ROMANIA_MAP } from "@/lib/geography/romania-map";
 
 describe("county registry", () => {
@@ -91,7 +93,7 @@ describe("generated map geometry", () => {
 });
 
 describe("the Republic of Moldova", () => {
-  const { width, height, districts, towns } = MOLDOVA_MAP;
+  const { width, height, districts } = MOLDOVA_MAP;
 
   /** Even-odd rule over all the rings of a path. */
   function contains(d: string, [x, y]: [number, number]): boolean {
@@ -131,12 +133,59 @@ describe("the Republic of Moldova", () => {
     expect(width / height).toBeCloseTo(265 / 338, 2);
   });
 
-  it("names five towns, each inside the district it gives its name to", () => {
-    expect(towns.map((t) => t.name)).toEqual(["Soroca", "Bălți", "Ungheni", "Chișinău", "Cahul"]);
-    for (const town of towns) {
-      const [code, ...others] = districts.filter((d) => contains(d.d, town.at)).map((d) => d.code);
-      expect(others).toEqual([]);
-      expect(DISTRICTS_BY_NAME.find((d) => d.code === code)?.name).toBe(town.name);
+  it("writes every name on its own district", () => {
+    const outside = districts.filter((d) => d.label.outside);
+    for (const { code, label } of districts) {
+      expect(label.lines.join(" ")).toBe(getRegion(code).name);
+      const under = districts.filter((d) => contains(d.d, label.at)).map((d) => d.code);
+      expect(under).toEqual(label.outside ? [] : [code]);
     }
+    // Two are too narrow: their names stand next to them, over no other district.
+    expect(outside.map((d) => d.label.lines[0]).sort()).toEqual(["Basarabeasca", "Transnistria"]);
+    for (const { label } of outside) {
+      const [x, y] = label.at;
+      for (let dx = 0; dx <= label.lines[0].length * 14; dx += 5) {
+        for (const dy of [-9, 0, 9]) expect(districts.some((d) => contains(d.d, [x + dx, y + dy]))).toBe(false);
+      }
+    }
+  });
+});
+
+describe("places in addresses", () => {
+  const read = (query: string) => parsePlace(new URLSearchParams(query));
+  const write = (place: Place) => {
+    const params = new URLSearchParams();
+    writePlace(params, place);
+    return params.toString();
+  };
+
+  it("have one address for every country and region, and back", () => {
+    const places = Object.values(COUNTRIES).flatMap(({ key, regions }): Place[] => [
+      { country: key, county: null },
+      ...regions.map((r) => ({ country: key, county: r.code })),
+    ]);
+    expect(places).toHaveLength(2 + 42 + 37);
+    expect(new Set(places.map(write)).size).toBe(places.length);
+    for (const place of places) {
+      expect(read(write(place))).toEqual(place);
+      if (place.county) expect(countryOf(place.county)).toBe(place.country);
+    }
+    expect(["", "judet=cluj", "tara=moldova", "raion=chisinau"].map((query) => write(read(query)))).toEqual([
+      "",
+      "judet=cluj",
+      "tara=moldova",
+      "raion=chisinau",
+    ]);
+  });
+
+  it("tell apart the two regions called Călărași", () => {
+    expect(read("judet=calarasi")).toEqual({ country: "ro", county: "CL" });
+    expect(read("raion=calarasi")).toEqual({ country: "md", county: "MD-CL" });
+  });
+
+  it("open the whole country when the region does not exist", () => {
+    expect(read("judet=narnia")).toEqual({ country: "ro", county: null });
+    expect(read("raion=narnia")).toEqual({ country: "md", county: null });
+    expect(read("tara=narnia")).toEqual({ country: "ro", county: null });
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useState, type KeyboardEvent, type PointerEvent } from "react";
-import type { RegionCode } from "@/lib/geography/map-data";
+import type { RegionCode } from "@/lib/geography/countries";
 import { NO_COVERAGE_STYLE, getColorBin, type ColorBin } from "@/lib/map/color-scale";
 import type { RegionCounts } from "@/lib/statistics/aggregate";
 import type { MapCountry } from "./country";
@@ -23,6 +23,9 @@ export interface CountryMapProps {
 
 const BORDER = "[stroke-width:1.25px] @min-[35rem]:[stroke-width:2px]";
 
+/** Between the lines of a label, in ems. */
+const LINE_HEIGHT = 1.05;
+
 function CountryMapImpl({
   country,
   counts,
@@ -37,7 +40,7 @@ function CountryMapImpl({
 }: CountryMapProps) {
   const [hovered, setHovered] = useState<RegionCode | null>(null);
   const [focused, setFocused] = useState<RegionCode | null>(null);
-  const { shapes, towns } = country;
+  const { shapes } = country;
   const patternId = `map-no-coverage-${country.key}`;
 
   const styleOf = (code: RegionCode) => {
@@ -128,31 +131,33 @@ function CountryMapImpl({
           })}
         </g>
 
-        <g pointerEvents="none" aria-hidden="true" fontWeight={700} className={country.textClass}>
-          {shapes.map(
-            ({ code, label }) =>
-              label && (
-                <text
-                  key={code}
-                  x={label.at[0]}
-                  y={label.at[1]}
-                  dy="0.35em"
-                  textAnchor="middle"
-                  fill={styleOf(code).labelColor}
-                  className={`transition-[fill] duration-200 ${label.className ?? ""}`}
-                >
-                  {label.text}
-                </text>
-              ),
-          )}
-          {towns.map(({ name, at: [x, y] }) => (
-            <g key={name} fill="var(--color-wine)" stroke="var(--color-page)" strokeLinejoin="round" className="[paint-order:stroke]">
-              <circle cx={x} cy={y} r="0.32em" strokeWidth="0.16em" />
-              <text x={x} y={y} dx="0.62em" dy="0.35em" strokeWidth="0.22em">
-                {name}
+        <g pointerEvents="none" aria-hidden="true" className={country.textClass}>
+          {shapes.map(({ code, label }) => {
+            if (!label) return null;
+            const { fill, labelColor } = styleOf(code);
+            const halo = country.textHalo && {
+              stroke: label.outside ? "var(--color-page)" : fill,
+              strokeWidth: "0.2em",
+              strokeLinejoin: "round" as const,
+              paintOrder: "stroke",
+            };
+            return (
+              <text
+                key={code}
+                y={label.at[1]}
+                textAnchor={label.outside ? "start" : "middle"}
+                fill={label.outside ? "var(--color-ink)" : labelColor}
+                className={`transition-[fill,stroke] duration-200 ${label.className ?? ""}`}
+                {...halo}
+              >
+                {label.lines.map((line, i) => (
+                  <tspan key={line} x={label.at[0]} dy={`${i > 0 ? LINE_HEIGHT : (0.35 - ((label.lines.length - 1) * LINE_HEIGHT) / 2).toFixed(3)}em`}>
+                    {line}
+                  </tspan>
+                ))}
               </text>
-            </g>
-          ))}
+            );
+          })}
         </g>
       </svg>
     </div>

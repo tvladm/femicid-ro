@@ -1,6 +1,6 @@
 import { ageGroupOf, type AgeGroupKey } from "@/lib/classification/categories";
 import { headlineOf } from "@/lib/formatting/headline";
-import type { CountyCode } from "@/lib/geography/counties";
+import type { CountryKey, RegionCode } from "@/lib/geography/countries";
 import type { AreaType, Case, PartialDate, PerpetratorRelationship, SourceArticle } from "@/types/case";
 
 /**
@@ -34,7 +34,8 @@ export interface PublicCase {
   /** Whether `referenceDate` is the incident date (vs. a publication date). */
   referenceIsIncidentDate: boolean;
   year: number;
-  countyCode: CountyCode | null;
+  country: CountryKey;
+  countyCode: RegionCode | null;
   locality: string | null;
   areaType: AreaType | null;
   victimCount: number | null;
@@ -71,6 +72,7 @@ export function toPublicCase(c: Case): PublicCase {
     referenceDate,
     referenceIsIncidentDate,
     year: Number(referenceDate.slice(0, 4)),
+    country: c.country,
     countyCode: c.countyCode,
     locality: c.locality,
     areaType: c.areaType,

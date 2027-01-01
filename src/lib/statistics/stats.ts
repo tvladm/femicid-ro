@@ -9,13 +9,13 @@ import {
   type RelationshipKey,
 } from "@/lib/classification/categories";
 import type { PublicCase } from "@/lib/data/public-case";
-import { COUNTY_CODES, getCounty, type CountyCode } from "@/lib/geography/counties";
+import { COUNTRIES, type CountryKey, type RegionCode } from "@/lib/geography/countries";
 import { formatNumber } from "@/lib/formatting/plural";
-import { filterByPeriod } from "./aggregate";
+import { countByCounty, filterByPeriod } from "./aggregate";
 import type { Period, YearRange } from "./periods";
 
 /**
- * Statistics for /statistici. Pure functions over the public case list.
+ * Statistics for /statistici. Pure functions over the public cases of one country.
  *
  * Conventions (SPEC §17):
  * - Incidents and victims are counted separately; one incident = one case.
@@ -28,7 +28,7 @@ import type { Period, YearRange } from "./periods";
 
 export interface StatsScope {
   period: Period;
-  county: CountyCode | null;
+  county: RegionCode | null;
 }
 
 export function filterScope(cases: readonly PublicCase[], scope: StatsScope): PublicCase[] {
@@ -83,7 +83,7 @@ export interface Overview {
   months: number;
   /** Incidents per month, `null` when no month is covered. */
   averagePerMonth: number | null;
-  /** Counties (of 42) with at least one documented incident. */
+  /** Counties with at least one documented incident. */
   countiesWithCases: number;
   /** Incidents without an identified county. */
   unassigned: number;
@@ -105,7 +105,7 @@ export function coveredMonths(period: Period, coverageStart: string, cutoff: str
 export function overview(scoped: readonly PublicCase[], months: number): Overview {
   let victims = 0;
   let unknownVictims = 0;
-  const counties = new Set<CountyCode>();
+  const counties = new Set<RegionCode>();
   let unassigned = 0;
   for (const c of scoped) {
     if (c.victimCount === null) unknownVictims += 1;
@@ -242,7 +242,7 @@ export interface YearPoint {
   partial: boolean;
 }
 
-export function yearlySeries(cases: readonly PublicCase[], county: CountyCode | null, range: YearRange | null, cutoff: string): YearPoint[] {
+export function yearlySeries(cases: readonly PublicCase[], county: RegionCode | null, range: YearRange | null, cutoff: string): YearPoint[] {
   if (!range) return [];
   const cutoffYear = Number(cutoff.slice(0, 4));
   const out: YearPoint[] = [];
@@ -261,17 +261,14 @@ export function yearlySeries(cases: readonly PublicCase[], county: CountyCode | 
 // ---------------------------------------------------------------------------
 
 export interface CountyCount {
-  code: CountyCode;
+  code: RegionCode;
   count: number;
 }
 
-/** All 42 counties, most incidents first, ties in alphabetical order. */
-export function countyRanking(scoped: readonly PublicCase[]): CountyCount[] {
-  const counts = new Map<CountyCode, number>(COUNTY_CODES.map((c) => [c, 0]));
-  for (const c of scoped) if (c.countyCode) counts.set(c.countyCode, counts.get(c.countyCode)! + 1);
-  return [...counts.entries()]
-    .map(([code, count]) => ({ code, count }))
-    .sort((a, b) => b.count - a.count || getCounty(a.code).name.localeCompare(getCounty(b.code).name, "ro"));
+/** All the regions of the country, most incidents first, ties in alphabetical order. */
+export function countyRanking(scoped: readonly PublicCase[], country: CountryKey): CountyCount[] {
+  const counts = countByCounty(scoped, country);
+  return COUNTRIES[country].regions.map(({ code }) => ({ code, count: counts[code] ?? 0 })).sort((a, b) => b.count - a.count);
 }
 
 // ---------------------------------------------------------------------------
@@ -408,7 +405,7 @@ export function largestCategory<K extends string>(d: Distribution<K>, unknownKey
  */
 export function equivalentPeriodCounts(
   cases: readonly PublicCase[],
-  county: CountyCode | null,
+  county: RegionCode | null,
   years: readonly number[],
   cutoff: string,
 ): { throughMonthDay: string; counts: { year: number; count: number }[] } {

@@ -1,7 +1,7 @@
 import { RELATIONSHIPS, type AgeGroupKey, type RelationshipKey } from "@/lib/classification/categories";
 import { ROMANIAN_MONTHS } from "@/lib/formatting/dates";
 import { CASE_NOUN, VICTIM_NOUN, formatNumber, formatQuantity } from "@/lib/formatting/plural";
-import { getCounty, type CountyCode } from "@/lib/geography/counties";
+import { COUNTRIES, getRegion, type CountryKey, type RegionCode } from "@/lib/geography/countries";
 import type { Period, YearRange } from "./periods";
 import {
   SMALL_COUNT_THRESHOLD,
@@ -47,22 +47,18 @@ function atMost(max: number, where: string): string {
 export interface StatisticsTitle {
   quantity: string;
   place: string | null;
-  /** "2026" · "2024–2026" · `null` when nothing is documented yet. */
+  /** "2026" · "2024–2026" · `null` before the first case of the country is added. */
   years: string | null;
 }
 
-export function statisticsTitle(total: number, county: CountyCode | null, period: Period, range: YearRange | null): StatisticsTitle {
+export function statisticsTitle(total: number, county: RegionCode | null, period: Period, range: YearRange | null): StatisticsTitle {
+  const place = county ? `în ${getRegion(county).name}` : null;
+  // Not "Niciun caz în 2026", which would read as if there had been none.
+  if (!range) return { quantity: "Niciun caz adăugat încă", place, years: null };
   return {
     quantity: total === 0 ? "Niciun caz" : formatQuantity(total, CASE_NOUN),
-    place: county ? `în ${getCounty(county).name}` : null,
-    years:
-      period.kind === "year"
-        ? String(period.year)
-        : !range
-          ? null
-          : range.first === range.last
-            ? String(range.first)
-            : `${range.first}–${range.last}`,
+    place,
+    years: period.kind === "year" ? String(period.year) : range.first === range.last ? String(range.first) : `${range.first}–${range.last}`,
   };
 }
 
@@ -85,16 +81,22 @@ export function monthFinding(points: readonly MonthPoint[], period: Period, curr
   return { text: atMost(max, "într-o lună"), named: new Set() };
 }
 
-export function countyFinding(ranking: readonly CountyCount[], unassigned: number, selected: CountyCode | null): Finding<CountyCode> {
+export function countyFinding(
+  ranking: readonly CountyCount[],
+  unassigned: number,
+  country: CountryKey,
+  selected: RegionCode | null,
+): Finding<RegionCode> {
+  const { noun } = COUNTRIES[country];
   const total = ranking.reduce((sum, r) => sum + r.count, 0);
   const withCases = ranking.filter((r) => r.count > 0);
   if (total === 0) return { text: NONE, named: new Set() };
 
   if (selected) {
-    const name = getCounty(selected).name;
+    const { name } = getRegion(selected);
     const count = ranking.find((r) => r.code === selected)?.count ?? 0;
     if (count === 0) return { text: `În ${name} nu am documentat niciun caz.`, named: new Set([selected]) };
-    const of = unassigned > 0 ? "cu județul cunoscut" : "din țară";
+    const of = unassigned > 0 ? `cu ${noun.theOne} cunoscut` : "din țară";
     return {
       text: total === 1 ? `Singurul caz este din ${name}.` : `În ${name} am documentat ${formatNumber(count)} din cele ${formatQuantity(total, CASE_NOUN)} ${of}.`,
       named: new Set([selected]),
@@ -103,14 +105,14 @@ export function countyFinding(ranking: readonly CountyCount[], unassigned: numbe
 
   const max = withCases[0].count;
   const top = withCases.filter((r) => r.count === max);
-  const names = top.map((r) => getCounty(r.code).name);
+  const names = top.map((r) => getRegion(r.code).name);
   const named = new Set(top.map((r) => r.code));
   if (total === 1) return { text: `Singurul caz este din ${names[0]}.`, named };
   if (top.length === 1) return { text: `În ${names[0]} am documentat ${formatQuantity(max, CASE_NOUN)}, cele mai multe din țară.`, named };
   if (top.length <= MAX_NAMED && max > 1) {
     return { text: `Cele mai multe cazuri, câte ${formatNumber(max)}, au fost în ${listOf(names)}.`, named };
   }
-  return { text: atMost(max, "într-un județ"), named: new Set() };
+  return { text: atMost(max, `într-un ${noun.one}`), named: new Set() };
 }
 
 /** Age groups as they read in a sentence. */

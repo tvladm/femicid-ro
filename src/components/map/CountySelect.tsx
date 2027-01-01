@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { PillSelect } from "@/components/ui/PillSelect";
-import type { Region, RegionCode } from "@/lib/geography/map-data";
+import type { Region, RegionCode } from "@/lib/geography/countries";
 import type { RegionCounts } from "@/lib/statistics/aggregate";
 
 interface CountySelectProps {

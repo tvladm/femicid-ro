@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import dataset from "@/data/demo/dataset.json";
-import { toPublicCase } from "@/lib/data/public-case";
+import { toPublicCase, type PublicCase } from "@/lib/data/public-case";
 import { COUNTY_CODES } from "@/lib/geography/counties";
 import {
   casesInCounty,
+  casesOfCountry,
   countByCounty,
   coverageGapsFor,
   filterByPeriod,
@@ -20,7 +21,7 @@ const periods: Period[] = [...yearsWithData(cases).map((year) => ({ kind: "year"
 
 describe("aggregation", () => {
   it.each(periods)("county counts + unassigned equal the total (%o)", (period) => {
-    const s = summarize(cases, period);
+    const s = summarize(cases, period, "ro");
     const sum = Object.values(s.byCounty).reduce((a, b) => a + b, 0);
     expect(sum).toBe(s.assignedToCounty);
     expect(s.assignedToCounty + s.unassigned).toBe(s.total);
@@ -28,15 +29,15 @@ describe("aggregation", () => {
   });
 
   it("sums yearly totals to the all-period total", () => {
-    const yearly = yearsWithData(cases).reduce((acc, year) => acc + summarize(cases, { kind: "year", year }).total, 0);
-    expect(yearly).toBe(summarize(cases, { kind: "all" }).total);
-    expect(summarize(cases, { kind: "all" }).total).toBe(data.cases.length);
+    const yearly = yearsWithData(cases).reduce((acc, year) => acc + summarize(cases, { kind: "year", year }, "ro").total, 0);
+    expect(yearly).toBe(summarize(cases, { kind: "all" }, "ro").total);
+    expect(summarize(cases, { kind: "all" }, "ro").total).toBe(data.cases.length);
   });
 
   it("counts an incident once regardless of how many articles document it", () => {
     const multi = data.cases.find((c) => c.articles.length >= 3)!;
     expect(multi).toBeDefined();
-    const counts = countByCounty([toPublicCase(multi)]);
+    const counts = countByCounty([toPublicCase(multi)], "ro");
     expect(counts[multi.countyCode!]).toBe(1);
   });
 
@@ -68,18 +69,39 @@ describe("aggregation", () => {
 
   it("returns county cases for a period", () => {
     const b2026 = casesInCounty(cases, "B", { kind: "year", year: 2026 });
-    expect(b2026.length).toBe(summarize(cases, { kind: "year", year: 2026 }).byCounty.B);
+    expect(b2026.length).toBe(summarize(cases, { kind: "year", year: 2026 }, "ro").byCounty.B);
     expect(b2026.every((c) => c.countyCode === "B" && c.year === 2026)).toBe(true);
   });
 
   it("applies coverage gaps only to single years", () => {
-    expect(coverageGapsFor(data.meta.coverageGaps, { kind: "year", year: 2024 }).has("MH")).toBe(true);
-    expect(coverageGapsFor(data.meta.coverageGaps, { kind: "all" }).size).toBe(0);
+    expect(coverageGapsFor(data.meta.coverageGaps, { kind: "year", year: 2024 }, "ro").has("MH")).toBe(true);
+    expect(coverageGapsFor(data.meta.coverageGaps, { kind: "all" }, "ro").size).toBe(0);
+    expect(coverageGapsFor(data.meta.coverageGaps, { kind: "year", year: 2024 }, "md").size).toBe(0);
     // No cases are recorded where there was no coverage.
     for (const gap of data.meta.coverageGaps) {
       const inYear = filterByPeriod(cases, { kind: "year", year: gap.year });
       expect(inYear.some((c) => c.countyCode && gap.countyCodes.includes(c.countyCode))).toBe(false);
     }
+  });
+});
+
+describe("countries", () => {
+  // A fictional case moved to a district, because the demo data has none there.
+  const chisinau: PublicCase = { ...cases.find((c) => c.year === 2025)!, id: "test-md", country: "md", countyCode: "MD-CU" };
+
+  it("keep their own cases, years and counts", () => {
+    const both = [...cases, chisinau];
+    expect(casesOfCountry(both, "ro")).toEqual({ cases, years: [2024, 2025, 2026], range: { first: 2024, last: 2026 } });
+    const md = casesOfCountry(both, "md");
+    expect(md).toEqual({ cases: [chisinau], years: [2025], range: { first: 2025, last: 2025 } });
+    const { total, byCounty } = summarize(md.cases, { kind: "all" }, "md");
+    expect(total).toBe(1);
+    expect(byCounty["MD-CU"]).toBe(1);
+    expect(Object.keys(byCounty)).toHaveLength(37);
+  });
+
+  it("without cases offer the years of the archive and have no range", () => {
+    expect(casesOfCountry(cases, "md")).toEqual({ cases: [], years: [2024, 2025, 2026], range: null });
   });
 });
 
@@ -108,8 +130,8 @@ describe("demonstration dataset (ethical constraints)", () => {
   });
 
   it("covers the scenarios the interface must handle", () => {
-    const all = summarize(cases, { kind: "all" });
-    const y2026 = summarize(cases, { kind: "year", year: 2026 });
+    const all = summarize(cases, { kind: "all" }, "ro");
+    const y2026 = summarize(cases, { kind: "year", year: 2026 }, "ro");
     expect(yearsWithData(cases).length).toBeGreaterThanOrEqual(3);
     expect(Object.values(y2026.byCounty).filter((n) => n === 0).length).toBeGreaterThan(0);
     expect(Object.values(y2026.byCounty).some((n) => n === 1)).toBe(true);
@@ -118,7 +140,7 @@ describe("demonstration dataset (ethical constraints)", () => {
     expect(data.cases.some((c) => c.incidentDate?.precision === "month")).toBe(true);
     expect(data.cases.some((c) => (c.victimCount ?? 0) > 1)).toBe(true);
     expect(data.cases.some((c) => c.victims.some((v) => v.age === null))).toBe(true);
-    expect(new Set(COUNTY_CODES.filter((code) => all.byCounty[code] > 0)).size).toBeGreaterThan(30);
+    expect(new Set(COUNTY_CODES.filter((code) => all.byCounty[code]! > 0)).size).toBeGreaterThan(30);
   });
 
   it("uses only fictional headlines, publications and local URLs", () => {
@@ -134,6 +156,6 @@ describe("demonstration dataset (ethical constraints)", () => {
 
   it("is deterministic (stable totals)", () => {
     expect(data.cases).toHaveLength(135);
-    expect(summarize(cases, { kind: "year", year: 2026 }).total).toBe(46);
+    expect(summarize(cases, { kind: "year", year: 2026 }, "ro").total).toBe(46);
   });
 });

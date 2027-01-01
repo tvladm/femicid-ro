@@ -6,7 +6,8 @@ Romania:
 - **Hartă** (`/`) — a large, interactive choropleth map of Romania's 42
   first-level administrative units, county popovers listing the source
   articles, a period selector, a county list and the latest cases (Phase 1).
-  The Republic of Moldova has its own map (`/moldova`), without cases so far.
+  The Republic of Moldova has its own map (`/moldova`) and its own filters on the
+  next two pages, without cases so far.
 - **Cazuri** (`/cazuri`) — searchable, filterable, shareable archive (Phase 2).
 - **Statistici** (`/statistici`) — one question per tab (months, counties,
   victims, perpetrators), answered in a sentence and a chart, with tables and an
@@ -150,7 +151,7 @@ src/app/api/sync/          Scheduled synchronization endpoint (bearer secret)
 src/app/                   Root layout, icons, robots, sitemap, 404
 src/proxy.ts               Session refresh + no-store/noindex for /admin
 src/components/layout/     Header, footer, wordmark, demo notice, article page layout
-src/components/ui/         Page container, pill buttons, segmented control, select
+src/components/ui/         Page container, country switch, pill buttons, line of choices, select
 src/components/map/        Map, tooltip, popover, bottom sheet, legend, period selector, county list
 src/components/archive/    Archive explorer, search, filters, results, pagination
 src/components/statistics/ Statistics explorer, one panel per tab, column and bar charts, data tables

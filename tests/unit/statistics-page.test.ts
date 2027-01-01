@@ -1,21 +1,22 @@
 import { describe, expect, it } from "vitest";
 import dataset from "@/data/demo/dataset.json";
 import type { AgeGroupKey } from "@/lib/classification/categories";
-import { toPublicCase } from "@/lib/data/public-case";
-import { COUNTY_CODES, type CountyCode } from "@/lib/geography/counties";
-import { summarize, yearRange } from "@/lib/statistics/aggregate";
+import { toPublicCase, type PublicCase } from "@/lib/data/public-case";
+import { COUNTRIES, type CountryKey, type RegionCode } from "@/lib/geography/countries";
+import { casesOfCountry, summarize, yearRange } from "@/lib/statistics/aggregate";
 import { chartScale } from "@/lib/statistics/chart";
 import { csvCell, statisticsCsvRows, toCsv } from "@/lib/statistics/csv";
 import { ageFinding, countyFinding, listOf, monthFinding, relationshipFinding, statisticsTitle } from "@/lib/statistics/findings";
 import type { Period } from "@/lib/statistics/periods";
 import { buildStatisticsReport, type StatisticsData } from "@/lib/statistics/report";
 import type { Distribution, MonthPoint } from "@/lib/statistics/stats";
-import { parseStatisticsParams, serializeStatisticsView } from "@/lib/statistics/url";
+import { inCountry, parseStatisticsParams, serializeStatisticsView, statisticsHref, statisticsTabs } from "@/lib/statistics/url";
 import type { Dataset } from "@/types/case";
 
 const demo = dataset as Dataset;
 const cases = demo.cases.map(toPublicCase);
 const data: StatisticsData = {
+  country: "ro",
   cases,
   range: yearRange(cases),
   coverageStart: demo.meta.coverageStart,
@@ -26,20 +27,34 @@ const ALL: Period = { kind: "all" };
 const year = (y: number): Period => ({ kind: "year", year: y });
 
 describe("page address", () => {
-  const parse = (query: string) => parseStatisticsParams(new URLSearchParams(query), year(2026));
+  const defaults = { ro: year(2026), md: year(2025) };
+  const parse = (query: string) => parseStatisticsParams(new URLSearchParams(query), defaults);
 
-  it("reads county, year and tab, and ignores what it does not know", () => {
-    expect(parse("")).toEqual({ period: year(2026), county: null, tab: "luni" });
-    expect(parse("judet=cluj&an=2025&vezi=victime")).toEqual({ period: year(2025), county: "CJ", tab: "victime" });
+  it("reads place, year and tab, and ignores what it does not know", () => {
+    expect(parse("")).toEqual({ country: "ro", county: null, period: year(2026), tab: "luni" });
+    expect(parse("judet=cluj&an=2025&vezi=victime")).toEqual({ country: "ro", county: "CJ", period: year(2025), tab: "victime" });
+    expect(parse("raion=chisinau")).toEqual({ country: "md", county: "MD-CU", period: year(2025), tab: "luni" });
     expect(parse("an=toti")).toMatchObject({ period: ALL });
-    expect(parse("judet=narnia&an=abc&vezi=altceva")).toEqual({ period: year(2026), county: null, tab: "luni" });
+    expect(parse("judet=narnia&an=abc&vezi=altceva")).toEqual({ country: "ro", county: null, period: year(2026), tab: "luni" });
   });
 
   it("leaves defaults out and survives a round trip", () => {
-    expect(serializeStatisticsView({ period: year(2026), county: null, tab: "luni" }, year(2026))).toBe("");
-    for (const query of ["judet=cluj&an=2025&vezi=autori", "an=toti", "judet=bucuresti", "vezi=judete"]) {
-      expect(serializeStatisticsView(parse(query), year(2026))).toBe(query);
+    expect(serializeStatisticsView({ country: "ro", county: null, period: year(2026), tab: "luni" }, defaults)).toBe("");
+    for (const query of ["judet=cluj&an=2025&vezi=autori", "an=toti", "judet=bucuresti", "vezi=judete", "tara=moldova&an=2026", "raion=cahul&vezi=judete"]) {
+      expect(serializeStatisticsView(parse(query), defaults)).toBe(query);
     }
+  });
+
+  it("keeps the tab and a chosen year when the country changes", () => {
+    const moved = (query: string, country: CountryKey) => statisticsHref(inCountry(parse(query), country, defaults), defaults);
+    expect(moved("judet=cluj&vezi=victime", "md")).toBe("/statistici?tara=moldova&vezi=victime");
+    expect(moved("an=2024", "md")).toBe("/statistici?tara=moldova&an=2024");
+    expect(moved("raion=cahul", "ro")).toBe("/statistici");
+  });
+
+  it("calls the regions by their name", () => {
+    expect(statisticsTabs("ro").map((t) => t.label)).toEqual(["Pe luni", "Pe județe", "Victime", "Autori"]);
+    expect(statisticsTabs("md").map((t) => t.label)).toEqual(["Pe luni", "Pe raioane", "Victime", "Autori"]);
   });
 });
 
@@ -65,7 +80,12 @@ describe("page title", () => {
     expect(statisticsTitle(44, null, year(2026), range)).toEqual({ quantity: "44 de cazuri", place: null, years: "2026" });
     expect(statisticsTitle(1, "CJ", year(2025), range)).toEqual({ quantity: "1 caz", place: "în Cluj", years: "2025" });
     expect(statisticsTitle(135, null, ALL, range).years).toBe("2024–2026");
-    expect(statisticsTitle(0, null, ALL, null)).toEqual({ quantity: "Niciun caz", place: null, years: null });
+    expect(statisticsTitle(0, "CV", year(2026), range)).toEqual({ quantity: "Niciun caz", place: "în Covasna", years: "2026" });
+  });
+
+  it("does not say that there were no cases before the first one is added", () => {
+    expect(statisticsTitle(0, null, year(2026), null)).toEqual({ quantity: "Niciun caz adăugat încă", place: null, years: null });
+    expect(statisticsTitle(0, "MD-CU", ALL, null)).toEqual({ quantity: "Niciun caz adăugat încă", place: "în Chișinău", years: null });
   });
 });
 
@@ -95,20 +115,36 @@ describe("sentence about the months", () => {
 });
 
 describe("sentence about the counties", () => {
-  const ranking = (counts: Partial<Record<CountyCode, number>>) =>
-    COUNTY_CODES.map((code) => ({ code, count: counts[code] ?? 0 })).sort((a, b) => b.count - a.count);
+  const ranking = (counts: Partial<Record<RegionCode, number>>, country: CountryKey = "ro") =>
+    COUNTRIES[country].regions.map(({ code }) => ({ code, count: counts[code] ?? 0 })).sort((a, b) => b.count - a.count);
 
   it("names the county with the most cases, or equal ones", () => {
-    expect(countyFinding(ranking({ B: 12, CJ: 6 }), 0, null).text).toBe("În București am documentat 12 cazuri, cele mai multe din țară.");
-    expect(countyFinding(ranking({ B: 2, CJ: 2, IS: 1 }), 0, null).text).toMatch(/^Cele mai multe cazuri, câte 2, au fost în (București și Cluj|Cluj și București)\.$/);
-    expect(countyFinding(ranking({ CJ: 1 }), 0, null).text).toBe("Singurul caz este din Cluj.");
-    expect(countyFinding(ranking({}), 0, null).text).toBe("Nu am documentat niciun caz.");
+    expect(countyFinding(ranking({ B: 12, CJ: 6 }), 0, "ro", null).text).toBe("În București am documentat 12 cazuri, cele mai multe din țară.");
+    expect(countyFinding(ranking({ B: 2, CJ: 2, IS: 1 }), 0, "ro", null).text).toMatch(/^Cele mai multe cazuri, câte 2, au fost în (București și Cluj|Cluj și București)\.$/);
+    expect(countyFinding(ranking({ CJ: 1 }), 0, "ro", null).text).toBe("Singurul caz este din Cluj.");
+    expect(countyFinding(ranking({}), 0, "ro", null).text).toBe("Nu am documentat niciun caz.");
   });
 
   it("places a selected county in the whole", () => {
-    expect(countyFinding(ranking({ B: 12, CJ: 6 }), 0, "CJ").text).toBe("În Cluj am documentat 6 din cele 18 cazuri din țară.");
-    expect(countyFinding(ranking({ B: 12, CJ: 6 }), 2, "CJ").text).toBe("În Cluj am documentat 6 din cele 18 cazuri cu județul cunoscut.");
-    expect(countyFinding(ranking({ B: 12 }), 0, "CJ")).toEqual({ text: "În Cluj nu am documentat niciun caz.", named: new Set(["CJ"]) });
+    expect(countyFinding(ranking({ B: 12, CJ: 6 }), 0, "ro", "CJ").text).toBe("În Cluj am documentat 6 din cele 18 cazuri din țară.");
+    expect(countyFinding(ranking({ B: 12, CJ: 6 }), 2, "ro", "CJ").text).toBe("În Cluj am documentat 6 din cele 18 cazuri cu județul cunoscut.");
+    expect(countyFinding(ranking({ B: 12 }), 0, "ro", "CJ")).toEqual({ text: "În Cluj nu am documentat niciun caz.", named: new Set(["CJ"]) });
+  });
+});
+
+describe("sentence about the districts of the Republic of Moldova", () => {
+  const text = (counts: Partial<Record<RegionCode, number>>, unassigned: number, selected: RegionCode | null) =>
+    countyFinding(
+      COUNTRIES.md.regions.map(({ code }) => ({ code, count: counts[code] ?? 0 })).sort((a, b) => b.count - a.count),
+      unassigned,
+      "md",
+      selected,
+    ).text;
+
+  it("speaks about „raioane”", () => {
+    expect(text({ "MD-CU": 3, "MD-CA": 1 }, 0, null)).toBe("În Chișinău am documentat 3 cazuri, cele mai multe din țară.");
+    expect(text({ "MD-CU": 3, "MD-CA": 1 }, 1, "MD-CA")).toBe("În Cahul am documentat 1 din cele 4 cazuri cu raionul cunoscut.");
+    expect(text({ "MD-CU": 1, "MD-CA": 1, "MD-OR": 1, "MD-SO": 1 }, 0, null)).toBe("Nu am documentat mai mult de un caz într-un raion.");
   });
 });
 
@@ -162,7 +198,7 @@ describe("report", () => {
   it("agrees with the map for every year and for all years", () => {
     for (const period of [year(2024), year(2025), year(2026), ALL]) {
       const report = buildStatisticsReport(data, period, null);
-      const map = summarize(cases, period);
+      const map = summarize(cases, period, "ro");
       expect(report.overview.incidents).toBe(map.total);
       expect(report.unassigned).toBe(map.unassigned);
       expect(Object.fromEntries(report.ranking.map((r) => [r.code, r.count]))).toEqual(map.byCounty);
@@ -189,8 +225,43 @@ describe("report", () => {
   });
 });
 
+describe("report of the Republic of Moldova", () => {
+  // Fictional cases moved to two districts, because the demo data has none there.
+  const moved = cases
+    .filter((c) => c.year === 2024)
+    .slice(0, 5)
+    .map((c, i): PublicCase => ({ ...c, id: `test-md-${i}`, country: "md", countyCode: i < 3 ? "MD-CU" : "MD-CA" }));
+  const { cases: own, range } = casesOfCountry([...cases, ...moved], "md");
+  const report = buildStatisticsReport({ ...data, country: "md", cases: own, range }, year(2024), null);
+
+  it("counts only its own cases, in its own districts", () => {
+    expect(report.overview).toMatchObject({ incidents: 5, countiesWithCases: 2, unassigned: 0 });
+    expect(report.ranking).toHaveLength(37);
+    expect(report.ranking.slice(0, 3)).toEqual([
+      { code: "MD-CU", count: 3 },
+      { code: "MD-CA", count: 2 },
+      { code: "MD-AN", count: 0 },
+    ]);
+    expect(report.years.map((y) => y.year)).toEqual([2024]);
+    // The gaps of 2024 are counties of Romania.
+    expect(report.noCoverage.size).toBe(0);
+  });
+
+  it("names the country and its districts in the CSV", () => {
+    const rows = statisticsCsvRows(report, { range, cutoff: data.cutoff, isDemo: true });
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { section: "meta", category: "tara", value: "Republica Moldova" },
+        { section: "meta", category: "raion", value: "toate" },
+        { section: "raioane", category: "Chișinău", value: 3 },
+      ]),
+    );
+    expect(rows.some((r) => r.section === "judete")).toBe(false);
+  });
+});
+
 describe("CSV export", () => {
-  const rows = (period: Period, county: CountyCode | null) =>
+  const rows = (period: Period, county: RegionCode | null) =>
     statisticsCsvRows(buildStatisticsReport(data, period, county), { range: data.range, cutoff: data.cutoff, isDemo: true });
   const DEMOGRAPHIC = new Set(["varsta_victime", "relatie_autor", "mediu", "intimatePartner", "previousViolence", "protectionOrder", "previousThreats"]);
 

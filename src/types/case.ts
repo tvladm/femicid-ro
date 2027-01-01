@@ -1,4 +1,4 @@
-import type { CountyCode } from "@/lib/geography/counties";
+import type { CountryKey, RegionCode } from "@/lib/geography/countries";
 
 /**
  * Core case data model.
@@ -54,8 +54,9 @@ export interface Case {
   id: string;
   /** Incident date when reported; `null` when unknown. */
   incidentDate: PartialDate | null;
-  /** `null` when the county could not be determined from sources. */
-  countyCode: CountyCode | null;
+  country: CountryKey;
+  /** County of Romania or district of the Republic of Moldova; `null` when the sources do not say. */
+  countyCode: RegionCode | null;
   locality: string | null;
   areaType: AreaType | null;
   /** Number of victims, when known. */
@@ -83,7 +84,7 @@ export interface Case {
 
 export interface CoverageGap {
   year: number;
-  countyCodes: CountyCode[];
+  countyCodes: RegionCode[];
 }
 
 export interface DatasetMeta {

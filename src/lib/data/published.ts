@@ -1,8 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { currentYearInBucharest, todayInBucharest } from "@/lib/formatting/dates";
-import { sortByRecency, yearRange, yearsWithData } from "@/lib/statistics/aggregate";
-import type { YearRange } from "@/lib/statistics/periods";
+import { sortByRecency } from "@/lib/statistics/aggregate";
 import type { DatasetMeta } from "@/types/case";
 import { getCaseRepository } from "./repository";
 import { toPublicCase, type PublicCase } from "./public-case";
@@ -15,11 +14,8 @@ export const PUBLIC_DATA_TAG = "published-cases";
 
 export interface PublishedData {
   meta: DatasetMeta;
-  /** All published cases (client-safe projection), newest first. */
+  /** All published cases of every country (client-safe projection), newest first. */
   cases: PublicCase[];
-  /** Years that contain at least one case, ascending. */
-  years: number[];
-  range: YearRange | null;
   /** Today in Europe/Bucharest ("YYYY-MM-DD"). */
   today: string;
   currentYear: number;
@@ -36,12 +32,9 @@ export async function getPublishedData(): Promise<PublishedData> {
   cacheTag(PUBLIC_DATA_TAG);
 
   const { meta, cases } = await getCaseRepository().getPublishedDataset();
-  const publicCases = sortByRecency(cases.map(toPublicCase));
   return {
     meta,
-    cases: publicCases,
-    years: yearsWithData(publicCases),
-    range: yearRange(publicCases),
+    cases: sortByRecency(cases.map(toPublicCase)),
     today: todayInBucharest(),
     currentYear: currentYearInBucharest(),
   };

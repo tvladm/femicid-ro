@@ -33,13 +33,13 @@ describe("overview", () => {
     const scoped = filterScope(cases, y2026);
     const o = overview(scoped, coveredMonths(y2026.period, data.meta.coverageStart, cutoff).length);
     expect(o.incidents).toBe(46);
-    expect(o.incidents).toBe(summarize(cases, y2026.period).total);
+    expect(o.incidents).toBe(summarize(cases, y2026.period, "ro").total);
     const knownVictims = scoped.filter((c) => c.victimCount !== null).reduce((s, c) => s + c.victimCount!, 0);
     expect(o.victims).toBe(knownVictims);
     expect(o.incidentsWithUnknownVictimCount).toBe(scoped.filter((c) => c.victimCount === null).length);
     expect(o.months).toBe(12);
     expect(o.averagePerMonth).toBeCloseTo(46 / 12);
-    expect(o.countiesWithCases).toBe(Object.values(summarize(cases, y2026.period).byCounty).filter((n) => n > 0).length);
+    expect(o.countiesWithCases).toBe(Object.values(summarize(cases, y2026.period, "ro").byCounty).filter((n) => n > 0).length);
   });
 
   it("covers months from the monitoring start to the cut-off only", () => {
@@ -92,10 +92,10 @@ describe("time series", () => {
 
 describe("distributions", () => {
   it("ranks all 42 counties and sums to the assigned total", () => {
-    const ranking = countyRanking(filterScope(cases, all));
+    const ranking = countyRanking(filterScope(cases, all), "ro");
     expect(ranking).toHaveLength(42);
     expect(ranking[0].code).toBe("B");
-    expect(ranking.reduce((s, r) => s + r.count, 0)).toBe(summarize(cases, { kind: "all" }).assignedToCounty);
+    expect(ranking.reduce((s, r) => s + r.count, 0)).toBe(summarize(cases, { kind: "all" }, "ro").assignedToCounty);
   });
 
   it("names the largest known group only when there is one", () => {

@@ -1,6 +1,7 @@
 import { archiveHref } from "@/lib/archive/filters";
 import { ROMANIAN_MONTHS, formatRomanianDate } from "@/lib/formatting/dates";
 import { CASE_NOUN, formatNumber, formatQuantity } from "@/lib/formatting/plural";
+import { capitalize } from "@/lib/formatting/text";
 import { MONTH_LABELS, chartScale, formatDecimal } from "@/lib/statistics/chart";
 import { dayLabel } from "@/lib/statistics/csv";
 import { monthFinding } from "@/lib/statistics/findings";
@@ -22,7 +23,7 @@ export function MonthsPanel({
   cutoff: string;
   onDownload: () => void;
 }) {
-  const { period, county, years, overview, comparison, undated } = report;
+  const { period, country, county, years, overview, comparison, undated } = report;
   const shown = years.filter((y) => period.kind === "all" || y.year === period.year);
   const points = shown.flatMap((y) => y.months);
   const finding = monthFinding(
@@ -43,7 +44,7 @@ export function MonthsPanel({
       drawn: p.available,
       tone: finding.named.has(p.key) ? "named" : "value",
       description: p.available ? `${name}: ${p.count === 0 ? "niciun caz" : formatQuantity(p.count, CASE_NOUN)}` : `${name}: nu există încă date`,
-      href: p.count > 0 ? archiveHref({ county, year: p.year, month: p.month }) : undefined,
+      href: p.count > 0 ? archiveHref({ country, county, year: p.year, month: p.month }) : undefined,
     };
   };
 
@@ -73,7 +74,7 @@ export function MonthsPanel({
           caption="Cazuri pe luni"
           headers={["Luna", ...years.map((y) => String(y.year))]}
           rows={ROMANIAN_MONTHS.map((name, i) => [
-            name.charAt(0).toUpperCase() + name.slice(1),
+            capitalize(name),
             ...years.map((y) => (y.months[i].available ? `${formatNumber(y.months[i].count)}${y.months[i].partial ? "*" : ""}` : "—")),
           ])}
           footer={[

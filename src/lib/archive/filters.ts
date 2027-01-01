@@ -10,7 +10,9 @@ import {
   type AreaKey,
   type RelationshipKey,
 } from "@/lib/classification/categories";
-import { getCounty, getCountyBySlug, stripDiacritics, type CountyCode } from "@/lib/geography/counties";
+import { getRegion } from "@/lib/geography/countries";
+import { stripDiacritics } from "@/lib/geography/counties";
+import { parsePlace, writePlace, type Place } from "@/lib/geography/place";
 import type { PublicCase } from "@/lib/data/public-case";
 import { sortByRecency } from "@/lib/statistics/aggregate";
 
@@ -21,7 +23,7 @@ import { sortByRecency } from "@/lib/statistics/aggregate";
  *   q        free-text search
  *   an       year ("2026")
  *   luna     month 1–12 ("10")
- *   judet    county slug ("cluj", "bistrita-nasaud")
+ *   judet, raion or tara  the place (src/lib/geography/place.ts)
  *   de_la    incident date range start ("2026-01-31")
  *   pana_la  incident date range end
  *   varsta   victim age group slug ("25-34", "sub-18", "indisponibil")
@@ -36,11 +38,11 @@ import { sortByRecency } from "@/lib/statistics/aggregate";
 
 export type SortOrder = "recent" | "oldest";
 
-export interface ArchiveFilters {
+/** The archive shows one country at a time. */
+export interface ArchiveFilters extends Place {
   q: string;
   year: number | null;
   month: number | null;
-  county: CountyCode | null;
   from: string | null;
   to: string | null;
   age: AgeGroupKey | null;
@@ -51,10 +53,11 @@ export interface ArchiveFilters {
 }
 
 export const DEFAULT_FILTERS: ArchiveFilters = {
+  country: "ro",
+  county: null,
   q: "",
   year: null,
   month: null,
-  county: null,
   from: null,
   to: null,
   age: null,
@@ -103,10 +106,10 @@ export function parseArchiveParams(params: ParamSource): ArchiveFilters {
   const page = /^\d{1,4}$/.test(pageRaw) && Number(pageRaw) >= 1 ? Number(pageRaw) : 1;
 
   return {
+    ...parsePlace(params),
     q: get("q").slice(0, MAX_QUERY_LENGTH),
     year,
     month,
-    county: getCountyBySlug(get("judet"))?.code ?? null,
     from,
     to,
     age: ageGroupBySlug(get("varsta"))?.key ?? null,
@@ -123,7 +126,7 @@ export function serializeArchiveFilters(f: ArchiveFilters): string {
   const q = f.q.trim();
   if (q) p.set("q", q);
   // Same order as the documented examples: /cazuri?judet=iasi&an=2025
-  if (f.county) p.set("judet", getCounty(f.county).slug);
+  writePlace(p, f);
   if (f.year !== null) p.set("an", String(f.year));
   if (f.month !== null) p.set("luna", String(f.month));
   if (f.from) p.set("de_la", f.from);
@@ -141,7 +144,7 @@ export function archiveHref(f: Partial<ArchiveFilters>): string {
   return qs ? `/cazuri?${qs}` : "/cazuri";
 }
 
-/** Number of active filters, search included; sort and page are not filters. */
+/** Number of active filters, search included; the country, the sort and the page are not filters. */
 export function activeFilterCount(f: ArchiveFilters): number {
   return [
     f.q.trim() !== "",
@@ -177,7 +180,7 @@ export function searchIndexOf(c: PublicCase): string {
     c.title,
     c.primarySource.title,
     c.primarySource.publicationName,
-    c.countyCode ? getCounty(c.countyCode).name : "",
+    c.countyCode ? getRegion(c.countyCode).name : "",
     c.locality ?? "",
   ];
   return ` ${normalizeSearchText(parts.join(" "))} `;
@@ -240,6 +243,7 @@ export function applyArchiveFilters(cases: readonly IndexedCase[], f: ArchiveFil
   const q = f.q.trim();
   const result = cases
     .filter(({ item: c, index }) => {
+      if (c.country !== f.country) return false;
       if (f.year !== null && c.year !== f.year) return false;
       if (f.month !== null && referenceMonth(c) !== f.month) return false;
       if (f.county !== null && c.countyCode !== f.county) return false;

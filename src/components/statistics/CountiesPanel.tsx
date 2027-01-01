@@ -2,19 +2,21 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { archiveHref } from "@/lib/archive/filters";
 import { CASE_NOUN, formatNumber, formatQuantity } from "@/lib/formatting/plural";
-import { COUNTY_CODES, getCounty, type CountyCode } from "@/lib/geography/counties";
+import { capitalize } from "@/lib/formatting/text";
+import { COUNTRIES, getRegion, type RegionCode } from "@/lib/geography/countries";
 import { countyFinding, listOf } from "@/lib/statistics/findings";
 import type { StatisticsReport } from "@/lib/statistics/report";
 import { BarList } from "./BarList";
 import type { Mark } from "./marks";
 import { DataTable, StatPanel } from "./StatPanel";
 
-/** "Pe județe": a bar for every county with several cases, the others by name. */
+/** "Pe județe" or "Pe raioane": a bar for every region with several cases, the others by name. */
 export function CountiesPanel({ report, onDownload }: { report: StatisticsReport; onDownload: () => void }) {
-  const { period, county: selected, ranking, unassigned, noCoverage } = report;
-  const finding = countyFinding(ranking, unassigned, selected);
+  const { period, country, county: selected, ranking, unassigned, noCoverage } = report;
+  const { noun, regions, including } = COUNTRIES[country];
+  const finding = countyFinding(ranking, unassigned, country, selected);
   const year = period.kind === "year" ? period.year : null;
-  const href = (code: CountyCode) => archiveHref({ county: code, year });
+  const href = (code: RegionCode) => archiveHref({ county: code, year });
 
   const withCases = ranking.filter((r) => r.count > 0);
   const several = withCases.filter((r) => r.count > 1);
@@ -23,7 +25,7 @@ export function CountiesPanel({ report, onDownload }: { report: StatisticsReport
   const none = ranking.filter((r) => r.count === 0 && !noCoverage.has(r.code));
 
   const marks: Mark[] = bars.map(({ code, count }) => {
-    const { name } = getCounty(code);
+    const { name } = getRegion(code);
     return {
       key: code,
       label: name,
@@ -36,27 +38,31 @@ export function CountiesPanel({ report, onDownload }: { report: StatisticsReport
     };
   });
 
-  const nameText = (code: CountyCode) => <span className={code === selected ? "font-bold text-accent" : ""}>{getCounty(code).name}</span>;
+  const nameText = (code: RegionCode) => <span className={code === selected ? "font-bold text-accent" : ""}>{getRegion(code).name}</span>;
 
   const notes: string[] = [];
-  if (withCases.length > 0) notes.push(`Cazuri în ${withCases.length} din cele ${COUNTY_CODES.length} de județe (cu București).`);
-  if (unassigned > 0) notes.push(`${formatQuantity(unassigned, CASE_NOUN)} ${unassigned === 1 ? "nu are" : "nu au"} județul identificat.`);
+  if (withCases.length > 0) notes.push(`Cazuri în ${withCases.length} din cele ${regions.length} de ${noun.many} (${including}).`);
+  if (unassigned > 0) notes.push(`${formatQuantity(unassigned, CASE_NOUN)} ${unassigned === 1 ? "nu are" : "nu au"} ${noun.theOne} identificat.`);
 
   return (
     <StatPanel
-      title="În ce județe am documentat cazurile?"
+      title={`În ce ${noun.many} am documentat cazurile?`}
       finding={finding.text}
       notes={notes}
       onDownload={onDownload}
       table={
         withCases.length > 0 && (
-          <DataTable caption="Cazuri pe județe" headers={["Județ", "Cazuri"]} rows={withCases.map((r) => [getCounty(r.code).name, formatNumber(r.count)])} />
+          <DataTable
+            caption={`Cazuri pe ${noun.many}`}
+            headers={[capitalize(noun.one), "Cazuri"]}
+            rows={withCases.map((r) => [getRegion(r.code).name, formatNumber(r.count)])}
+          />
         )
       }
     >
       {withCases.length > 0 && (
         <>
-          <BarList label="Cazuri pe județe" marks={marks} />
+          <BarList label={`Cazuri pe ${noun.many}`} marks={marks} />
           <dl className="mt-8 border-t border-line">
             {single.length > 0 && (
               <NameRow term="Câte un caz">
@@ -82,7 +88,7 @@ export function CountiesPanel({ report, onDownload }: { report: StatisticsReport
             )}
             {noCoverage.size > 0 && (
               <NameRow term="Fără monitorizare" quiet>
-                {listOf([...noCoverage].map((code) => getCounty(code).name))}
+                {listOf([...noCoverage].map((code) => getRegion(code).name))}
               </NameRow>
             )}
           </dl>

@@ -51,12 +51,14 @@ Known limitations:
 
 Processing (`npm run geo:build`): the 37 shapes get their ISO 3166-2:MD codes and our
 names, are scaled to a viewBox 1000 units wide and written to
-`src/data/geography/moldova-map.generated.json`; no vertex is dropped. The five named towns
-are placed by their coordinates; a unit test checks that each is inside its district.
+`src/data/geography/moldova-map.generated.json`; no vertex is dropped. The script also places the
+names of the districts; a unit test checks that each stands on its own district, or beside it for
+the two that are too narrow (Transnistria, Basarabeasca).
 
 Checked on 31 December 2026 against the boundaries published by the United Nations (OCHA,
 CC BY 3.0 IGO; too angular to draw): the same 37 units, with centres 1.1 km apart on average
-(median) and at most 2.8 km. That comparison also gave the scale that places the towns.
+(median) and at most 2.8 km. That comparison also gave the proportions of our map: the
+drawing is stretched by 1.6% in height.
 
 Known limitations: Bălți is drawn 1.7 times and Bender 1.5 times larger than they are, and
 Cahul 0.85 times. Natural Earth, used for Romania, could not be used: it draws Chișinău at a
@@ -70,7 +72,8 @@ vehicle registration codes; `B` = București). Names use comma-below ș/ț.
 Unit tests check the source GeoJSON's ISO codes match the registry exactly.
 
 `src/lib/geography/moldova.ts` does the same for the Republic of Moldova with ISO 3166-2:MD
-codes, which keep their `MD-` prefix because several are also codes of Romanian counties. The
+codes, which keep their `MD-` prefix because several are also codes of Romanian counties. `MD-SN`,
+officially the units on the left bank of the Dniester, is written "Transnistria". The
 government plans to replace the districts from the local elections of 2027; the map will then need new
 boundaries.
 

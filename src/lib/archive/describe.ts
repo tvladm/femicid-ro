@@ -1,5 +1,6 @@
 import { getAgeGroup, getArea, getRelationship } from "@/lib/classification/categories";
 import { ROMANIAN_MONTHS, formatRomanianDate } from "@/lib/formatting/dates";
+import { capitalize } from "@/lib/formatting/text";
 import type { ArchiveFilters } from "./filters";
 
 /** One removable description of an active filter, e.g. "Luna: octombrie". */
@@ -35,6 +36,5 @@ export function activeFilterTags(f: ArchiveFilters): ActiveFilterTag[] {
 /** "Decembrie 2026" (group heading) from a reference date. */
 export function monthGroupLabel(referenceDate: string): string {
   const key = referenceDate.slice(0, 7);
-  const label = key.length === 7 ? formatRomanianDate(key) : `${key}, luna necunoscută`;
-  return label.charAt(0).toUpperCase() + label.slice(1);
+  return capitalize(key.length === 7 ? formatRomanianDate(key) : `${key}, luna necunoscută`);
 }

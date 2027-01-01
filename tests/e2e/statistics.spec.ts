@@ -33,6 +33,27 @@ test.describe("statistics", () => {
     await expect(page.getByRole("heading", { level: 3 })).toHaveText([/^2026/, /^2025/, /^2024/]);
   });
 
+  test("shows one country at a time, and says that the Republic of Moldova has no case yet", async ({ page }) => {
+    await page.goto("/statistici?judet=cluj&an=2025&vezi=judete");
+    const country = (name: string) => page.locator("main:visible").getByRole("navigation", { name: "Țara" }).getByRole("link", { name });
+    await country("Republica Moldova").click();
+    await expect(page).toHaveURL(/\?tara=moldova&an=2025&vezi=judete$/);
+    await expect(country("Republica Moldova")).toHaveAttribute("aria-current", "page");
+    await expect(title(page)).toHaveText("Niciun caz adăugat încă");
+    await expect(page.getByText("Abia începem să adunăm cazurile din Republica Moldova.")).toBeVisible();
+    await expect(page.getByRole("tab")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /CSV/ })).toHaveCount(0);
+
+    await page.getByLabel("Raion", { exact: true }).selectOption({ label: "Chișinău" });
+    await expect(page).toHaveURL(/\?raion=chisinau&an=2025&vezi=judete$/);
+    await expect(title(page)).toHaveText("Niciun caz adăugat încă în Chișinău");
+
+    await country("România").click();
+    await expect(page).toHaveURL(/\?an=2025&vezi=judete$/);
+    await expect(title(page)).toHaveText("48 de cazuri în 2025");
+    await expect(page.getByRole("tab", { name: "Pe județe" })).toHaveAttribute("aria-selected", "true");
+  });
+
   test("tabs answer one question each and work from the keyboard", async ({ page }) => {
     await page.goto("/statistici");
     await page.getByRole("tab", { name: "Pe luni" }).focus();

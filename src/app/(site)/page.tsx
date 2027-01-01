@@ -6,7 +6,7 @@ import { getHomepageData } from "@/lib/data/homepage";
 const RECENT_CASES_LIMIT = 6;
 
 export default async function HomePage() {
-  const data = await getHomepageData();
+  const data = await getHomepageData("ro");
 
   return (
     <main>

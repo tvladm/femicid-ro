@@ -5,7 +5,8 @@
  *
  * Codes are ISO 3166-2:MD and keep their "MD-" prefix, because several are also
  * codes of Romanian counties (CL, CT, SV…). Names are the official ones, which
- * write "î" inside the word (Hîncești), with comma-below ș/ț.
+ * write "î" inside the word (Hîncești), with comma-below ș/ț; Transnistria is
+ * officially "unitățile administrativ-teritoriale din stânga Nistrului".
  *
  * The government plans to replace the districts from the local elections of 2027.
  */
@@ -49,7 +50,7 @@ const NAMES: Record<DistrictCode, string> = {
   "MD-RI": "Rîșcani",
   "MD-SD": "Șoldănești",
   "MD-SI": "Sîngerei",
-  "MD-SN": "Stânga Nistrului (Transnistria)",
+  "MD-SN": "Transnistria",
   "MD-SO": "Soroca",
   "MD-ST": "Strășeni",
   "MD-SV": "Ștefan Vodă",

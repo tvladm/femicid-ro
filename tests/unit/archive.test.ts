@@ -19,7 +19,7 @@ import {
   type ArchiveFilters,
 } from "@/lib/archive/filters";
 import { ageGroupOf, isIntimatePartner } from "@/lib/classification/categories";
-import { toPublicCase } from "@/lib/data/public-case";
+import { toPublicCase, type PublicCase } from "@/lib/data/public-case";
 import { summarize } from "@/lib/statistics/aggregate";
 import type { Dataset } from "@/types/case";
 
@@ -48,10 +48,11 @@ describe("URL parameters", () => {
 
   it("round-trips through serialization with defaults omitted", () => {
     const f: ArchiveFilters = {
+      country: "ro",
+      county: "BN",
       q: "Iași",
       year: 2025,
       month: 3,
-      county: "BN",
       from: "2025-01-01",
       to: "2025-06-30",
       age: "under18",
@@ -67,6 +68,8 @@ describe("URL parameters", () => {
     expect(params(qs)).toEqual(f);
     expect(serializeArchiveFilters(DEFAULT_FILTERS)).toBe("");
     expect(archiveHref({ county: "CJ", year: 2026 })).toBe("/cazuri?judet=cluj&an=2026");
+    expect(archiveHref({ country: "md" })).toBe("/cazuri?tara=moldova");
+    expect(archiveHref({ county: "MD-CU", year: 2026 })).toBe("/cazuri?raion=chisinau&an=2026");
   });
 
   it("validates calendar days", () => {
@@ -115,10 +118,29 @@ describe("search", () => {
 
 describe("filters", () => {
   it("agrees with the map aggregation for county and year", () => {
-    expect(run("judet=cluj&an=2026")).toHaveLength(summarize(cases, { kind: "year", year: 2026 }).byCounty.CJ);
+    expect(run("judet=cluj&an=2026")).toHaveLength(summarize(cases, { kind: "year", year: 2026 }, "ro").byCounty.CJ!);
     expect(run("an=2026")).toHaveLength(46);
     expect(run("judet=bucuresti&an=2026")).toHaveLength(12);
     expect(run("")).toHaveLength(cases.length);
+  });
+
+  it("shows one country at a time", () => {
+    // Fictional cases moved to two districts, because the demo data has none there.
+    const moved = cases.slice(0, 3).map((c, i): PublicCase => ({
+      ...c,
+      id: `test-md-${i}`,
+      country: "md",
+      countyCode: i === 2 ? null : (["MD-CU", "MD-CL"] as const)[i],
+    }));
+    const both = indexCases([...cases, ...moved]);
+    const ids = (qs: string) => applyArchiveFilters(both, params(qs)).map((c) => c.id).sort();
+    expect(ids("")).toHaveLength(cases.length);
+    expect(ids("tara=moldova")).toEqual(["test-md-0", "test-md-1", "test-md-2"]);
+    expect(ids("raion=chisinau")).toEqual(["test-md-0"]);
+    expect(ids("tara=moldova&q=calarasi")).toEqual(["test-md-1"]);
+    // Both countries have a Călărași.
+    expect(ids("raion=calarasi")).toEqual(["test-md-1"]);
+    expect(ids("judet=calarasi").some((id) => id.startsWith("test-md"))).toBe(false);
   });
 
   it("filters by reference month", () => {

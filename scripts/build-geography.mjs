@@ -18,7 +18,7 @@
  *     first-level units. The map component renders these strings directly, so
  *     no projection code or geographic dataset is shipped to the browser.
  *   src/data/geography/moldova-map.generated.json
- *     The same for the Republic of Moldova, with the towns named on its map.
+ *     The same for the Republic of Moldova, with the names written on its map.
  *
  * Run with: npm run geo:build
  */
@@ -29,6 +29,7 @@ import { geoPath, geoStereographic } from "d3-geo";
 import { topology } from "topojson-server";
 import { feature, mesh } from "topojson-client";
 import polylabel from "polylabel";
+import { DISTRICTS_BY_NAME } from "../src/lib/geography/moldova.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE = resolve(root, "data/geography/source/ne_10m_admin_1_romania.geojson");
@@ -162,22 +163,28 @@ const MD_CODES = {
   utsn: "SN", sr: "SO", st: "ST", sv: "SV", ta: "TA", tl: "TE", un: "UN",
 };
 
-/** Longitude and latitude of the towns named on the map. */
-const MD_TOWNS = {
-  Soroca: [28.3, 48.155],
-  Bălți: [27.93, 47.762],
-  Ungheni: [27.8, 47.206],
-  Chișinău: [28.857, 47.011],
-  Cahul: [28.194, 45.907],
+/** Names written on two lines. */
+const MD_TWO_LINES = ["MD-AN", "MD-SV"];
+
+/**
+ * Where a name stands when the computed place is not the best one (map units).
+ * `outside`: next to a district too narrow for its name, which starts there.
+ */
+const MD_LABEL_PLACES = {
+  "MD-AN": { at: [712, 650] },
+  "MD-BS": { at: [680, 924], outside: true },
+  "MD-FL": { at: [485, 252] },
+  "MD-NI": { at: [418, 600] },
+  "MD-SD": { at: [574, 296] },
+  "MD-SN": { at: [750, 330], outside: true },
+  "MD-ST": { at: [533, 580] },
 };
 
 /**
  * Drawing units → kilometres in an oblique stereographic projection centred on
- * 28.5°E, 47°N (where a kilometre is drawn at half the scale of the sphere).
- * Fitted to the centroids of the same 37 units in the boundaries published by
- * the United Nations: median difference 1.1 km, largest 2.8 km.
+ * 28.5°E, 47°N. Fitted to the centroids of the same 37 units in the boundaries
+ * published by the United Nations: median difference 1.1 km, largest 2.8 km.
  */
-const mdProjection = geoStereographic().rotate([-28.5, -47]).scale(2 * 6371.0088).translate([0, 0]);
 const toKm = ([x, y]) => [0.43193 * x + 0.00059 * y - 138.17486, 0.001 * x + 0.43894 * y - 169.15896];
 
 /** Points of each ring. The drawing uses only relative moves and lines. */
@@ -211,10 +218,32 @@ const [kx0, ky0, kx1, ky1] = boundsOf(mdUnits.flatMap((u) => u.rings.flat()));
 const mdScale = (VIEW_WIDTH - PADDING * 2) / (kx1 - kx0);
 const toView = ([x, y]) => [round((x - kx0) * mdScale + PADDING), round((y - ky0) * mdScale + PADDING)];
 
+const ringArea = (ring) => Math.abs(ring.reduce((sum, [x, y], i) => sum + x * ring.at(i - 1)[1] - ring.at(i - 1)[0] * y, 0)) / 2;
+
+/**
+ * The lines of a district's name and their middle: the point farthest from the
+ * borders once the shape is squeezed as much as the name is wider than tall.
+ */
+function mdLabel(code, rings) {
+  const { name } = DISTRICTS_BY_NAME.find((d) => d.code === code);
+  const lines = MD_TWO_LINES.includes(code) ? name.split(" ") : [name];
+  if (MD_LABEL_PLACES[code]) return { lines, ...MD_LABEL_PLACES[code] };
+  // In ems: a letter is about 0.56 wide, a line 0.75 tall and 1.05 from the next.
+  const squeeze = (Math.max(...lines.map((line) => line.length)) * 0.56) / (0.75 + (lines.length - 1) * 1.05);
+  const outer = rings.toSorted((a, b) => ringArea(b) - ringArea(a))[0];
+  const [x, y] = polylabel([[...outer, outer[0]].map(([px, py]) => [px / squeeze, py])], 0.5);
+  return { lines, at: [Math.round(x * squeeze), Math.round(y)] };
+}
+
 const districts = mdUnits
   .map(({ code, rings }) => {
     const drawn = rings.map((ring) => ring.map(toView).filter((p, i, all) => i === 0 || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1]));
-    return { code, d: drawn.map((ring) => `M${ring.map((p) => p.join(",")).join("L")}Z`).join(""), bounds: boundsOf(drawn.flat()) };
+    return {
+      code,
+      d: drawn.map((ring) => `M${ring.map((p) => p.join(",")).join("L")}Z`).join(""),
+      bounds: boundsOf(drawn.flat()),
+      label: mdLabel(code, drawn),
+    };
   })
   .sort((a, b) => a.code.localeCompare(b.code));
 const mdHeight = Math.ceil((ky1 - ky0) * mdScale + PADDING * 2);
@@ -228,7 +257,6 @@ writeFileSync(
     width: VIEW_WIDTH,
     height: mdHeight,
     districts,
-    towns: Object.entries(MD_TOWNS).map(([name, lonLat]) => ({ name, at: toView(mdProjection(lonLat)) })),
   }),
 );
 

@@ -1,7 +1,8 @@
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
 import type { PublicCase } from "@/lib/data/public-case";
-import { getCounty } from "@/lib/geography/counties";
+import { capitalize } from "@/lib/formatting/text";
+import { COUNTRIES, getRegion } from "@/lib/geography/countries";
 import { CaseDate, PublishedOn } from "./CaseDate";
 import { ExternalLink } from "./ExternalLink";
 
@@ -27,7 +28,7 @@ export function CaseRow({
           {" · "}
         </span>
         <span className="text-muted md:block">
-          {item.countyCode ? getCounty(item.countyCode).name : "Județ neidentificat"}
+          {item.countyCode ? getRegion(item.countyCode).name : `${capitalize(COUNTRIES[item.country].noun.one)} neidentificat`}
           {item.locality && `, ${item.locality}`}
         </span>
       </p>

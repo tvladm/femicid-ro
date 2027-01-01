@@ -16,7 +16,7 @@ const LABEL = "Perioada afișată pe hartă";
 
 export function PeriodSelector({ options, value, onChange }: PeriodSelectorProps) {
   if (options.length <= MAX_SEGMENTS) {
-    return <Segmented look="underline" items={options} value={value} onChange={onChange} label={LABEL} />;
+    return <Segmented items={options} value={value} onChange={onChange} label={LABEL} />;
   }
   return (
     <PillSelect

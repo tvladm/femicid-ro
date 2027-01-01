@@ -87,8 +87,10 @@ production must never use demo data silently.
 
 - `src/lib/geography/counties.ts` — the only county registry (codes, names, slugs).
   `cities.ts` — which county a city is in (never add names shared with another county).
-  `moldova.ts` — the 37 districts of the Republic of Moldova (codes with `MD-`), shown on `/moldova`
-  without cases so far: the database, the AI and the filters know only Romania (TASKS.md).
+  `moldova.ts` — the 37 districts of the Republic of Moldova (codes with `MD-`). `countries.ts` —
+  both countries: their regions and what those are called ("județ", "raion"). Every page with cases
+  shows one country at a time (`Case.country`); `place.ts` writes it in the address. The Republic of
+  Moldova has no cases so far: the database, the admin area and the AI know only Romania (TASKS.md).
 - `src/lib/map/color-scale.ts` — the only colour scale; legend and fills share it.
 - `src/lib/formatting/*` — Romanian dates (no `Date` parsing of stored dates),
   plural grammar ("20 de cazuri"), summary sentences, headlines.
@@ -96,7 +98,7 @@ production must never use demo data silently.
   /statistici); every displayed number comes from here. `report.ts` gathers everything
   /statistici and its CSV show, `findings.ts` writes the sentence above each chart (and
   says which marks are crimson), `url.ts` holds the address (keep the names stable).
-- `src/components/ui/` — `Container`, `Pill` (`QUIET_PILL`, `PillLink`), `Segmented`,
+- `src/components/ui/` — `Container`, `CountrySwitch`, `Pill` (`QUIET_PILL`, `PillLink`), `Segmented`,
   `PillSelect`: the controls of the public pages. `src/components/admin/ui.tsx` — those of
   the admin area. Use them instead of styling a control again.
 - `src/lib/classification/categories.ts` — age groups, relationships, area types,
@@ -137,7 +139,8 @@ The look is the owner's own design (mock-ups of 31 December 2026, "make it as cl
 possible"); keep to it: a nearly white page with one soft pink light in the top-right
 corner (`page-glow`), Lora headings (`title-page`, `title-section`, `title-small`), DM Sans
 for everything else, thin rules between sections, much white space, few words. Pills for
-controls (the years above the map are underlined text); pink rounded boxes only for the few things that stand apart. Crimson is for the
+controls (the years above the map and the tabs of /statistici are underlined text, so the country
+switch is the only pink track of a page); pink rounded boxes only for the few things that stand apart. Crimson is for the
 case count, the current page and the highest value. The map is the centerpiece and must
 stay large (map and legend fit the first screen). Do not add KPI cards, other gradients,
 glassmorphism, emojis, heavy shadows, or sensational imagery or wording. On /statistici

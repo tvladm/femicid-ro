@@ -7,7 +7,7 @@ import { HeadlineText } from "@/components/cases/CaseRow";
 import { ExternalLink } from "@/components/cases/ExternalLink";
 import { PillLink } from "@/components/ui/Pill";
 import type { PublicCase } from "@/lib/data/public-case";
-import type { Region } from "@/lib/geography/map-data";
+import type { Region } from "@/lib/geography/countries";
 
 export interface CountyCasesPanelProps {
   county: Region;
@@ -16,7 +16,7 @@ export interface CountyCasesPanelProps {
   summary: string;
   /** Present when the county had no systematic monitoring coverage. */
   coverageNote: string | null;
-  /** Null when the archive has no filter for this region. */
+  /** Null while the archive has no case from the whole country. */
   archiveHref: string | null;
   onClose: () => void;
   titleId: string;

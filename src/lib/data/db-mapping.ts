@@ -96,6 +96,8 @@ export function rowsToCases(
     return {
       id: row.id,
       incidentDate: toPartialDate(row.incident_date, row.incident_date_precision),
+      // The database knows only the counties of Romania so far (TASKS.md).
+      country: "ro",
       countyCode: toCountyCode(row.county_code),
       locality: row.locality,
       areaType: row.area_type,

@@ -26,16 +26,16 @@ proxy.ts                    /admin only: refreshes the Supabase session; no-stor
 ```
 app/(site)/layout.tsx        DemoNotice · SiteHeader (client: active link, mobile menu) · SiteFooter
 lib/data/published.ts        getPublishedData() ── "use cache", cacheLife("hours"),
-                             cacheTag("published-cases"): public cases, years, range, today and
+                             cacheTag("published-cases"): public cases of every country, today and
                              current year (Europe/Bucharest). Admin changes call updateTag().
-app/(site)/page.tsx (server) getHomepageData() (derived from getPublishedData)
+app/(site)/page.tsx (server) getHomepageData("ro") (derived from getPublishedData)
   ├─ RomaniaExplorer (client) the country's names, texts and shapes (`MapCountry`) for
   │  └─ MapExplorer           first screen: title, period, selection, hover state
-  │    ├─ CountrySwitch       links to / and /moldova
+  │    ├─ CountrySwitch       links to / and /moldova (shared with the archive and statistics)
   │    ├─ summary sentence    nationalSummary(); pendingSummary() before the first case
   │    ├─ PeriodSelector      Segmented radiogroup (≤ 5 options) or PillSelect
   │    ├─ CountySelect        text alternative to the map (all counties + counts)
-  │    ├─ CountryMap (memo)   one <path role=button> per county, outlines, labels, towns
+  │    ├─ CountryMap (memo)   one <path role=button> per county, outlines, labels
   │    ├─ MapTooltip          imperative positioning on pointermove (no re-render)
   │    ├─ CountyPopover       Floating UI, portal, non-modal dialog   (≥ 768px)
   │    ├─ CountyBottomSheet   modal dialog, drag-to-dismiss            (< 768px)
@@ -45,22 +45,28 @@ app/(site)/page.tsx (server) getHomepageData() (derived from getPublishedData)
 app/(site)/moldova/page.tsx  the same with MoldovaExplorer, without cases so far
 ```
 
-Each country has its own page and client entry, so a page only loads its own geometry. The
-cases of the Republic of Moldova cannot be stored yet: `counties.code` and `cases.county_code`
-know Romanian counties only. They need a migration (country and districts), the admin form, the
-AI's definition, duplicate groups per country and the filters of the archive and statistics
-(TASKS.md).
+Each country has its own map page and client entry, so a page only loads its own geometry.
+
+**Countries.** `src/lib/geography/countries.ts` names the two countries, their regions and what
+those are called. Every case has a `country`, and every page shows one of them:
+`casesOfCountry(cases, country)` gives its cases and years. Romania comes first everywhere, so the
+map, the archive and the statistics show the same number. A country without cases is not "0 cases":
+its pages say that collecting them has just begun. The database still knows only Romania
+(`counties.code`, `cases.county_code`), so `rowsToCases` writes `country: "ro"`; cases of the Republic
+of Moldova need a migration (country and districts), the admin form, the AI's definition and
+duplicate groups per country (TASKS.md).
 
 Archive and statistics pages:
 
 ```
-app/(site)/cazuri/page.tsx      static shell (heading, last update) + <Suspense>
+app/(site)/cazuri/page.tsx      static shell (Romania's header) + <Suspense>
   └─ RequestTimeArchive  awaits searchParams ⇒ rendered per request (◐ PPR)
        └─ ArchiveExplorer (client)   URL = source of truth for filters
+            ├─ ArchiveHeader         country switch, heading, last update
             ├─ ArchiveSearch         local draft text, written to URL after 300 ms (replaceState)
             ├─ ArchiveFiltersPanel   county and year always; the others under "Mai multe filtre"
             └─ ArchiveResults        count (live region), tags, month groups, Pagination (<a href>)
-app/(site)/statistici/page.tsx  same pattern → StatisticsExplorer (client): county, year, four tabs
+app/(site)/statistici/page.tsx  same pattern → StatisticsExplorer (client): country, county, year, four tabs
   ├─ MonthsPanel, CountiesPanel, VictimsPanel, PerpetratorsPanel   one question each
   │    ├─ StatPanel                  question, answer in a sentence, chart, notes, table on request, CSV
   │    ├─ ColumnChart, BarList       HTML marks; months, counties and relationships link to the archive
@@ -71,6 +77,9 @@ app/(site)/statistici/page.tsx  same pattern → StatisticsExplorer (client): co
 - **URL state** uses `window.history.pushState/replaceState`, which Next.js
   integrates with `useSearchParams` (no server round trip). External URL changes
   (back/forward, links from the map or header) re-sync the search draft.
+- **The place in the address** (`src/lib/geography/place.ts`): `judet=cluj`, `raion=chisinau` or
+  `tara=moldova`; none of them means Romania. Both countries have a Călărași, so the
+  name of the parameter matters.
 - **Filtering** is pure: `src/lib/archive/filters.ts` (parse/serialize params,
   normalized search index, `applyArchiveFilters`, `paginate`). Statistics come
   from `src/lib/statistics/stats.ts`, gathered by `report.ts`; the sentences above
@@ -248,13 +257,14 @@ extraction is unverified material shown only in `/admin`.
 3. The browser only receives the pre-projected path strings (~110 KB raw,
    bundled once); no projection code ships to the client.
 4. The same script scales the drawing of the Republic of Moldova (CC BY 4.0, credited under the
-   map) and places the towns: `src/data/geography/moldova-map.generated.json` (34 KB raw).
+   map) and places the names of the districts: `src/data/geography/moldova-map.generated.json` (36 KB raw).
 
 Map rendering details: page-coloured non-scaling borders, outlines drawn on top
 (hover, keyboard focus, selection), labels sized by the width of the map (container
 queries) with `pointer-events: none`. Bucharest is drawn as a circle on top of
 Ilfov, large enough to read and to press. The districts of the Republic of Moldova have no
-short codes that people know, so that map names five towns instead.
+short codes that people know, so their names are written out. A name wider than its district
+keeps the district's colour around the letters; two narrow districts have theirs beside them.
 
 ## Colour scale
 
@@ -272,8 +282,8 @@ top-right corner (`page-glow`), Lora for headings (`title-page`, `title-section`
 `title-small`), DM Sans for everything else, thin rules between sections, pills for
 controls, pink rounded boxes (`rounded-box bg-wash`) for the few things that stand
 apart. Crimson (`accent`) marks the case count, the current page and the highest
-value. `src/components/ui/` holds the shared controls (`Container`, `QUIET_PILL` and
-`PillLink`, `Segmented`, `PillSelect`), `src/components/admin/ui.tsx` those of the
+value. `src/components/ui/` holds the shared controls (`Container`, `CountrySwitch`, `QUIET_PILL`
+and `PillLink`, `Segmented`, `PillSelect`), `src/components/admin/ui.tsx` those of the
 admin area. The page is drawn at 1440 px; larger screens scale it up a little
 (root font size).
 

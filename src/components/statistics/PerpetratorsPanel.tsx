@@ -10,7 +10,7 @@ import { SUPPRESSION_NOTE } from "./VictimsPanel";
 
 /** "Autori": who the perpetrator was to the victim, and the earlier warning signs. */
 export function PerpetratorsPanel({ report, onDownload }: { report: StatisticsReport; onDownload: () => void }) {
-  const { period, county, relationships, indicators } = report;
+  const { period, country, county, relationships, indicators } = report;
   const narrowScope = county !== null;
   const finding = relationshipFinding(indicators.intimatePartner, narrowScope);
   const year = period.kind === "year" ? period.year : null;
@@ -26,7 +26,7 @@ export function PerpetratorsPanel({ report, onDownload }: { report: StatisticsRe
       drawn: !shown.hidden,
       tone: key === "unknown" ? "unknown" : finding.named.has(key) ? "named" : "value",
       description: `${name}: ${shown.text} ${count === 1 && !shown.hidden ? CASE_NOUN.one : CASE_NOUN.many}`,
-      href: count > 0 && !shown.hidden ? archiveHref({ county, year, relationship: key }) : undefined,
+      href: count > 0 && !shown.hidden ? archiveHref({ country, county, year, relationship: key }) : undefined,
     };
   });
 

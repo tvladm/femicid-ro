@@ -5,7 +5,8 @@ import { PillSelect } from "@/components/ui/PillSelect";
 import { isValidDay, type ArchiveFilters } from "@/lib/archive/filters";
 import { AGE_GROUPS, AREAS, RELATIONSHIPS } from "@/lib/classification/categories";
 import { ROMANIAN_MONTHS } from "@/lib/formatting/dates";
-import { COUNTIES_BY_NAME } from "@/lib/geography/counties";
+import { capitalize } from "@/lib/formatting/text";
+import { COUNTRIES } from "@/lib/geography/countries";
 
 interface FilterProps {
   filters: ArchiveFilters;
@@ -16,12 +17,13 @@ const ALL = "";
 
 /** County and year: the two filters that are always in view. */
 export function MainFilters({ filters, years, onChange }: FilterProps & { /** Ascending. */ years: number[] }) {
+  const { noun, regions } = COUNTRIES[filters.country];
   return (
     <>
       <FilterSelect
-        label="Județ"
+        label={capitalize(noun.one)}
         value={filters.county ?? ALL}
-        options={[[ALL, "Toate județele"], ...COUNTIES_BY_NAME.map((c): Option => [c.code, c.name])]}
+        options={[[ALL, `Toate ${noun.theMany}`], ...regions.map((r): Option => [r.code, r.name])]}
         onChange={(v) => onChange({ county: (v || null) as ArchiveFilters["county"] })}
       />
       <FilterSelect
@@ -42,7 +44,7 @@ export function MoreFilters({ filters, minDate, maxDate, onChange }: FilterProps
         <FilterSelect
           label="Luna"
           value={filters.month === null ? ALL : String(filters.month)}
-          options={[[ALL, "Toate lunile"], ...ROMANIAN_MONTHS.map((m, i): Option => [String(i + 1), m.charAt(0).toUpperCase() + m.slice(1)])]}
+          options={[[ALL, "Toate lunile"], ...ROMANIAN_MONTHS.map((m, i): Option => [String(i + 1), capitalize(m)])]}
           onChange={(v) => onChange({ month: v ? Number(v) : null })}
         />
         <FilterSelect

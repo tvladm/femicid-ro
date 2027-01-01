@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { ArchiveExplorer } from "@/components/archive/ArchiveExplorer";
+import { ArchiveHeader } from "@/components/archive/ArchiveHeader";
 import { Container } from "@/components/ui/Container";
+import { archiveHref } from "@/lib/archive/filters";
 import { getPublishedData } from "@/lib/data/published";
-import { formatRomanianDate } from "@/lib/formatting/dates";
 
 export const metadata: Metadata = {
   title: "Cazuri",
@@ -12,35 +13,35 @@ export const metadata: Metadata = {
 };
 
 export default async function CasesPage({ searchParams }: PageProps<"/cazuri">) {
-  const { meta, cases, years, today } = await getPublishedData();
+  const { meta, cases, today } = await getPublishedData();
+  const { lastUpdated } = meta;
 
   return (
     <main>
-      <Container className="pt-7 pb-6 md:pt-14 md:pb-8">
-        <p className="eyebrow">Cazuri</p>
-        <h1 className="title-page mt-2.5">Toate cazurile</h1>
-        <p className="mt-4 max-w-[39rem] text-[1.0625rem] leading-7 text-ink-2 md:mt-6 md:text-[1.125rem]">
-          Fiecare rând este un incident. Titlul deschide articolul original.
-          {meta.lastUpdated && (
-            <span className="block">
-              Actualizat la <time dateTime={meta.lastUpdated}>{formatRomanianDate(meta.lastUpdated)}</time>.
-            </span>
-          )}
-        </p>
-
-        <div className="mt-8 min-h-[60vh] md:mt-11">
-          <Suspense fallback={<p className="text-[1.0625rem] text-ink-2">Se încarcă arhiva…</p>}>
-            <RequestTimeArchive searchParams={searchParams}>
-              <ArchiveExplorer
-                cases={cases}
-                years={years}
-                coverageGaps={meta.coverageGaps}
-                minDate={meta.coverageStart}
-                maxDate={today}
+      <Container className="min-h-[60vh] pt-5 pb-6 md:pt-14 md:pb-8">
+        <Suspense
+          fallback={
+            <>
+              <ArchiveHeader
+                country="ro"
+                pending={false}
+                lastUpdated={lastUpdated}
+                hrefs={{ ro: archiveHref({}), md: archiveHref({ country: "md" }) }}
               />
-            </RequestTimeArchive>
-          </Suspense>
-        </div>
+              <p className="mt-8 text-[1.0625rem] text-ink-2 md:mt-11">Se încarcă arhiva…</p>
+            </>
+          }
+        >
+          <RequestTimeArchive searchParams={searchParams}>
+            <ArchiveExplorer
+              cases={cases}
+              lastUpdated={lastUpdated}
+              coverageGaps={meta.coverageGaps}
+              minDate={meta.coverageStart}
+              maxDate={today}
+            />
+          </RequestTimeArchive>
+        </Suspense>
       </Container>
     </main>
   );
@@ -49,7 +50,7 @@ export default async function CasesPage({ searchParams }: PageProps<"/cazuri">) 
 /**
  * Reading the query string makes this subtree render per request, so the
  * server HTML already contains the filtered results (shared links, no-JS
- * readers, search engines). The rest of the page stays in the static shell.
+ * readers, search engines). The fallback is part of the static shell.
  */
 async function RequestTimeArchive({
   searchParams,
