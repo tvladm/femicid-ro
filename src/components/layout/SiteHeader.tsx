@@ -7,7 +7,7 @@ import { Container } from "@/components/ui/Container";
 import { FILLED_PILL } from "@/components/ui/Pill";
 import { SiteLink } from "@/components/ui/SiteLink";
 import { Wordmark } from "./Wordmark";
-import { CONTACT_NAV, HELP_NAV, PRIMARY_NAV, isActivePath } from "./navigation";
+import { HELP_NAV, PRIMARY_NAV, isActivePath } from "./navigation";
 
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
@@ -54,7 +54,7 @@ export function SiteHeader() {
         </div>
 
         <nav aria-label="Navigație principală" className="hidden lg:block">
-          <ul className="flex items-center gap-10">
+          <ul className="flex items-center gap-8 xl:gap-10">
             {PRIMARY_NAV.map((item) => {
               const active = isActivePath(pathname, item.href);
               return (
@@ -108,7 +108,7 @@ export function SiteHeader() {
           className="rounded-lg border border-line bg-surface px-6 py-2 shadow-[var(--shadow-float)]"
         >
           <ul className="divide-y divide-line">
-            {[...PRIMARY_NAV, CONTACT_NAV].map((item) => {
+            {PRIMARY_NAV.map((item) => {
               const active = isActivePath(pathname, item.href);
               return (
                 <li key={item.href}>

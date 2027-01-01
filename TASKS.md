@@ -13,6 +13,7 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [x] Create the table for the messages of visitors (`docs/DATABASE.md`, "Messages from visitors"): done by the owner
       in Supabase on 1 January 2027
 - [ ] Send one message from /contact on the private site and find it in Admin → Mesaje
+- [ ] Owner: approve updating `main` with "Contact" in the main menu and no note under the form
 - [ ] The domain femicid.ro: check and register it (rotld.ro), connect it in Vercel
 - [ ] Somebody with legal training reads /confidentialitate and /metodologie: data about offences (GDPR art. 10,
       Legea 190/2018), legal basis and controller, presumption of innocence, newspaper headlines that contain
@@ -51,6 +52,8 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [x] Contact page (1 January 2027): a form on the site itself; the messages are read in Admin → Mesaje, without an
       e-mail service. "Realizat de Vlad Tutunaru" in the footer and on /metodologie, at the owner's request
 - [x] Owner: approve updating `main` with these changes (live on the private site since 1 January 2027)
+- [x] "Contact" in the main menu too, and no note under the form (owner's request, 1 January 2027): what is kept and
+      for how long stays on /confidentialitate, which every page links to
 - [ ] A limit of automatic publications per day, or a notice for every new case, since nobody reads the cases
       before they appear
 - [ ] Repository public or private (private: 2,000 minutes of Actions and 500 MB of backups a month); protect `main`

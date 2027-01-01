@@ -221,6 +221,9 @@ test.describe("other pages", () => {
       expect(menu.x - (home.x + home.width), `gap at ${width}px`).toBeGreaterThanOrEqual(24);
       expect(help.x - (menu.x + menu.width), `gap at ${width}px`).toBeGreaterThanOrEqual(24);
     }
+    await page.getByRole("banner").getByRole("link", { name: "Contact" }).click();
+    await expect(page).toHaveURL("/contact");
+    await expect(page.getByRole("heading", { level: 1, name: "Scrie-ne" })).toBeVisible();
   });
 
   test("the footer leads to the contact page, which sends nothing in the demonstration", async ({ page }) => {

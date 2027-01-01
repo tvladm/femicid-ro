@@ -2,7 +2,6 @@
 
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { FILLED_PILL, QUIET_PILL } from "@/components/ui/Pill";
-import { SiteLink } from "@/components/ui/SiteLink";
 import { EMAIL_MAX_LENGTH, MESSAGE_MAX_LENGTH, TRAP_FIELD } from "@/lib/contact/validation";
 import { sendMessage, type SendResult } from "./actions";
 
@@ -109,19 +108,10 @@ function MessageForm({ enabled, again, onAgain }: { enabled: boolean; again: boo
             {state.error}
           </p>
         )}
-        <div className="grid justify-items-start gap-5">
-          <button type="submit" disabled={pending} className={`${FILLED_PILL} h-[3.125rem] px-7 text-[1.0625rem] disabled:opacity-60`}>
-            {pending ? "Se trimite…" : "Trimite mesajul"}
-          </button>
-          <p className="text-[0.9375rem] leading-6 text-muted">
-            Te rugăm să nu scrii detalii din viața privată a altor persoane. Mesajul este șters după cel mult 12 luni. Vezi{" "}
-            <SiteLink href="/confidentialitate#mesaje" className="text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent">
-              ce păstrăm
-            </SiteLink>
-            .
-          </p>
-          <noscript>Formularul are nevoie de JavaScript.</noscript>
-        </div>
+        <button type="submit" disabled={pending} className={`${FILLED_PILL} h-[3.125rem] justify-self-start px-7 text-[1.0625rem] disabled:opacity-60`}>
+          {pending ? "Se trimite…" : "Trimite mesajul"}
+        </button>
+        <noscript>Formularul are nevoie de JavaScript.</noscript>
       </fieldset>
     </form>
   );

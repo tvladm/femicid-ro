@@ -11,7 +11,7 @@ const FOOTER_NAV = [
   HELP_NAV,
 ];
 
-/** The wordmark, what the site is and who made it, and the pages that are not in the main menu. */
+/** The wordmark, what the site is and who made it, and the pages that people look for at the end of a page. */
 export function SiteFooter({ demo }: { demo: boolean }) {
   return (
     <footer className="mt-24 sm:mt-28">
