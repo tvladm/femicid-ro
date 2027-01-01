@@ -38,16 +38,9 @@ test.describe("cases archive", () => {
     await expect(page.getByLabel("Luna")).toHaveValue("");
   });
 
-  test("shows one country at a time, and says that the Republic of Moldova has no case yet", async ({ page }) => {
-    await page.goto("/cazuri?judet=cluj&an=2025");
+  test("the address of the Republic of Moldova says that it has no case yet", async ({ page }) => {
+    await page.goto("/cazuri?tara=moldova&an=2025");
     const country = (name: string) => page.locator("main:visible").getByRole("navigation", { name: "Țara" }).getByRole("link", { name });
-    await expect(country("România")).toHaveAttribute("aria-current", "page");
-    await expect(page.locator(heading)).toHaveText("1 caz");
-    // The list arrives hidden; until it is shown, the switch of the loading page opens the whole archive.
-    await expect(page.locator(heading)).toBeVisible();
-
-    await country("Republica Moldova").click();
-    await expect(page).toHaveURL(/\/cazuri\?tara=moldova&an=2025$/);
     await expect(country("Republica Moldova")).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("heading", { level: 1, name: "Toate cazurile" })).toBeVisible();
     await expect(page.getByText("Urmează să adunăm cazurile din Republica Moldova.")).toBeVisible();
@@ -59,11 +52,17 @@ test.describe("cases archive", () => {
     await district.selectOption({ label: "Chișinău" });
     await expect(page).toHaveURL(/\?raion=chisinau&an=2025$/);
 
+    await country("România").click();
+    await expect(page).toHaveURL(/\/cazuri\?an=2025$/);
+    await expect(page.locator(heading)).toHaveText("48 de cazuri");
     await page.goBack();
-    await page.goBack();
-    await expect(page).toHaveURL(/\?judet=cluj&an=2025$/);
-    await expect(page.getByLabel("Județ")).toHaveValue("CJ");
-    await expect(page.locator(heading)).toHaveText("1 caz");
+    await expect(district).toHaveValue("MD-CU");
+  });
+
+  test("names the year chosen on the map before its first case", async ({ page }) => {
+    await page.goto("/cazuri?judet=cluj&an=2031");
+    await expect(page.getByLabel("An", { exact: true })).toHaveValue("2031");
+    await expect(page.locator(heading)).toHaveText("0 cazuri");
   });
 
   test("less common filters are folded away until needed", async ({ page }) => {

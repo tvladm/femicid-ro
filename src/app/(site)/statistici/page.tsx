@@ -13,7 +13,7 @@ export const metadata = pageMetadata({
 });
 
 export default async function StatisticsPage({ searchParams }: PageProps<"/statistici">) {
-  const { meta, cases, today, currentYear } = await getPublishedData();
+  const { meta, cases, today, currentYear, defaultPeriods } = await getPublishedData();
   // Data are complete up to the last update, never beyond today.
   const cutoff = meta.lastUpdated && meta.lastUpdated < today ? meta.lastUpdated : today;
 
@@ -34,6 +34,7 @@ export default async function StatisticsPage({ searchParams }: PageProps<"/stati
               coverageGaps={meta.coverageGaps}
               cutoff={cutoff}
               currentYear={currentYear}
+              defaults={defaultPeriods}
               isDemo={isDemoMode()}
             />
           </RequestTime>

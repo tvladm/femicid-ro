@@ -1,5 +1,6 @@
 import { COUNTRIES, type CountryKey } from "@/lib/geography/countries";
 import { parsePlace, writePlace, type Place } from "@/lib/geography/place";
+import type { DefaultPeriods } from "./aggregate";
 import { parsePeriodKey, periodKey, type Period } from "./periods";
 
 /**
@@ -30,9 +31,6 @@ export interface StatisticsView extends Place {
   period: Period;
   tab: StatisticsTab;
 }
-
-/** The year each country opens on. */
-export type DefaultPeriods = Readonly<Record<CountryKey, Period>>;
 
 const ALL_YEARS = "toti";
 

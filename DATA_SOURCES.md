@@ -47,7 +47,7 @@ Known limitations:
 | Retrieved from | https://registry.npmjs.org/@svg-maps/moldova (official npm registry), 31 December 2026 |
 | SHA-256 of the file | `51a75af051846dd05a1680c2769a68a2f7e7da97e7b8e89fa112a47fbaf4dad7` |
 | License | Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/) |
-| Attribution | **Required**, with the licence and the fact that it was changed: under the map on `/moldova` and on `/metodologie#surse`. Do not remove it while this drawing is used. |
+| Attribution | **Required**, with the licence and the fact that it was changed: under the map on `/moldova`, and on `/metodologie#surse` once the site leads to that map. Do not remove it while this drawing is used. |
 
 Processing (`npm run geo:build`): the 37 shapes get their ISO 3166-2:MD codes and our
 names, are scaled to a viewBox 1000 units wide and written to

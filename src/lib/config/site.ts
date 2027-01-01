@@ -1,4 +1,5 @@
 import "server-only";
+import { getSiteMode } from "./site-mode";
 
 /**
  * Server-side site configuration. Read from environment variables documented
@@ -48,6 +49,11 @@ export function isDemoMode(): boolean {
 /** Whether cases are read from (and administered in) PostgreSQL. */
 export function usesDatabase(): boolean {
   return getDataSource() !== "demo";
+}
+
+/** Whether visits are counted (src/lib/config/visits.ts): on the real site, once it is open to everybody. */
+export function countsVisits(): boolean {
+  return !isDemoMode() && getSiteMode() === "public";
 }
 
 /** Absolute production URL, e.g. https://femicid.ro. Only used when configured. */

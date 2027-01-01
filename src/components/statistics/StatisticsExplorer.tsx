@@ -8,10 +8,10 @@ import { Segmented } from "@/components/ui/Segmented";
 import type { PublicCase } from "@/lib/data/public-case";
 import { capitalize } from "@/lib/formatting/text";
 import { COUNTRIES, getRegion, type RegionCode } from "@/lib/geography/countries";
-import { casesOfCountry } from "@/lib/statistics/aggregate";
+import { casesOfCountry, type DefaultPeriods } from "@/lib/statistics/aggregate";
 import { statisticsCsvRows, toCsv } from "@/lib/statistics/csv";
 import { statisticsTitle } from "@/lib/statistics/findings";
-import { buildPeriodOptions, defaultPeriod, parsePeriodKey, periodKey } from "@/lib/statistics/periods";
+import { buildPeriodOptions, parsePeriodKey, periodKey } from "@/lib/statistics/periods";
 import { buildStatisticsReport, type StatisticsData } from "@/lib/statistics/report";
 import {
   inCountry,
@@ -30,6 +30,7 @@ export interface StatisticsExplorerProps extends Pick<StatisticsData, "coverageS
   /** Of every country. */
   cases: PublicCase[];
   currentYear: number;
+  defaults: DefaultPeriods;
   isDemo: boolean;
 }
 
@@ -37,13 +38,9 @@ const PANEL_ID = "statistici-panou";
 const tabId = (tab: StatisticsTab) => `statistici-fila-${tab}`;
 
 /** The statistics page for one country, or one of its regions, and one year; one question per tab. The address holds the choices. */
-export function StatisticsExplorer({ cases, coverageStart, coverageGaps, cutoff, currentYear, isDemo }: StatisticsExplorerProps) {
+export function StatisticsExplorer({ cases, coverageStart, coverageGaps, cutoff, currentYear, defaults, isDemo }: StatisticsExplorerProps) {
   const searchParams = useSearchParams();
   const countries = useMemo(() => ({ ro: casesOfCountry(cases, "ro"), md: casesOfCountry(cases, "md") }), [cases]);
-  const defaults = useMemo(
-    () => ({ ro: defaultPeriod(countries.ro.years, currentYear), md: defaultPeriod(countries.md.years, currentYear) }),
-    [countries, currentYear],
-  );
   const view = useMemo(() => parseStatisticsParams(searchParams, defaults), [searchParams, defaults]);
   const { country, county, period, tab } = view;
   const { years, range } = countries[country];
@@ -86,11 +83,12 @@ export function StatisticsExplorer({ cases, coverageStart, coverageGaps, cutoff,
   return (
     <>
       <CountrySwitch
+        page="Statistici"
         current={country}
         hrefs={{ ro: statisticsHref(inCountry(view, "ro", defaults), defaults), md: statisticsHref(inCountry(view, "md", defaults), defaults) }}
         onChange={(next) => update(inCountry(view, next, defaults))}
       />
-      <div className="mt-6 flex flex-col justify-between gap-x-10 gap-y-3 md:mt-8 md:flex-row md:items-end">
+      <div className="flex flex-col justify-between gap-x-10 gap-y-3 md:flex-row md:items-end">
         <h1 className="title-page min-w-0" aria-live="polite" aria-atomic="true">
           <span className="inline-block">{title.quantity}</span>
           {title.place && (

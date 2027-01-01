@@ -1,7 +1,7 @@
 import { COUNTIES_BY_NAME, toSlug, type CountyCode } from "./counties";
 import { DISTRICTS_BY_NAME, type DistrictCode } from "./moldova";
 
-/** The countries of the site. Every public page shows one of them at a time. */
+/** The countries the site knows. Every page with cases shows one of them at a time. */
 export type CountryKey = "ro" | "md";
 
 /** A county of Romania or a district of the Republic of Moldova. */
@@ -18,6 +18,11 @@ export interface Country {
   key: CountryKey;
   /** After "în" and "din". */
   name: string;
+  /**
+   * Whether the site leads visitors to it. A country without cases waits:
+   * its pages open only for somebody who knows their address.
+   */
+  listed: boolean;
   /** Sorted by name. */
   regions: readonly Region[];
   /** What its regions are called in a sentence. */
@@ -30,6 +35,7 @@ export const COUNTRIES: Readonly<Record<CountryKey, Country>> = {
   ro: {
     key: "ro",
     name: "România",
+    listed: true,
     regions: COUNTIES_BY_NAME,
     noun: { one: "județ", theOne: "județul", many: "județe", theMany: "județele" },
     including: "cu București",
@@ -37,6 +43,7 @@ export const COUNTRIES: Readonly<Record<CountryKey, Country>> = {
   md: {
     key: "md",
     name: "Republica Moldova",
+    listed: false,
     regions: DISTRICTS_BY_NAME.map((d) => ({ ...d, slug: toSlug(d.name) })),
     noun: { one: "raion", theOne: "raionul", many: "raioane", theMany: "raioanele" },
     including: "cu municipiile, Găgăuzia și Transnistria",

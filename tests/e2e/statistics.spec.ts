@@ -33,11 +33,9 @@ test.describe("statistics", () => {
     await expect(page.getByRole("heading", { level: 3 })).toHaveText([/^2026/, /^2025/, /^2024/]);
   });
 
-  test("shows one country at a time, and says that the Republic of Moldova has no case yet", async ({ page }) => {
-    await page.goto("/statistici?judet=cluj&an=2025&vezi=judete");
+  test("the address of the Republic of Moldova says that it has no case yet", async ({ page }) => {
+    await page.goto("/statistici?tara=moldova&an=2025&vezi=judete");
     const country = (name: string) => page.locator("main:visible").getByRole("navigation", { name: "Țara" }).getByRole("link", { name });
-    await country("Republica Moldova").click();
-    await expect(page).toHaveURL(/\?tara=moldova&an=2025&vezi=judete$/);
     await expect(country("Republica Moldova")).toHaveAttribute("aria-current", "page");
     await expect(title(page)).toHaveText("Niciun caz adăugat încă");
     await expect(page.getByText("Urmează să adunăm cazurile din Republica Moldova.")).toBeVisible();

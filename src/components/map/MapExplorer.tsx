@@ -149,14 +149,14 @@ export function MapExplorer({ country, cases, periodOptions, initialPeriod, curr
       as="section"
       wide
       aria-labelledby={`harta-titlu-${country.key}`}
-      className="grid pt-5 lg:min-h-[min(100svh-var(--header-height),52rem)] lg:grid-cols-[23.4375rem_minmax(0,1fr)] lg:content-center lg:gap-x-14 lg:py-4 xl:gap-x-[6.25rem]"
+      className="grid pt-5 md:pt-7 lg:min-h-[min(100svh-var(--header-height),52rem)] lg:grid-cols-[23.4375rem_minmax(0,1fr)] lg:content-center lg:gap-x-14 lg:py-4 xl:gap-x-[6.25rem]"
     >
-      {/* As tall for every country and period, so the switch and the years stay under the pointer. */}
-      <div className="lg:min-h-[35.75rem] lg:self-center">
-        <CountrySwitch current={country.key} hrefs={MAP_PAGES} />
+      {/* As tall for every country and period, so the years stay under the pointer. */}
+      <div className="lg:min-h-[32rem] lg:self-center">
+        <CountrySwitch page="Harta cazurilor" current={country.key} hrefs={MAP_PAGES} />
         <h1
           id={`harta-titlu-${country.key}`}
-          className={`mt-6 font-serif leading-[1.1] tracking-[-0.05em] lg:mt-9 ${country.titleClass}`}
+          className={`font-serif leading-[1.1] tracking-[-0.05em] ${country.titleClass}`}
         >
           <span className="block">{country.title[0]} </span>
           <span className="block">{country.title[1]}</span>
@@ -216,10 +216,11 @@ export function MapExplorer({ country, cases, periodOptions, initialPeriod, curr
             registerElement={registerElement}
           />
         </div>
-        <div id={`dupa-harta-${country.key}`} className="mt-6 lg:mt-8">
+        <div id={`dupa-harta-${country.key}`} className="relative mt-6 lg:mt-8">
           <MapLegend id={country.key} bins={bins} showNoCoverage={noCoverage.size > 0} />
           {summary.unassigned > 0 && (
-            <p className="mt-4 text-center text-[0.9375rem] leading-6 text-muted">
+            // Beside the text it takes no room, so the map stays where it is when the year changes.
+            <p className="mt-4 text-center text-[0.9375rem] leading-6 text-muted lg:absolute lg:inset-x-0 lg:top-full">
               {formatQuantity(summary.unassigned, CASE_NOUN)}{" "}
               {summary.unassigned === 1
                 ? `nu are ${country.noun.theOne} identificat și nu apare`

@@ -34,13 +34,19 @@ export function buildPeriodOptions(yearsWithData: readonly number[], currentYear
   return options;
 }
 
+/** With fewer cases, a year does not say anything about the country yet. */
+const MIN_CASES_TO_OPEN_ON = 5;
+
 /**
- * What a page shows first: the newest year with at least one case, so the
- * first days of January do not open on an empty map.
+ * What a page shows first: the newest year with a few cases, so January does
+ * not open on an almost empty map. Without one, the newest year with any case.
  */
-export function defaultPeriod(yearsWithData: readonly number[], currentYear: number): Period {
-  const years = yearsWithData.filter((y) => y <= currentYear);
-  return { kind: "year", year: years.length > 0 ? Math.max(...years) : currentYear };
+export function defaultPeriod(cases: readonly { year: number }[], currentYear: number): Period {
+  const counts = new Map<number, number>();
+  for (const { year } of cases) if (year <= currentYear) counts.set(year, (counts.get(year) ?? 0) + 1);
+  const newestFirst = [...counts.keys()].sort((a, b) => b - a);
+  const year = newestFirst.find((y) => counts.get(y)! >= MIN_CASES_TO_OPEN_ON) ?? newestFirst[0] ?? currentYear;
+  return { kind: "year", year };
 }
 
 export interface YearRange {

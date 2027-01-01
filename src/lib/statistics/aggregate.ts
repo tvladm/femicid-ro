@@ -1,7 +1,7 @@
 import { COUNTRIES, countryOf, type CountryKey, type RegionCode } from "@/lib/geography/countries";
 import type { PublicCase } from "@/lib/data/public-case";
 import type { CoverageGap } from "@/types/case";
-import type { Period, YearRange } from "./periods";
+import { defaultPeriod, type Period, type YearRange } from "./periods";
 
 /**
  * Pure, framework-independent aggregation functions. Every number shown in
@@ -26,6 +26,18 @@ export interface CountryCases {
 export function casesOfCountry(cases: readonly PublicCase[], country: CountryKey): CountryCases {
   const own = cases.filter((c) => c.country === country);
   return { cases: own, years: yearsWithData(own.length > 0 ? own : cases), range: yearRange(own) };
+}
+
+/** The year each country opens on. */
+export type DefaultPeriods = Readonly<Record<CountryKey, Period>>;
+
+/** A country without cases opens on the same year as the whole archive. */
+export function defaultPeriods(cases: readonly PublicCase[], currentYear: number): DefaultPeriods {
+  const of = (country: CountryKey) => {
+    const own = cases.filter((c) => c.country === country);
+    return defaultPeriod(own.length > 0 ? own : cases, currentYear);
+  };
+  return { ro: of("ro"), md: of("md") };
 }
 
 /** Number of cases for every region of a country. */

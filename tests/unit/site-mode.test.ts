@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import sitemap from "@/app/sitemap";
 import { getSiteMode, isReachableWhenPrivate } from "@/lib/config/site-mode";
 import { config, proxy } from "@/proxy";
 
@@ -7,6 +8,7 @@ import { config, proxy } from "@/proxy";
 
 afterEach(() => {
   delete process.env.FEMICID_SITE_MODE;
+  vi.unstubAllEnvs();
 });
 
 const run = (path: string, init?: ConstructorParameters<typeof NextRequest>[1]) => proxy(new NextRequest(`https://site.fictiv.test${path}`, init));
@@ -62,5 +64,22 @@ describe("site mode", () => {
     const re = new RegExp(`^${config.matcher[0]}$`);
     for (const p of ["/", "/cazuri", "/admin", "/api/sync", "/robots.txt"]) expect(re.test(p), p).toBe(true);
     for (const p of ["/_next/static/chunks/a.js", "/_next/image", "/icon.svg", "/apple-icon.png"]) expect(re.test(p), p).toBe(false);
+  });
+});
+
+describe("sitemap", () => {
+  it("is empty until search engines are allowed, and leaves out a country without cases", () => {
+    vi.stubEnv("FEMICID_DATA_SOURCE", "database");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://site.fictiv.test");
+    expect(sitemap()).toEqual([]);
+    vi.stubEnv("FEMICID_ALLOW_INDEXING", "true");
+    expect(sitemap().map((page) => new URL(page.url).pathname)).toEqual([
+      "/",
+      "/cazuri",
+      "/statistici",
+      "/metodologie",
+      "/confidentialitate",
+      "/ajutor",
+    ]);
   });
 });

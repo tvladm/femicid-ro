@@ -31,7 +31,7 @@ lib/data/published.ts        getPublishedData() ── "use cache", cacheLife("h
 app/(site)/page.tsx (server) getHomepageData("ro") (derived from getPublishedData)
   ├─ RomaniaExplorer (client) the country's names, texts and shapes (`MapCountry`) for
   │  └─ MapExplorer           first screen: title, period, selection, hover state
-  │    ├─ CountrySwitch       links to / and /moldova (shared with the archive and statistics)
+  │    ├─ CountrySwitch       name of the page, or the countries to choose from (also in the archive and statistics)
   │    ├─ summary sentence    nationalSummary(); pendingSummary() before the first case
   │    ├─ PeriodSelector      Segmented radiogroup (≤ 5 options) or PillSelect
   │    ├─ CountySelect        text alternative to the map (all counties + counts)
@@ -55,6 +55,11 @@ its pages say that collecting them has just begun. The database still knows only
 (`counties.code`, `cases.county_code`), so `rowsToCases` writes `country: "ro"`; cases of the Republic
 of Moldova need a migration (country and districts), the admin form, the AI's definition and
 duplicate groups per country (TASKS.md).
+
+Until then the Republic of Moldova is not `listed` (owner's decision, 1 January 2027): no menu, text
+or sitemap entry leads to it, its map is `noindex`, and its pages open only for somebody who knows
+their address. `listed: true` brings back the switch above the titles, the sitemap entry and the
+sentences on `/metodologie`.
 
 Archive and statistics pages:
 
@@ -98,8 +103,8 @@ Homepage:
   list (`summarize`, `casesInCounty`) — no network requests, no reloads.
 - **Current year** is computed in Europe/Bucharest inside the cached server
   function, revalidated hourly. The map and the statistics open on the newest year
-  that has cases (`defaultPeriod`), so January does not start with an empty map;
-  the new year can be chosen from 1 January.
+  with at least five cases (`defaultPeriods`), so January does not start with an almost
+  empty map; the new year can be chosen from 1 January.
 - **Hover** updates only `hovered` state; the tooltip moves imperatively, keeping
   pointer movement between counties smooth. `CountryMap` is memoized and receives
   stable callbacks.
@@ -109,6 +114,15 @@ Homepage:
   switch or toggle the selection. Escape/close return focus to the county.
 - **Cache Components / Activity**: hidden routes stay mounted, so the popover and
   mobile menu reset in a `useLayoutEffect` cleanup.
+
+**Visits** are counted with Vercel Web Analytics (owner's decision, 1 January 2027), in
+`VisitCounter` at the end of the public layout, and only on the real site once it is open
+(`countsVisits`). `src/lib/config/visits.ts` decides what may be sent: the first page of a visit,
+without its query string (searches, filters). `/ajutor` is never counted and does not load the
+script, and a page opened from another page of the site belongs to a visit that is already counted.
+There are no cookies, and the browser talks only to this site's own address
+(`/_vercel/insights/*`), which the content security policy allows already. `/confidentialitate`
+describes exactly this. What the numbers mean: `docs/DEPLOYMENT.md`.
 
 ## Data model (`src/types/case.ts`)
 

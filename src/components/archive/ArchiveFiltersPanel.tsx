@@ -18,6 +18,8 @@ const ALL = "";
 /** County and year: the two filters that are always in view. */
 export function MainFilters({ filters, years, onChange }: FilterProps & { /** Ascending. */ years: number[] }) {
   const { noun, regions } = COUNTRIES[filters.country];
+  // The map offers the current year before its first case.
+  const offered = filters.year === null || years.includes(filters.year) ? years : [...years, filters.year].sort((a, b) => a - b);
   return (
     <>
       <FilterSelect
@@ -29,7 +31,7 @@ export function MainFilters({ filters, years, onChange }: FilterProps & { /** As
       <FilterSelect
         label="An"
         value={filters.year === null ? ALL : String(filters.year)}
-        options={[[ALL, "Toți anii"], ...[...years].reverse().map((y): Option => [String(y), String(y)])]}
+        options={[[ALL, "Toți anii"], ...[...offered].reverse().map((y): Option => [String(y), String(y)])]}
         onChange={(v) => onChange({ year: v ? Number(v) : null })}
       />
     </>

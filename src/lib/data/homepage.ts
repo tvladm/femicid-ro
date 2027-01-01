@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import type { CountryKey } from "@/lib/geography/countries";
 import { casesOfCountry } from "@/lib/statistics/aggregate";
-import { buildPeriodOptions, defaultPeriod, periodKey, type PeriodKey, type PeriodOption, type YearRange } from "@/lib/statistics/periods";
+import { buildPeriodOptions, periodKey, type PeriodKey, type PeriodOption, type YearRange } from "@/lib/statistics/periods";
 import type { DatasetMeta } from "@/types/case";
 import { getPublishedData } from "./published";
 import type { PublicCase } from "./public-case";
@@ -22,13 +22,13 @@ export async function getHomepageData(country: CountryKey): Promise<HomepageData
   "use cache";
   cacheLife("hours");
 
-  const { meta, cases: all, currentYear } = await getPublishedData();
+  const { meta, cases: all, currentYear, defaultPeriods } = await getPublishedData();
   const { cases, years, range } = casesOfCountry(all, country);
   return {
     meta,
     cases,
     periodOptions: buildPeriodOptions(years, currentYear),
-    initialPeriod: periodKey(defaultPeriod(years, currentYear)),
+    initialPeriod: periodKey(defaultPeriods[country]),
     currentYear,
     range,
   };

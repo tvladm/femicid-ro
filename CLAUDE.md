@@ -91,7 +91,8 @@ production must never use demo data silently.
   `moldova.ts` — the 37 districts of the Republic of Moldova (codes with `MD-`). `countries.ts` —
   both countries: their regions and what those are called ("județ", "raion"). Every page with cases
   shows one country at a time (`Case.country`); `place.ts` writes it in the address. The Republic of
-  Moldova has no cases so far: the database, the admin area and the AI know only Romania (TASKS.md).
+  Moldova has no cases so far: the database, the admin area and the AI know only Romania (TASKS.md), and
+  nothing on the site leads to it until it is `listed` (owner's decision, 1 January 2027).
 - `src/lib/map/color-scale.ts` — the only colour scale; legend and fills share it.
 - `src/lib/formatting/*` — Romanian dates (no `Date` parsing of stored dates),
   plural grammar ("20 de cazuri"), summary sentences, headlines.
@@ -172,8 +173,10 @@ phones. All UI text in Romanian with comma-below ș/ț; code and docs in English
   stays as written); never "Cazul #12".
 - Demo data must stay obviously fictional: fictional publications, headlines with
   a fictional marker, links only to `/demonstrativ/articol/*`. Unit tests enforce this.
-- No victim photos, addresses, minors' details, or personal profiles. No tracking
-  or analytics (especially on `/ajutor`). Public pages set no cookies (the only exception is the signed
+- No victim photos, addresses, minors' details, or personal profiles. No tracking. Visits are counted with
+  Vercel Web Analytics (owner's decision, 1 January 2027): only the first page of a visit, without its
+  query string, and nothing at all on `/ajutor` (`src/lib/config/visits.ts`; /confidentialitate says the
+  same, keep both in step). Public pages set no cookies (the only exception is the signed
   admin preview cookie, set from /admin while the site is private); admin
   cookies are scoped to `/admin`.
 - Never store full article text (only metadata, content hash, verified short quotes,

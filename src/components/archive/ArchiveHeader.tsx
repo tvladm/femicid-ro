@@ -15,8 +15,8 @@ interface ArchiveHeaderProps {
 export function ArchiveHeader({ country, pending, lastUpdated, hrefs, onCountryChange }: ArchiveHeaderProps) {
   return (
     <>
-      <CountrySwitch current={country} hrefs={hrefs} onChange={onCountryChange} />
-      <h1 className="title-page mt-6 md:mt-8">Toate cazurile</h1>
+      <CountrySwitch page="Cazuri" current={country} hrefs={hrefs} onChange={onCountryChange} />
+      <h1 className="title-page">Toate cazurile</h1>
       <p className="mt-4 max-w-[39rem] text-[1.0625rem] leading-7 text-ink-2 md:mt-6 md:text-[1.125rem]">
         {pending ? (
           `Urmează să adunăm cazurile din ${COUNTRIES[country].name}. Arhiva se va completa treptat.`

@@ -7,6 +7,7 @@ import {
   casesOfCountry,
   countByCounty,
   coverageGapsFor,
+  defaultPeriods,
   filterByPeriod,
   sortByRecency,
   summarize,
@@ -103,6 +104,11 @@ describe("countries", () => {
   it("without cases offer the years of the archive and have no range", () => {
     expect(casesOfCountry(cases, "md")).toEqual({ cases: [], years: [2024, 2025, 2026], range: null });
   });
+
+  it("open on a year of their own, or on that of the archive before their first case", () => {
+    expect(defaultPeriods([...cases, chisinau], 2027)).toEqual({ ro: { kind: "year", year: 2026 }, md: { kind: "year", year: 2025 } });
+    expect(defaultPeriods(cases, 2027)).toEqual({ ro: { kind: "year", year: 2026 }, md: { kind: "year", year: 2026 } });
+  });
 });
 
 describe("period options", () => {
@@ -114,11 +120,20 @@ describe("period options", () => {
     expect(parsePeriodKey("x")).toBeNull();
   });
 
-  it("opens on the newest year that has cases", () => {
-    expect(defaultPeriod([2024, 2025, 2026], 2026)).toEqual({ kind: "year", year: 2026 });
-    // On 1 January the new year is still empty.
-    expect(defaultPeriod([2024, 2025, 2026], 2027)).toEqual({ kind: "year", year: 2026 });
-    expect(defaultPeriod([], 2027)).toEqual({ kind: "year", year: 2027 });
+  it("opens on the newest year that has a few cases", () => {
+    const opensOn = (counts: Record<number, number>, currentYear: number) =>
+      defaultPeriod(
+        Object.entries(counts).flatMap(([year, n]) => Array.from({ length: n }, () => ({ year: Number(year) }))),
+        currentYear,
+      );
+    expect(opensOn({ 2025: 48, 2026: 46 }, 2026)).toEqual({ kind: "year", year: 2026 });
+    // January: the new year waits until it has five cases.
+    expect(opensOn({ 2026: 46 }, 2027)).toEqual({ kind: "year", year: 2026 });
+    expect(opensOn({ 2026: 46, 2027: 4 }, 2027)).toEqual({ kind: "year", year: 2026 });
+    expect(opensOn({ 2026: 46, 2027: 5 }, 2027)).toEqual({ kind: "year", year: 2027 });
+    // An archive that has just begun, and an empty one.
+    expect(opensOn({ 2026: 2, 2027: 1 }, 2027)).toEqual({ kind: "year", year: 2027 });
+    expect(opensOn({}, 2027)).toEqual({ kind: "year", year: 2027 });
   });
 });
 

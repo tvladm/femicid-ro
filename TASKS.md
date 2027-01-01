@@ -30,20 +30,23 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [ ] Open the official pages of the help numbers once (addresses below; they could only be read through a search)
 
 ### Before the launch: decisions of the owner
-- [ ] Free or paid hosting while the site is advertised (`docs/DEPLOYMENT.md`, "How many visitors the free plan
-      holds"); the free plan is for non-commercial use only
-- [ ] Counting visitors: it has to run before the launch, past visits cannot be counted, and /confidentialitate
-      changes with it
-- [ ] The Republic of Moldova: hidden until it has cases, or shown empty. Before its cases it needs its own help
-      numbers, verified against official sources
-- [ ] The year the site opens on in January: the first case of 2027 makes the map open on 2027 with one case
+- [x] Hosting (1 January 2027): free at first; Vercel Pro with a spend limit in the month with much advertising
+      (`docs/DEPLOYMENT.md`, "How many visitors the free plan holds"). The free plan is for non-commercial use only
+- [x] Counting visitors (1 January 2027): Vercel Web Analytics from the first public day, without cookies. Only the
+      first page of a visit is recorded, without searches and filters, and never /ajutor. /confidentialitate says so.
+      Still to do on the launch day: Enable in Vercel (`docs/DEPLOYMENT.md`, "Counting visitors")
+- [x] The Republic of Moldova (1 January 2027): hidden until it has cases; its pages open only by their address
+- [x] January (1 January 2027): the map and the statistics open on the newest year with at least five cases
+- [~] Tell Stop Femicidelor that the site counts the cases on their list and names them as the reason: the message
+      is written (chat of 1 January 2027); the owner sends it
+- [ ] Owner: approve updating `main` with these changes
 - [ ] A limit of automatic publications per day, or a notice for every new case, since nobody reads the cases
       before they appear
 - [ ] Repository public or private (private: 2,000 minutes of Actions and 500 MB of backups a month); protect `main`
-- [ ] Tell Stop Femicidelor that the site counts the cases on their list and names them as the reason
 
 ### After the launch
 - [ ] Every week at first: new cases (Admin → Articole → Aprobate), last synchronizations, usage in Vercel
+- [ ] Every month: write down the number of visitors (Vercel → Analytics shows only the last month)
 - [ ] Every month: compare with the list of Stop Femicidelor; once a year with the official statistics that
       Legea nr. 53/2026 asks for
 - [ ] Correction form; until then corrections come by e-mail
@@ -88,6 +91,7 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [x] A listed case whose attack is older than 1 January 2025 but whose victim died in 2025 is no longer refused
       (`datedByReport`); the public label says "Fără data incidentului", which is true for it as well
 - [x] The one case of 2025 without a county gets it at the next synchronization (`corrections.ts`)
+- [x] Owner: approve updating `main` with these repairs (live on the private site since 1 January 2027)
 
 ## Phase 1 — Visual foundation and interactive map (complete — approved by the owner on 20 December 2026)
 
@@ -537,7 +541,8 @@ encrypted backups, private stage first).
 - [ ] Owner: find news sources from the Republic of Moldova; then its cases: a migration (country and
       districts, run by the owner in Supabase), the admin form, the definition for the AI (new
       `METHODOLOGY_VERSION`) and /metodologie, duplicates per country, the descriptions of /cazuri and
-      /statistici for search engines
+      /statistici for search engines, its own help numbers on /ajutor (verified against official sources) and
+      then `listed: true` in `src/lib/geography/countries.ts`, which shows it to visitors
 - [ ] Follow the reform that would replace the districts from the local elections of 2027
 - [ ] Look again at a withdrawn case of January 2025 (Ilfov): one of its articles may mention a sign listed in
       the definition

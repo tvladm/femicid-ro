@@ -5,6 +5,7 @@ import { pageMetadata } from "@/lib/config/page-metadata";
 import { getContactEmail, getOperatorName } from "@/lib/config/site";
 import { getPublishedData } from "@/lib/data/published";
 import { formatRomanianDate } from "@/lib/formatting/dates";
+import { COUNTRIES } from "@/lib/geography/countries";
 
 export const metadata = pageMetadata({
   title: "Metodologie",
@@ -47,7 +48,7 @@ const CRITERIA: [title: string, items: string[]][] = [
       "accidentele și sinuciderile",
       "tentativele la care victima a supraviețuit",
       "omorurile fără legătură cu genul",
-      "cazurile din afara României (Republica Moldova are harta ei)",
+      `cazurile din afara României${COUNTRIES.md.listed ? " (Republica Moldova are harta ei)" : ""}`,
     ],
   ],
 ];
@@ -244,12 +245,18 @@ export default async function MethodologyPage() {
           )}
         </p>
         <p>
-          Limitele județelor vin de la Natural Earth (domeniu public). Harta Republicii Moldova este adaptată după{" "}
-          <a href="https://mapsvg.com/maps/moldova" target="_blank" rel="noopener noreferrer">
-            MapSVG
-            <span className="sr-only"> (se deschide într-o filă nouă)</span>
-          </a>{" "}
-          (CC BY 4.0).
+          Limitele județelor vin de la Natural Earth (domeniu public).
+          {COUNTRIES.md.listed && (
+            <>
+              {" "}
+              Harta Republicii Moldova este adaptată după{" "}
+              <a href="https://mapsvg.com/maps/moldova" target="_blank" rel="noopener noreferrer">
+                MapSVG
+                <span className="sr-only"> (se deschide într-o filă nouă)</span>
+              </a>{" "}
+              (CC BY 4.0).
+            </>
+          )}
         </p>
       </ArticleDetails>
 

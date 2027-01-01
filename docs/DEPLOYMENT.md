@@ -36,8 +36,27 @@ days have passed. Requests run out first. Measured on a production build on 1
 January 2027: the first view of the map makes 17 requests (410 KB), a visit that
 goes on to the cases and the statistics about 25 (490 KB). The free plan
 therefore holds roughly 40,000 such visits a month, or 58,000 that see only the
-map. Vercel Pro costs $20 a month and continues above its included volume for a
-charge, so a spend limit must be set there.
+map. Counting the visit adds two small requests; if Vercel counts its own, that
+makes about 37,000 and 52,000. Vercel Pro costs $20 a month and continues above its
+included volume for a charge, so a spend limit must be set there. The owner's
+decision (1 January 2027): the free plan at first, Pro in the month with much
+advertising.
+
+### Counting visitors
+
+Vercel Web Analytics, free, from the first public day (owner's decision, 1 January
+2027; what is recorded: ARCHITECTURE.md, "Visits"). The code starts it by itself on
+the public site; Vercel has to be told once: project → Analytics → Enable, then a
+new deployment. Past visits cannot be counted. Limits checked on 1 January 2027:
+
+- **Visitors** are counted once a day each. Somebody who comes back on another day, or
+  with another device, counts again, so the number for a month is not exactly the
+  number of people. Somebody whose browser blocks such scripts is missing.
+- **Page Views** are visits here, and **Bounce Rate** is always 100%, because only
+  the first page of a visit is sent.
+- The free plan holds 50,000 events a month, which means 50,000 visits; above that
+  counting goes on for three days and then pauses.
+- The free plan shows only the last month: write the numbers down every month.
 
 ## Stage 1 — private operation (recommended first)
 
@@ -204,7 +223,8 @@ Variables:
 | `FEMICID_CONTACT_EMAIL` | a real, monitored address, not the one used to sign in to `/admin` |
 | `FEMICID_OPERATOR_NAME` | who is responsible for the site, as it should be published |
 
-Then redeploy (the variables are read during the build) and check:
+In Vercel → Analytics press Enable. Then redeploy (the variables are read during the
+build) and check:
 
 1. `npm run check:production -- --connect` with the new variables: nothing marked FAIL.
 2. Every page opens in a private browser window; `/robots.txt` allows pages and
@@ -215,7 +235,8 @@ Then redeploy (the variables are read during the build) and check:
    secret `FEMICID_SYNC_URL`: a redirected POST does not reach the endpoint.
    In Supabase → Authentication → URL Configuration, replace the site address too.
 5. The next synchronization ends well (`/admin/sincronizare`).
-6. Google Search Console: add the domain and submit the sitemap.
+6. Vercel → Analytics shows the visit made at step 2.
+7. Google Search Console: add the domain and submit the sitemap.
 
 To close the site again: set `FEMICID_SITE_MODE=private` and redeploy.
 Later: custom SMTP before more editors, and then

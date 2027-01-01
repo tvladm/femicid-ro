@@ -6,7 +6,7 @@ import { formatRomanianDate } from "@/lib/formatting/dates";
 
 export const metadata = pageMetadata({
   title: "Confidențialitate",
-  description: "Ce date păstrează Femicid România despre cazuri și cât timp, cine le primește și cum ceri o corectură. Vizitatorii nu sunt urmăriți.",
+  description: "Ce date păstrează Femicid România despre cazuri și cât timp, cine le primește și cum ceri o corectură. Vizitele sunt numărate fără cookie-uri.",
   canonical: "/confidentialitate",
 });
 
@@ -34,12 +34,13 @@ const RETENTION: [term: string, description: string][] = [
   ["Cereri de corectare", "Până la rezolvare și cel mult 12 luni după aceea. Datele de contact nu sunt publicate și nu sunt folosite în alt scop."],
   ["Conturile echipei", "Sunt dezactivate când accesul nu mai este necesar. Jurnalul modificărilor rămâne cât timp funcționează site-ul."],
   ["Copii de siguranță", "Sunt criptate și se șterg după 30 de zile."],
+  ["Numărul vizitelor", "Codul care deosebește vizitatorii expiră după o zi. Păstrăm doar totalurile."],
   ["Jurnale tehnice", "Scurt timp, la firmele care găzduiesc site-ul."],
 ];
 
 /** Who else holds the data: the companies behind the site, each with what it does. */
 const COMPANIES: [name: string, role: string][] = [
-  ["Vercel", "găzduiește site-ul."],
+  ["Vercel", "găzduiește site-ul și numără vizitele."],
   ["Supabase", "ține baza de date și conturile echipei, în Irlanda."],
   ["GitHub", "ține copiile de siguranță, criptate."],
   ["Anthropic", "analizează articolele cu inteligență artificială."],
@@ -56,19 +57,28 @@ export default function PrivacyPage() {
     <ArticlePage
       eyebrow="Confidențialitate"
       title="Ce date păstrăm"
-      lead={<p>Nu urmărim vizitatorii site-ului. Mai jos scrie ce păstrăm despre cazuri și cât timp.</p>}
+      lead={<p>Numărăm vizitele, dar nu aflăm cine ești. Mai jos scrie ce păstrăm despre cazuri și cât timp.</p>}
       toc={TOC}
     >
       <ArticleSection id="pe-scurt" title="Pe scurt">
         <ul>
           <li>Nu ai nevoie de cont și nu există formulare sau abonamente.</li>
-          <li>Nu folosim reclame, instrumente de analiză a traficului, pixeli de urmărire sau module ale rețelelor sociale.</li>
-          <li>Paginile publice nu setează cookie-uri.</li>
+          <li>Nu folosim reclame, pixeli de urmărire sau module ale rețelelor sociale.</li>
+          <li>Paginile publice nu setează cookie-uri, nici ca să numărăm vizitele.</li>
           <li>Fonturile, harta și datele vin direct de pe acest site, fără cereri către alte firme.</li>
         </ul>
       </ArticleSection>
 
       <ArticleSection id="vizitatori" title="Date despre vizitatori">
+        <p>
+          Numărăm vizitele ca să știm câți oameni ajung pe site. Folosim statisticile Vercel, firma care îl găzduiește. Pentru o vizită se
+          notează prima pagină deschisă (fără filtre și fără ce ai căutat), ora, site-ul de pe care ai venit, țara, regiunea și orașul
+          aproximative, tipul de dispozitiv, browserul și sistemul de operare.
+        </p>
+        <p>
+          Vizitatorii sunt deosebiți printr-un cod calculat din datele cererii, care expiră după o zi. Statisticile nu conțin adresa IP și nici
+          celelalte pagini pe care le citești. Vizitele la pagina <SiteLink href="/ajutor">Ai nevoie de ajutor?</SiteLink> nu sunt numărate.
+        </p>
         <p>
           Filtrele alese în arhivă și în statistici sunt scrise în adresa paginii, ca să poți trimite linkul mai departe. Fișierul CSV din
           statistici este creat în browserul tău și conține doar numere pe categorii.
@@ -81,8 +91,8 @@ export default function PrivacyPage() {
           Articolele se deschid într-o filă nouă, iar celălalt site nu află de pe ce pagină ai venit. Acolo se aplică regulile acelui site.
         </p>
         <p>
-          Pagina <SiteLink href="/ajutor">Ai nevoie de ajutor?</SiteLink> nu cere nicio informație. Butonul „Ieșire rapidă” deschide un site neutru, dar
-          nu șterge istoricul browserului. O fereastră privată (incognito) este mai sigură.
+          Pagina de ajutor nu cere nicio informație. Butonul „Ieșire rapidă” deschide un site neutru, dar nu șterge istoricul browserului. O
+          fereastră privată (incognito) este mai sigură.
         </p>
       </ArticleSection>
 
