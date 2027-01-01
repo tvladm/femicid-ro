@@ -202,7 +202,8 @@ phones. All UI text in Romanian with comma-below ș/ț; code and docs in English
   mark partial years; compare equal calendar spans only.
 - Visitors write on /contact (owner's request, 1 January 2027): messages stay in the database, never reach the
   AI, the audit log, the server's log or another service, and are deleted after 12 months (/confidentialitate says
-  the same). The site must work without their table (`contact_messages`): in production the owner creates it by hand.
+  the same). New tables reach production only by the owner's hand (SQL editor), after the code: the code must work without
+  them for a while, as it does for `contact_messages` (created on 1 January 2027).
 - Never invent contact details: `FEMICID_CONTACT_EMAIL` (shown on /contact beside the form) is optional;
   `FEMICID_OPERATOR_NAME` (who is responsible for the site) is optional while the site is private, and
   /confidentialitate says when it is missing. The author's name in the footer (`SITE_AUTHOR`, owner's request)

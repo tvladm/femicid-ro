@@ -10,8 +10,9 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [ ] The name of who answers for the site and its data: `FEMICID_OPERATOR_NAME`. Without it /confidentialitate
       calls itself a draft. The name of the author in the footer does not answer this. If an organisation or a
       university answers for the site, the sentence on /metodologie that the site represents none must change
-- [ ] Create the table for the messages of visitors: paste the SQL of `docs/DATABASE.md`, "Messages from visitors",
-      once in Supabase. Until then the form on /contact says that it cannot send
+- [x] Create the table for the messages of visitors (`docs/DATABASE.md`, "Messages from visitors"): done by the owner
+      in Supabase on 1 January 2027
+- [ ] Send one message from /contact on the private site and find it in Admin → Mesaje
 - [ ] The domain femicid.ro: check and register it (rotld.ro), connect it in Vercel
 - [ ] Somebody with legal training reads /confidentialitate and /metodologie: data about offences (GDPR art. 10,
       Legea 190/2018), legal basis and controller, presumption of innocence, newspaper headlines that contain
