@@ -50,7 +50,7 @@ export function StatisticsExplorer({ cases, coverageStart, coverageGaps, cutoff,
     () => buildStatisticsReport({ country, ...countries[country], coverageStart, coverageGaps, cutoff }, period, county),
     [countries, country, coverageStart, coverageGaps, cutoff, period, county],
   );
-  const title = statisticsTitle(report.overview.incidents, county, period, range);
+  const title = statisticsTitle(report.overview.incidents, county, period, range, currentYear);
 
   const update = useCallback(
     (change: Partial<StatisticsView>) => {

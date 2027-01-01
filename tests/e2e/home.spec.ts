@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { choosePeriod, clickCounty, interiorPoint, trackConsole } from "./helpers";
+import { CURRENT_YEAR, choosePeriod, clickCounty, interiorPoint, trackConsole } from "./helpers";
 
 test.describe("homepage", () => {
   test("renders the map, summary and demo notice without console errors", async ({ page }) => {
@@ -40,7 +40,7 @@ test.describe("homepage", () => {
     await expect(page.locator('path[data-county="MH"]')).toHaveAttribute("fill", /url\(#/);
     await expect(legend.getByText("Fără acoperire")).toBeVisible();
     await choosePeriod(page, "Toți anii");
-    await expect(page.getByText("Din 2024 până în 2026 am documentat 135 de cazuri de femicid în România.")).toBeVisible();
+    await expect(page.getByText(`Din 2024 până în ${CURRENT_YEAR} am documentat 135 de cazuri de femicid în România.`)).toBeVisible();
     await expect(legend.getByText("Fără acoperire")).toHaveCount(0);
   });
 
@@ -205,6 +205,18 @@ test.describe("other pages", () => {
     await steps.first().getByRole("link", { name: "presa națională" }).click();
     await expect(page.locator("details#surse")).toHaveAttribute("open", "");
     await expect(page.getByText("Știri pe surse și Știrile ProTV")).toBeInViewport();
+  });
+
+  test("the menu stands in the middle of the page", async ({ page }) => {
+    for (const width of [768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/metodologie");
+      const menu = (await page.getByRole("navigation", { name: "Navigație principală", exact: true }).boundingBox())!;
+      const home = (await page.getByRole("banner").getByRole("link", { name: /pagina principală/ }).boundingBox())!;
+      const middle = await page.evaluate(() => document.documentElement.clientWidth / 2);
+      expect(Math.abs(menu.x + menu.width / 2 - middle), `middle at ${width}px`).toBeLessThanOrEqual(1);
+      expect(menu.x - (home.x + home.width), `gap at ${width}px`).toBeGreaterThanOrEqual(24);
+    }
   });
 
   test("every page ends with the numbers for help", async ({ page }) => {

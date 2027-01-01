@@ -43,8 +43,11 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
       is written (chat of 1 January 2027); the owner sends it
 - [x] Owner: approve updating `main` with these changes (live on the private site since 1 January 2027)
 - [x] The help page and its button (1 January 2027): removed, because help is not the purpose of the site. One line
-      in the footer keeps 112 and the free lines for domestic violence of both countries (sources below)
-- [ ] Owner: approve updating `main` without the help page
+      in the footer keeps 112 and the free lines for domestic violence of both countries (sources below). The menu
+      stands in the middle of the header
+- [x] All years together (1 January 2027): the sentence above the map and the title of the statistics end with the
+      current year, also before its first case
+- [ ] Owner: approve updating `main` with these changes
 - [ ] A limit of automatic publications per day, or a notice for every new case, since nobody reads the cases
       before they appear
 - [ ] Repository public or private (private: 2,000 minutes of Actions and 500 MB of backups a month); protect `main`

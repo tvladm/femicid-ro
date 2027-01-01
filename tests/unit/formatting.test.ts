@@ -91,10 +91,12 @@ describe("summary sentences", () => {
     );
     expect(sentenceToText(nationalSummary(0, { kind: "all" }, 2027, null))).toBe("Nu am documentat încă niciun caz de femicid în România.");
   });
-  it("describes all years together", () => {
-    expect(sentenceToText(nationalSummary(135, { kind: "all" }, 2026, range))).toBe(
-      "Din 2024 până în 2026 am documentat 135 de cazuri de femicid în România.",
-    );
+  it("describes all years together, up to the current one even without a case in it", () => {
+    for (const currentYear of [2026, 2027]) {
+      expect(sentenceToText(nationalSummary(135, { kind: "all" }, currentYear, range))).toBe(
+        `Din 2024 până în ${currentYear} am documentat 135 de cazuri de femicid în România.`,
+      );
+    }
     expect(sentenceToText(nationalSummary(3, { kind: "all" }, 2026, { first: 2026, last: 2026 }))).toBe(
       "În 2026 am documentat 3 cazuri de femicid în România.",
     );

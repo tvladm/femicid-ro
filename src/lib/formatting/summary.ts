@@ -31,7 +31,8 @@ export function nationalSummary(
     return { before: `În ${period.year} ${verb}${yet} `, emphasis, after };
   }
   if (!range || total === 0) return { before: "Nu am documentat încă ", emphasis: "niciun caz", after };
-  const when = range.first === range.last ? `În ${range.first}` : `Din ${range.first} până în ${range.last}`;
+  // Up to the current year, also while that one has no case yet: it is among the years to choose from.
+  const when = range.first === currentYear ? `În ${currentYear}` : `Din ${range.first} până în ${currentYear}`;
   return { before: `${when} ${verb} `, emphasis, after };
 }
 

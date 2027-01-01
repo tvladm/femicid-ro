@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { trackConsole } from "./helpers";
+import { CURRENT_YEAR, trackConsole } from "./helpers";
 
 const title = (page: import("@playwright/test").Page) => page.locator("main:visible h1");
 
@@ -29,7 +29,7 @@ test.describe("statistics", () => {
     await expect(title(page)).toHaveText("48 de cazuri în 2025");
     await page.getByLabel("An", { exact: true }).selectOption("all");
     await expect(page).toHaveURL(/\?an=toti$/);
-    await expect(title(page)).toHaveText("135 de cazuri în 2024–2026");
+    await expect(title(page)).toHaveText(`135 de cazuri în 2024–${CURRENT_YEAR}`);
     await expect(page.getByRole("heading", { level: 3 })).toHaveText([/^2026/, /^2025/, /^2024/]);
   });
 

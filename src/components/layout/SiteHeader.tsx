@@ -46,11 +46,14 @@ export function SiteHeader() {
 
   return (
     <header ref={headerRef} className="relative z-40">
-      <Container wide className="flex h-[var(--header-height)] items-center justify-between gap-3">
-        <Wordmark />
+      {/* Both sides are equally wide, so the menu stands in the middle of the page. */}
+      <Container wide className="flex h-[var(--header-height)] items-center">
+        <div className="flex flex-1">
+          <Wordmark />
+        </div>
 
         <nav aria-label="Navigație principală" className="hidden md:block">
-          <ul className="flex items-center gap-10">
+          <ul className="flex items-center gap-8 lg:gap-10">
             {PRIMARY_NAV.map((item) => {
               const active = isActivePath(pathname, item.href);
               return (
@@ -70,21 +73,23 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        <button
-          ref={buttonRef}
-          type="button"
-          className="-mr-2.5 inline-flex size-11 items-center justify-center rounded-full text-ink md:hidden"
-          aria-expanded={menuOpen}
-          aria-controls={menuId}
-          aria-label={menuOpen ? "Închide meniul" : "Deschide meniul"}
-          onClick={() => setMenuOpen((v) => !v)}
-        >
-          {menuOpen ? (
-            <X aria-hidden strokeWidth={1.75} className="size-6" />
-          ) : (
-            <Menu aria-hidden strokeWidth={1.75} className="size-6" />
-          )}
-        </button>
+        <div className="flex flex-1 justify-end">
+          <button
+            ref={buttonRef}
+            type="button"
+            className="-mr-2.5 inline-flex size-11 items-center justify-center rounded-full text-ink md:hidden"
+            aria-expanded={menuOpen}
+            aria-controls={menuId}
+            aria-label={menuOpen ? "Închide meniul" : "Deschide meniul"}
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            {menuOpen ? (
+              <X aria-hidden strokeWidth={1.75} className="size-6" />
+            ) : (
+              <Menu aria-hidden strokeWidth={1.75} className="size-6" />
+            )}
+          </button>
+        </div>
       </Container>
 
       <div id={menuId} hidden={!menuOpen} className="absolute inset-x-4 top-[calc(100%-0.25rem)] sm:right-8 sm:left-auto sm:w-80 md:hidden">

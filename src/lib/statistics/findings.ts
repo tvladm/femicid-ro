@@ -47,18 +47,24 @@ function atMost(max: number, where: string): string {
 export interface StatisticsTitle {
   quantity: string;
   place: string | null;
-  /** "2026" · "2024–2026" · `null` before the first case of the country is added. */
+  /** "2026" · "2024–2027" (all years, up to the current one) · `null` before the first case of the country is added. */
   years: string | null;
 }
 
-export function statisticsTitle(total: number, county: RegionCode | null, period: Period, range: YearRange | null): StatisticsTitle {
+export function statisticsTitle(
+  total: number,
+  county: RegionCode | null,
+  period: Period,
+  range: YearRange | null,
+  currentYear: number,
+): StatisticsTitle {
   const place = county ? `în ${getRegion(county).name}` : null;
   // Not "Niciun caz în 2026", which would read as if there had been none.
   if (!range) return { quantity: "Niciun caz adăugat încă", place, years: null };
   return {
     quantity: total === 0 ? "Niciun caz" : formatQuantity(total, CASE_NOUN),
     place,
-    years: period.kind === "year" ? String(period.year) : range.first === range.last ? String(range.first) : `${range.first}–${range.last}`,
+    years: period.kind === "year" ? String(period.year) : range.first === currentYear ? String(currentYear) : `${range.first}–${currentYear}`,
   };
 }
 

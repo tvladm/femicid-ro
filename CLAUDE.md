@@ -151,7 +151,7 @@ possible"); keep to it: a nearly white page with one soft pink light in the top-
 corner (`page-glow`), Lora headings (`title-page`, `title-section`, `title-small`), DM Sans
 for everything else, thin rules between sections, much white space, few words. Pills for
 controls (the years above the map and the tabs of /statistici are underlined text, so the country
-switch is the only pink track of a page); pink rounded boxes only for the few things that stand apart. Crimson is for the
+switch is the only pink track of a page); the menu in the middle of the header; pink rounded boxes only for the few things that stand apart. Crimson is for the
 case count, the current page and the highest value. The map is the centerpiece and must
 stay large (map and legend fit the first screen). Do not add KPI cards, other gradients,
 glassmorphism, emojis, heavy shadows, or sensational imagery or wording. On /statistici

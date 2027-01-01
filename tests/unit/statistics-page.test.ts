@@ -77,15 +77,18 @@ describe("chart scale", () => {
 describe("page title", () => {
   it("names the quantity, the county and the years", () => {
     const range = { first: 2024, last: 2026 };
-    expect(statisticsTitle(44, null, year(2026), range)).toEqual({ quantity: "44 de cazuri", place: null, years: "2026" });
-    expect(statisticsTitle(1, "CJ", year(2025), range)).toEqual({ quantity: "1 caz", place: "în Cluj", years: "2025" });
-    expect(statisticsTitle(135, null, ALL, range).years).toBe("2024–2026");
-    expect(statisticsTitle(0, "CV", year(2026), range)).toEqual({ quantity: "Niciun caz", place: "în Covasna", years: "2026" });
+    expect(statisticsTitle(44, null, year(2026), range, 2026)).toEqual({ quantity: "44 de cazuri", place: null, years: "2026" });
+    expect(statisticsTitle(1, "CJ", year(2025), range, 2026)).toEqual({ quantity: "1 caz", place: "în Cluj", years: "2025" });
+    expect(statisticsTitle(135, null, ALL, range, 2026).years).toBe("2024–2026");
+    // Up to the current year, also before its first case.
+    expect(statisticsTitle(135, null, ALL, range, 2027).years).toBe("2024–2027");
+    expect(statisticsTitle(3, null, ALL, { first: 2027, last: 2027 }, 2027).years).toBe("2027");
+    expect(statisticsTitle(0, "CV", year(2026), range, 2026)).toEqual({ quantity: "Niciun caz", place: "în Covasna", years: "2026" });
   });
 
   it("does not say that there were no cases before the first one is added", () => {
-    expect(statisticsTitle(0, null, year(2026), null)).toEqual({ quantity: "Niciun caz adăugat încă", place: null, years: null });
-    expect(statisticsTitle(0, "MD-CU", ALL, null)).toEqual({ quantity: "Niciun caz adăugat încă", place: "în Chișinău", years: null });
+    expect(statisticsTitle(0, null, year(2026), null, 2026)).toEqual({ quantity: "Niciun caz adăugat încă", place: null, years: null });
+    expect(statisticsTitle(0, "MD-CU", ALL, null, 2026)).toEqual({ quantity: "Niciun caz adăugat încă", place: "în Chișinău", years: null });
   });
 });
 

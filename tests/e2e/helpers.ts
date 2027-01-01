@@ -1,5 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 
+/** The year that the site takes as the current one: Romanian time. */
+export const CURRENT_YEAR = new Intl.DateTimeFormat("en", { timeZone: "Europe/Bucharest", year: "numeric" }).format(new Date());
+
 /** Collects console errors, warnings (incl. hydration) and page errors. */
 export function trackConsole(page: Page) {
   const problems: string[] = [];
