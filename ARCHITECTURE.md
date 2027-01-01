@@ -31,7 +31,7 @@ lib/data/published.ts        getPublishedData() ── "use cache", cacheLife("h
 app/(site)/page.tsx (server) getHomepageData("ro") (derived from getPublishedData)
   ├─ RomaniaExplorer (client) the country's names, texts and shapes (`MapCountry`) for
   │  └─ MapExplorer           first screen: title, period, selection, hover state
-  │    ├─ CountrySwitch       name of the page, or the countries to choose from (also in the archive and statistics)
+  │    ├─ CountrySwitch       links to / and /moldova (shared with the archive and statistics)
   │    ├─ summary sentence    nationalSummary(); pendingSummary() before the first case
   │    ├─ PeriodSelector      Segmented radiogroup (≤ 5 options) or PillSelect
   │    ├─ CountySelect        text alternative to the map (all counties + counts)
@@ -55,11 +55,6 @@ its pages say that collecting them has just begun. The database still knows only
 (`counties.code`, `cases.county_code`), so `rowsToCases` writes `country: "ro"`; cases of the Republic
 of Moldova need a migration (country and districts), the admin form, the AI's definition and
 duplicate groups per country (TASKS.md).
-
-Until then the Republic of Moldova is not `listed` (owner's decision, 1 January 2027): no menu, text
-or sitemap entry leads to it, its map is `noindex`, and its pages open only for somebody who knows
-their address. `listed: true` brings back the switch above the titles, the sitemap entry and the
-sentences on `/metodologie`.
 
 Archive and statistics pages:
 

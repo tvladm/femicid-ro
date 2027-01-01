@@ -7,7 +7,7 @@ Romania:
   first-level administrative units, county popovers listing the source
   articles, a period selector, a county list and the latest cases (Phase 1).
   The Republic of Moldova has its own map (`/moldova`) and its own filters on the
-  next two pages; nothing leads to them until it has cases.
+  next two pages, without cases so far.
 - **Cazuri** (`/cazuri`) — searchable, filterable, shareable archive (Phase 2).
 - **Statistici** (`/statistici`) — one question per tab (months, counties,
   victims, perpetrators), answered in a sentence and a chart, with tables and an

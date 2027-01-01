@@ -68,13 +68,14 @@ describe("site mode", () => {
 });
 
 describe("sitemap", () => {
-  it("is empty until search engines are allowed, and leaves out a country without cases", () => {
+  it("is empty until search engines are allowed, then names every public page", () => {
     vi.stubEnv("FEMICID_DATA_SOURCE", "database");
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://site.fictiv.test");
     expect(sitemap()).toEqual([]);
     vi.stubEnv("FEMICID_ALLOW_INDEXING", "true");
     expect(sitemap().map((page) => new URL(page.url).pathname)).toEqual([
       "/",
+      "/moldova",
       "/cazuri",
       "/statistici",
       "/metodologie",

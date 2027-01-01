@@ -149,14 +149,14 @@ export function MapExplorer({ country, cases, periodOptions, initialPeriod, curr
       as="section"
       wide
       aria-labelledby={`harta-titlu-${country.key}`}
-      className="grid pt-5 md:pt-7 lg:min-h-[min(100svh-var(--header-height),52rem)] lg:grid-cols-[23.4375rem_minmax(0,1fr)] lg:content-center lg:gap-x-14 lg:py-4 xl:gap-x-[6.25rem]"
+      className="grid pt-5 lg:min-h-[min(100svh-var(--header-height),52rem)] lg:grid-cols-[23.4375rem_minmax(0,1fr)] lg:content-center lg:gap-x-14 lg:py-4 xl:gap-x-[6.25rem]"
     >
-      {/* As tall for every country and period, so the years stay under the pointer. */}
-      <div className="lg:min-h-[32rem] lg:self-center">
-        <CountrySwitch page="Harta cazurilor" current={country.key} hrefs={MAP_PAGES} />
+      {/* As tall for every country and period, so the switch and the years stay under the pointer. */}
+      <div className="lg:min-h-[35.75rem] lg:self-center">
+        <CountrySwitch current={country.key} hrefs={MAP_PAGES} />
         <h1
           id={`harta-titlu-${country.key}`}
-          className={`font-serif leading-[1.1] tracking-[-0.05em] ${country.titleClass}`}
+          className={`mt-6 font-serif leading-[1.1] tracking-[-0.05em] lg:mt-9 ${country.titleClass}`}
         >
           <span className="block">{country.title[0]} </span>
           <span className="block">{country.title[1]}</span>

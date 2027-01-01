@@ -1,38 +1,27 @@
 import { expect, test } from "@playwright/test";
 import { choosePeriod, trackConsole } from "./helpers";
 
-/** Its pages open only for somebody who knows their address, until the country has cases (`listed` in countries.ts). */
 test.describe("Republic of Moldova", () => {
-  for (const [path, name] of [
-    ["/", "Harta cazurilor"],
-    ["/cazuri", "Cazuri"],
-    ["/statistici", "Statistici"],
-    ["/metodologie", "Metodologie"],
-  ] as const) {
-    test(`nothing on ${path} leads to it before its first case`, async ({ page }) => {
-      await page.goto(path);
-      await expect(page.locator("main:visible .eyebrow").first()).toHaveText(name);
-      await expect(page.getByRole("navigation", { name: "Țara" })).toHaveCount(0);
-      await expect(page.locator('a[href*="moldova"]')).toHaveCount(0);
-      await expect(page.locator("body")).not.toContainText("Moldova");
-    });
-  }
-
-  test("its map leads back to Romania", async ({ page }) => {
-    await page.goto("/moldova");
+  test("the switch leads to the other country and back, and stays in place", async ({ page }) => {
+    await page.goto("/");
     const countries = page.locator("main:visible").getByRole("navigation", { name: "Țara" });
     const link = (name: string) => countries.getByRole("link", { name });
+    const { y } = (await countries.boundingBox())!;
+    await expect(link("România")).toHaveAttribute("aria-current", "page");
+
+    await link("Republica Moldova").click();
+    await expect(page).toHaveURL("/moldova");
     await expect(page.getByRole("heading", { level: 1, name: "Femicidul în Republica Moldova" })).toBeVisible();
     await expect(page).toHaveTitle(/Republica Moldova/);
     await expect(link("Republica Moldova")).toHaveAttribute("aria-current", "page");
     await expect(link("România")).not.toHaveAttribute("aria-current");
     const menu = page.getByRole("navigation", { name: "Navigație principală" });
     await expect(menu.getByRole("link", { name: "Hartă" })).toHaveAttribute("aria-current", "page");
+    expect(Math.abs((await countries.boundingBox())!.y - y)).toBeLessThan(1);
 
     await link("România").click();
     await expect(page).toHaveURL("/");
     await expect(page.getByRole("heading", { level: 1, name: "Femicidul în România" })).toBeVisible();
-    await expect(countries).toHaveCount(0);
   });
 
   test("shows every district and says that no case was added yet", async ({ page }) => {

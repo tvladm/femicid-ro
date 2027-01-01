@@ -91,8 +91,8 @@ production must never use demo data silently.
   `moldova.ts` — the 37 districts of the Republic of Moldova (codes with `MD-`). `countries.ts` —
   both countries: their regions and what those are called ("județ", "raion"). Every page with cases
   shows one country at a time (`Case.country`); `place.ts` writes it in the address. The Republic of
-  Moldova has no cases so far: the database, the admin area and the AI know only Romania (TASKS.md), and
-  nothing on the site leads to it until it is `listed` (owner's decision, 1 January 2027).
+  Moldova has no cases so far: the database, the admin area and the AI know only Romania (TASKS.md).
+  It stays visible without them (owner's decision, 1 January 2027).
 - `src/lib/map/color-scale.ts` — the only colour scale; legend and fills share it.
 - `src/lib/formatting/*` — Romanian dates (no `Date` parsing of stored dates),
   plural grammar ("20 de cazuri"), summary sentences, headlines.

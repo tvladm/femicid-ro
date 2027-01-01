@@ -83,12 +83,11 @@ export function StatisticsExplorer({ cases, coverageStart, coverageGaps, cutoff,
   return (
     <>
       <CountrySwitch
-        page="Statistici"
         current={country}
         hrefs={{ ro: statisticsHref(inCountry(view, "ro", defaults), defaults), md: statisticsHref(inCountry(view, "md", defaults), defaults) }}
         onChange={(next) => update(inCountry(view, next, defaults))}
       />
-      <div className="flex flex-col justify-between gap-x-10 gap-y-3 md:flex-row md:items-end">
+      <div className="mt-6 flex flex-col justify-between gap-x-10 gap-y-3 md:mt-8 md:flex-row md:items-end">
         <h1 className="title-page min-w-0" aria-live="polite" aria-atomic="true">
           <span className="inline-block">{title.quantity}</span>
           {title.place && (

@@ -35,11 +35,14 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [x] Counting visitors (1 January 2027): Vercel Web Analytics from the first public day, without cookies. Only the
       first page of a visit is recorded, without searches and filters, and never /ajutor. /confidentialitate says so.
       Still to do on the launch day: Enable in Vercel (`docs/DEPLOYMENT.md`, "Counting visitors")
-- [x] The Republic of Moldova (1 January 2027): hidden until it has cases; its pages open only by their address
+- [x] The Republic of Moldova (1 January 2027): stays visible without cases. It was hidden for a short time that
+      day; the owner asked to have it back
 - [x] January (1 January 2027): the map and the statistics open on the newest year with at least five cases
 - [~] Tell Stop Femicidelor that the site counts the cases on their list and names them as the reason: the message
       is written (chat of 1 January 2027); the owner sends it
 - [x] Owner: approve updating `main` with these changes (live on the private site since 1 January 2027)
+- [ ] Help numbers of the Republic of Moldova on /ajutor, verified against official sources: visitors from there
+      see its map, but only Romanian numbers
 - [ ] A limit of automatic publications per day, or a notice for every new case, since nobody reads the cases
       before they appear
 - [ ] Repository public or private (private: 2,000 minutes of Actions and 500 MB of backups a month); protect `main`
@@ -541,8 +544,7 @@ encrypted backups, private stage first).
 - [ ] Owner: find news sources from the Republic of Moldova; then its cases: a migration (country and
       districts, run by the owner in Supabase), the admin form, the definition for the AI (new
       `METHODOLOGY_VERSION`) and /metodologie, duplicates per country, the descriptions of /cazuri and
-      /statistici for search engines, its own help numbers on /ajutor (verified against official sources) and
-      then `listed: true` in `src/lib/geography/countries.ts`, which shows it to visitors
+      /statistici for search engines
 - [ ] Follow the reform that would replace the districts from the local elections of 2027
 - [ ] Look again at a withdrawn case of January 2025 (Ilfov): one of its articles may mention a sign listed in
       the definition
