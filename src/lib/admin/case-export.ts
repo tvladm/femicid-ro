@@ -23,9 +23,9 @@ export const EXPORT_COLUMNS = [
   "tip_relatare", "istoric",
 ] as const;
 
-/** The host refuses answers over 4.5 MB: the rejected articles, newest first, fill what the cases leave of this. */
-export const MAX_EXPORT_BYTES = 4_200_000;
-const MAX_REJECTED = 8_000;
+/** The rejected articles, newest first, fill what the cases leave of this: enough for two years of them. */
+export const MAX_EXPORT_BYTES = 15_000_000;
+const MAX_REJECTED = 30_000;
 
 interface HistoryEntry {
   at: string;

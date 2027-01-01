@@ -1,4 +1,4 @@
-import type { DuplicateMatch } from "./dedup";
+import { daysApart, type DuplicateMatch } from "./dedup";
 import type { Extraction } from "./extraction";
 
 /**
@@ -70,6 +70,31 @@ export function asListed(e: Extraction): Extraction {
     is_candidate: true,
     classification: "possible_femicide",
     notes: [...e.notes, "Analiza nu l-a considerat femicid după definiție. Cazul este publicat pentru că este pe lista Stop Femicidelor."],
+  };
+}
+
+/** How long after the attack an article can still be the news of her death. */
+const LATE_DEATH_DAYS = 180;
+
+/**
+ * A listed case whose attack is older than the covered period, while her death
+ * was reported within it: Stop Femicidelor counts the day of the death, the
+ * archive that of the attack, which would leave the case out. It gets the date
+ * of the article, like any case without an incident date. An older killing
+ * reported later (a trial, a sentence) stays out.
+ */
+export function datedByReport(e: Extraction, publishedOn: string | null, coverageStart: string | null): Extraction {
+  if (!e.incident_date || !coverageStart || !publishedOn || publishedOn < coverageStart) return e;
+  const attack = periodEnd(e.incident_date);
+  if (attack >= coverageStart || (daysApart(attack, publishedOn) ?? Infinity) > LATE_DEATH_DAYS) return e;
+  return {
+    ...e,
+    incident_date: null,
+    incident_date_precision: null,
+    notes: [
+      ...e.notes,
+      `Atacul a avut loc înainte de perioada acoperită de arhivă (${e.incident_date}), iar decesul a fost relatat după începutul ei. Cazul este pe lista Stop Femicidelor, deci este publicat, cu data articolului.`,
+    ],
   };
 }
 

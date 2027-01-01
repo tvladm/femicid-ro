@@ -23,6 +23,9 @@ const UN_FRAMEWORK = {
 /** Official text; checked on 1 January 2027 through a search of the site and the report of G4Media. */
 const LAW_URL = "https://legislatie.just.ro/Public/DetaliiDocumentAfis/309755";
 
+/** Killings of 2025, also from abroad; drawn from the press, the police and two other lists, Stop Femicidelor among them. */
+const SCENA9_URL = "https://www.scena9.ro/article/2025-12-luni-59-de-femicide";
+
 /** `automatizare` is also the address the collecting program gives to publishers. */
 const TOC: TocItem[] = [
   { id: "caz", label: "Cazuri și victime" },
@@ -141,8 +144,12 @@ export default async function MethodologyPage() {
             Stop Femicidelor
             <span className="sr-only"> (se deschide într-o filă nouă)</span>
           </a>{" "}
-          le consideră femicide, chiar dacă articolul nu arată aceste semne. Și ele au ca sursă un articol din presă. Deocamdată am făcut asta
-          doar pentru 2026.
+          le consideră femicide, chiar dacă articolul nu arată aceste semne. Și ele au ca sursă un articol din presă. Pentru 2025 am folosit{" "}
+          <a href={SCENA9_URL} target="_blank" rel="noopener noreferrer">
+            lista publicată de Scena9
+            <span className="sr-only"> (se deschide într-o filă nouă)</span>
+          </a>
+          , făcută și cu datele lor.
         </p>
         <p>
           Clasificarea este editorială, nu juridică. „Autor” este persoana pe care presa o numește autor sau suspect. Orice persoană este
@@ -152,7 +159,10 @@ export default async function MethodologyPage() {
       </ArticleSection>
 
       <ArticleSection id="data" title="Ce dată folosim?">
-        <p>Folosim data incidentului. Dacă aceasta lipsește, folosim data articolului și scriem asta lângă caz.</p>
+        <p>
+          Folosim data incidentului. Dacă victima a murit mai târziu, rămâne data atacului. Dacă data lipsește, folosim data articolului și scriem
+          asta lângă caz.
+        </p>
       </ArticleSection>
 
       <ArticleSection id="automatizare" title="Cum găsim cazurile?">

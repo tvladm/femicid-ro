@@ -16,10 +16,13 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
       Legea 190/2018), legal basis and controller, presumption of innocence, newspaper headlines that contain
       names. Nothing here is a legal assessment
 - [ ] Credit at Anthropic, with a monthly budget that the credit covers: without it nothing new is published
-- [ ] Send the CSV of Admin → Cazuri once more, for a last check of every published case: nobody has read them
-      all. It also answers the open points below (articles added directly to cases, Vâlcea and Iași, withdrawals)
+- [ ] Import, with the tick, the articles of the eleven cases of 2025 that are on the list published by Scena9 and
+      not on the site: five withdrawn by the definition check, six never recorded. The addresses are in the chat of
+      1 January 2027, not here. Also number 8 of 2026 of Stop Femicidelor, if its article is found
+- [ ] After that import and a synchronization, send the CSV of Admin → Cazuri once more, for a last check of every
+      published case: nobody has read them all. It now holds every rejected article since 1 January 2025 too, and it
+      answers the open points below (articles added directly to cases, Vâlcea and Iași, withdrawals)
 - [ ] Look at the site on a real phone
-- [ ] The posts of Stop Femicidelor from 2025, and their number 8 of 2026, to compare 2025 too
 - [ ] Rotate `FEMICID_SYNC_SECRET`: Vercel + redeploy, GitHub secret, Supabase Vault (`vault.update_secret`)
 - [ ] Open the official pages of the help numbers once (addresses below; they could only be read through a search)
 
@@ -75,6 +78,13 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [x] [Legea nr. 53/2026](https://legislatie.just.ro/Public/DetaliiDocumentAfis/309755) on femicide, in force since 26
       April 2026, is named on /metodologie with what it counts differently (any intentional killing of a woman)
 - [x] /confidentialitate rewritten: who receives which data, how long it is kept, who answers for the site
+- [x] 2025 compared with the list published by Scena9, made from the press, the police and the posts of Stop
+      Femicidelor (66 killings, some abroad; read through a web search, without the additions made after its
+      publication): 58 cases on the site, eleven of the list missing, five of them there under another county or
+      date. 2026: no case missing among the articles rejected since February
+- [x] A listed case whose attack is older than 1 January 2025 but whose victim died in 2025 is no longer refused
+      (`datedByReport`); the public label says "Fără data incidentului", which is true for it as well
+- [x] The one case of 2025 without a county gets it at the next synchronization (`corrections.ts`)
 
 ## Phase 1 — Visual foundation and interactive map (complete — approved by the owner on 20 December 2026)
 
@@ -503,7 +513,7 @@ encrypted backups, private stage first).
 - [ ] Check that the two reported only by local press (Vâlcea, Iași) were published after the synchronization;
       an article whose page cannot be read or has no date waits at "De analizat" instead. Then 2026 has all
       47 incidents of the list and three others
-- [ ] Owner: import the lost case of 2025 (without the tick)
+- [ ] Owner: import the lost case of 2025 (one of the eleven in "Public launch")
 - [x] Four published cases that are not femicides of the covered period (an article about the law; killings of
       2024, 1999 and about 2005) are withdrawn by the next synchronization, at the owner's request (1 January
       2027): `src/lib/ingestion/corrections.ts`, usable for later requests too

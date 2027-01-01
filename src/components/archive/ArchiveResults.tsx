@@ -96,8 +96,8 @@ export const ArchiveResults = forwardRef<HTMLHeadingElement, ArchiveResultsProps
           {unknownDateExcluded > 0 && (
             <p>
               {unknownDateExcluded === 1
-                ? "Un caz cu data incidentului necunoscută nu este inclus în intervalul de date."
-                : `${formatQuantity(unknownDateExcluded, CASE_NOUN)} cu data incidentului necunoscută nu sunt incluse în intervalul de date.`}
+                ? "Un caz fără data incidentului nu este inclus în intervalul de date."
+                : `${formatQuantity(unknownDateExcluded, CASE_NOUN)} fără data incidentului nu sunt incluse în intervalul de date.`}
             </p>
           )}
         </div>

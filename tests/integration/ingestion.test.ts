@@ -109,6 +109,17 @@ const SENTENCE_FEMICIDE = {
   incident_date_precision: null,
 };
 
+/** She died two months after the attack, which is the incident date. */
+const LATE_DEATH_FEMICIDE = {
+  ...CLEAR_FEMICIDE,
+  county: "Gorj",
+  locality: "Satul Fictiv de Jos",
+  incident_date: "2025-12-27",
+  victims: [{ age: 71 }],
+  perpetrator_relationship: "family_member",
+  femicide_basis: "family",
+};
+
 function fakeAnswer(raw: string) {
   const body = JSON.parse(raw);
   if (JSON.stringify(body.system).includes("check a published record")) return { verdict: "femicide", basis: "partner", women_ages: [], reason: "Răspuns simulat." };
@@ -123,6 +134,7 @@ function fakeAnswer(raw: string) {
   if (raw.includes("dosarul paralel")) return PARALLEL_FEMICIDE;
   if (raw.includes("cearta inventată")) return LATER_FEMICIDE;
   if (raw.includes("sentința inventată")) return SENTENCE_FEMICIDE;
+  if (raw.includes("urmările inventate")) return LATE_DEATH_FEMICIDE;
   if (raw.includes("sat inventat")) return NOT_RELEVANT;
   // Two fictional pages the fake model "reads" as reports of the same clear femicide.
   if (raw.includes("câștigat meciul") || raw.includes("Luna Fictivă")) return CLEAR_FEMICIDE;
@@ -639,5 +651,24 @@ describe("cases on the list of Stop Femicidelor", () => {
     );
     expect(rows[0]).toEqual({ workflow_status: "published", marks: 1 });
     expect(await review.importListed(admin, url)).toMatchObject({ published: 1, restored: 0, queued: 0 });
+  }, 60_000);
+
+  it("publishes one whose attack is older than the covered period, with the date of the article", async () => {
+    await db.admin.query("update femicid.dataset_settings set coverage_start = '2026-01-01'");
+    try {
+      const url = "https://stiri.fictiv.test/stiri/deces-dupa-doua-luni";
+      await review.importUrl(admin, url);
+      expect(await candidateByUrl("deces-dupa-doua-luni")).toMatchObject({ status: "rejected", rejection_reason: expect.stringContaining("înainte de perioada acoperită") });
+
+      expect(await review.importListed(admin, url)).toMatchObject({ queued: 1 });
+      await pipeline.runSync({ trigger: "import", triggeredBy: admin.userId, candidateIds: [(await candidateByUrl("deces-dupa-doua-luni")).id] });
+      const row = await candidateByUrl("deces-dupa-doua-luni");
+      expect(row).toMatchObject({ status: "approved", reviewed_by: null });
+      expect(JSON.stringify(row.extraction.notes)).toContain("2025-12-27");
+      const { rows } = await db.admin.query("select workflow_status, county_code, incident_date from femicid.cases where id = $1", [row.case_id]);
+      expect(rows[0]).toEqual({ workflow_status: "published", county_code: "GJ", incident_date: null });
+    } finally {
+      await db.admin.query("update femicid.dataset_settings set coverage_start = null");
+    }
   }, 60_000);
 });

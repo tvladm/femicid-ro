@@ -222,10 +222,10 @@ touch the network, the database or secrets (a unit test checks this).
 | `incident.ts`, `incident-review.ts` | Merging an incident group's facts (pure); one-click decisions on a whole group (approve and publish, add to case, reject, detach) |
 | `anthropic.ts`, `costs.ts` | Optional language-model analyser, price table, worst-case budget check |
 | `analyze.ts` | Chooses the analyser: cache → budget → model, falling back to the heuristic |
-| `src/lib/admin/case-export.ts` | Administrator download (`/admin/cazuri/descarca`): all cases with their merge history, the articles of each case, and the articles the AI rejected, with reasons (at most 4.2 MB) |
+| `src/lib/admin/case-export.ts` | Administrator download (`/admin/cazuri/descarca`): all cases with their merge history, the articles of each case, and the articles the AI rejected, newest first, with reasons (at most 15 MB, as a stream: the host refuses other answers over 4.5 MB) |
 | `merge-check.ts` | A second look, once per merge, at the AI's merges between reports that are months apart; separates different killings |
 | `definition-check.ts` | One AI check of the cases published before the AI followed the published definition: withdraws the others, corrects victims; a few cases in every run |
-| `corrections.ts` | Published cases the owner asked to have withdrawn without opening the admin area; the next synchronization withdraws each once, as an administrator's decision |
+| `corrections.ts` | Corrections made for the owner without opening the admin area: published cases to withdraw, a county the articles do not name; the next synchronization applies each once, as an administrator's decision |
 | `case-county.ts` | County of cases whose articles name only a city: for later reports, and one pass over published cases per methodology version (no AI) |
 | `dedup.ts` | Duplicate scoring against cases and candidates (pure) |
 | `pipeline.ts` | `runSync`: discovery (all source kinds; a source's links and their redirects must stay on its own site, except GDELT), backfill steps (≤ 40% of the run), claim with lease (`FOR UPDATE SKIP LOCKED`, new reports first, hosts interleaved), fetch, analyse, dedup, automatic grouping, backoff (attempts are counted before the work, so what stops a run is not tried first in the next one), retention cleanup, run log |

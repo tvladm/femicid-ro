@@ -60,7 +60,7 @@ export function MonthsPanel({
   if (overview.averagePerMonth !== null && overview.months > 1 && overview.incidents > 1) {
     notes.push(`În medie, ${formatDecimal(overview.averagePerMonth)} cazuri pe lună.`);
   }
-  if (undated > 0) notes.push(`${formatQuantity(undated, CASE_NOUN)} cu luna necunoscută ${undated === 1 ? "apare" : "apar"} doar în total.`);
+  if (undated > 0) notes.push(`${formatQuantity(undated, CASE_NOUN)} fără luna incidentului ${undated === 1 ? "apare" : "apar"} doar în total.`);
 
   const cutoffDay = dayLabel(cutoff.slice(5));
   return (

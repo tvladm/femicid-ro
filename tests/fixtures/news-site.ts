@@ -140,6 +140,14 @@ export const ARTICLES: Record<string, Record<string, { status?: number; html?: s
         ],
       }),
     },
+    "/stiri/deces-dupa-doua-luni": {
+      html: PAGE({
+        title: "Știre fictivă: Femeie moartă la două luni după atacul fiului ei",
+        site: "Gazeta Fictivă",
+        published: "2026-02-26T12:00:00+02:00",
+        body: ["Text fictiv despre urmările inventate: atacul a avut loc pe 27 decembrie 2025, iar femeia a murit pe 25 februarie 2026."],
+      }),
+    },
     "/stiri/paralel-satul-nou": {
       html: PAGE({
         title: "Știre fictivă: Femeie ucisă în Satul Fictiv Nou",

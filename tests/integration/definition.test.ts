@@ -215,7 +215,7 @@ describe("published cases against the definition", () => {
   });
 
   it("withdraws the cases the owner asked for, once, and a later report does not bring them back", async () => {
-    const [{ caseId, reason }] = corrections.WITHDRAWALS;
+    const { caseId, reason } = corrections.CORRECTIONS.find((c) => !c.county)!;
     const other = await publishedCase("Caz fictiv care rămâne pe site");
     await publishedCase("Caz fictiv retras la cerere", { id: caseId });
 
@@ -234,6 +234,24 @@ describe("published cases against the definition", () => {
     await cases.transitionCase(admin, caseId, rows[0].version, "republish", null);
     expect((await run()).log).not.toContain("la cererea administratorului");
     expect(await caseRow(caseId)).toMatchObject({ status: "published" });
+  }, 60_000);
+
+  it("gives a case the county its articles do not name, once", async () => {
+    const { caseId, county, reason } = corrections.CORRECTIONS.find((c) => c.county)!;
+    const countyOf = async () => (await db.admin.query("select county_code from femicid.cases where id = $1", [caseId])).rows[0].county_code;
+    await publishedCase("Caz fictiv fără județ", { id: caseId });
+    await db.admin.query("update femicid.cases set county_code = null where id = $1", [caseId]);
+
+    expect((await run()).log).toContain("Județ completat la cererea administratorului: 1 caz.");
+    expect(await countyOf()).toBe(county);
+    expect(await audit(caseId, "case.updated")).toMatchObject([
+      { actor_label: "Site-ul (la cererea administratorului)", details: { changes: { countyCode: { from: null, to: county } }, reason } },
+    ]);
+
+    // An administrator who decides otherwise is not overruled.
+    await db.admin.query("update femicid.cases set county_code = null where id = $1", [caseId]);
+    expect((await run()).log).not.toContain("la cererea administratorului");
+    expect(await countyOf()).toBeNull();
   }, 60_000);
 
   it("lists every case, its articles and every rejected article, with the reason, in one file", async () => {

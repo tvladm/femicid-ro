@@ -16,7 +16,7 @@ import {
   sitemapMayCover,
   slugTitle,
 } from "@/lib/ingestion/discovery";
-import { asListed, autoDecision, noCaseDecision } from "@/lib/ingestion/auto-publish";
+import { asListed, autoDecision, datedByReport, noCaseDecision } from "@/lib/ingestion/auto-publish";
 import type { Extraction } from "@/lib/ingestion/extraction";
 import { matchesTopic } from "@/lib/ingestion/heuristic";
 import { mergeDates, mergeIncident, type IncidentMember } from "@/lib/ingestion/incident";
@@ -381,6 +381,25 @@ describe("the AI's final decisions", () => {
     expect(kept.classification_reason).toBe("Motiv fictiv.");
     expect(kept.notes[0]).toContain("Stop Femicidelor");
     expect(asListed(clear)).toBe(clear);
+  });
+
+  it("dates a listed case by its article when only the attack is older than the covered period", () => {
+    const attacked = (incident_date: string | null) => ({ ...clear, notes: [], incident_date, incident_date_precision: "day" }) as unknown as Extraction;
+    const late = datedByReport(attacked("2024-12-27"), "2025-03-26", start);
+    expect(late).toMatchObject({ incident_date: null, incident_date_precision: null });
+    expect(late.notes[0]).toContain("2024-12-27");
+    expect(autoDecision(late, "anthropic", [], start, true)).toEqual({ kind: "publish" });
+    // A month is enough; an attack inside the period keeps its date.
+    expect(datedByReport(attacked("2024-12"), "2025-01-08", start).incident_date).toBeNull();
+    for (const [date, published] of [["2025-06-22", "2025-08-26"], [null, "2025-03-26"], ["2024-12-27", null]] as const) {
+      const e = attacked(date);
+      expect(datedByReport(e, published, start)).toBe(e);
+    }
+    // A sentence long after, or an article from before the period, is about an older case.
+    for (const published of ["2026-11-30", "2024-12-29"]) {
+      expect(autoDecision(datedByReport(attacked("2024-12-27"), published, start), "anthropic", [], start, true).kind).toBe("reject");
+    }
+    expect(datedByReport(attacked("2024-12-27"), "2025-03-26", null).incident_date).toBe("2024-12-27");
   });
 
   it("keeps to the covered period for reports about cases not in the archive", () => {

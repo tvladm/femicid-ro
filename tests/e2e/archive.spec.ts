@@ -108,9 +108,9 @@ test.describe("cases archive", () => {
     await expect(page.locator(heading)).toHaveText("135 de cazuri");
   });
 
-  test("date range notes cases with unknown incident dates", async ({ page }) => {
+  test("date range notes cases without an incident date", async ({ page }) => {
     await page.goto("/cazuri?an=2026&de_la=2026-01-01&pana_la=2026-12-31");
-    await expect(page.getByText(/cu data incidentului necunoscută nu (este inclus|sunt incluse)/)).toBeVisible();
+    await expect(page.getByText(/fără data incidentului nu (este inclus|sunt incluse)/)).toBeVisible();
   });
 
   test("minors appear only as an age group", async ({ page }) => {

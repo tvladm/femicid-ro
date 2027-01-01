@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Browser } from "@playwright/test";
 import { createDraft, expectMessage, main, storageState, uniqueUrl } from "./helpers";
 
@@ -17,9 +18,9 @@ test.describe("editorial workflow", () => {
     await page.goto("/admin/cazuri");
     const [download] = await Promise.all([page.waitForEvent("download"), main(page).getByRole("link", { name: "Descarcă lista (CSV)" }).click()]);
     expect(download.suggestedFilename()).toBe("femicid-lista-verificare.csv");
+    expect(await readFile(await download.path(), "utf8")).toMatch(/^\uFEFFtip,statut,[^]*\r\ncaz,Publicat,/);
     const response = await page.request.get("/admin/cazuri/descarca");
     expect(response.headers()["cache-control"]).toContain("no-store");
-    expect(await response.text()).toContain("caz,Publicat,");
   });
 
   test("invalid input is rejected without losing what was typed", async ({ page }) => {

@@ -128,8 +128,8 @@ production must never use demo data silently.
 - `src/lib/ingestion/` — Phases 4 and 5A (see ARCHITECTURE.md "Ingestion",
   `docs/AI_METHODOLOGY.md` and `docs/AUTOMATION.md`): discovery kinds
   (`discovery.ts`), detection and catalogue, backfill, incident grouping and
-  one-click decisions (`incident.ts`, `incident-review.ts`), cases the owner asks in chat to take
-  off the site (`corrections.ts`: neutral reasons, no names; applied once by the next sync); sources stay
+  one-click decisions (`incident.ts`, `incident-review.ts`), corrections made for the owner: cases
+  to take off the site, a missing county (`corrections.ts`: neutral reasons, no names; applied once by the next sync); sources stay
   disabled until an admin confirms the publisher's terms; SSRF-safe fetcher (`FemicidBot`, robots.txt, per-host
   pauses, one time limit for the whole request); whatever reads another site's document runs inside
   `withTimeLimit` (`time-limit.ts`), and its attempt is counted before the work; a source's links must

@@ -402,7 +402,11 @@ ticks "Sunt cazuri de pe lista Stop Femicidelor":
 
 Three limits remain: a killing before the covered period, an article about an
 attempt (it is not a source for a killing) and the rule-based analyser, which
-never publishes. The marks `candidate.listed` and `case.listed` in the audit log
+never publishes. When only the attack is from before the covered period and she
+died within it, the list counts the day of the death and the archive that of the
+attack; an article published within half a year of the attack is then used with
+its own date, like any case whose incident date is not known, and the notes of
+the analysis say so (`datedByReport`). The marks `candidate.listed` and `case.listed` in the audit log
 are what the pipeline and the definition check go by.
 
 ### Duplicates among published cases (`case-duplicates.ts`)
@@ -539,6 +543,12 @@ address imported as a case of Stop Femicidelor is always analysed again.
   missing address by hand covers this.
 
 ## Changelog
+
+- **1 January 2027, no new version** (prompts, schema and validation are
+  unchanged), after comparing 2025 with a list in the press: a case on the list
+  of Stop Femicidelor whose attack is older than the covered period, but whose
+  victim died within it, is published with the date of the article instead of
+  being refused.
 
 - **1 January 2027, no new version** (prompts, schema and validation are
   unchanged): links found in a source's feed, sitemap or list are used only when

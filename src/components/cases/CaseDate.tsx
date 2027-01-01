@@ -2,17 +2,18 @@ import { formatRomanianDate } from "@/lib/formatting/dates";
 import type { PublicCase } from "@/lib/data/public-case";
 
 /**
- * Incident date, or an explicit "unknown" label. The publication date is
- * never silently substituted for the incident date.
+ * Incident date, or a label that there is none: unknown, or an attack from
+ * before the covered period (datedByReport). The publication date is never
+ * silently substituted for the incident date.
  */
 export function CaseDate({ item }: { item: PublicCase }) {
   if (item.incidentDate) {
     return <time dateTime={item.incidentDate.value}>{formatRomanianDate(item.incidentDate.value)}</time>;
   }
-  return <span>Data incidentului necunoscută</span>;
+  return <span>Fără data incidentului</span>;
 }
 
-/** "publicat pe 3 mai 2025" — shown when the incident date is unknown. */
+/** "publicat pe 3 mai 2025" — shown when there is no incident date. */
 export function PublishedOn({ date }: { date: string }) {
   return (
     <span>
