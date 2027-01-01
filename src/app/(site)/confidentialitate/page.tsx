@@ -1,7 +1,7 @@
 import { ArticleDetails, ArticlePage, ArticleSection, type TocItem } from "@/components/layout/ArticlePage";
 import { SiteLink } from "@/components/ui/SiteLink";
 import { pageMetadata } from "@/lib/config/page-metadata";
-import { getContactEmail, getOperatorName } from "@/lib/config/site";
+import { getOperatorName } from "@/lib/config/site";
 import { formatRomanianDate } from "@/lib/formatting/dates";
 
 export const metadata = pageMetadata({
@@ -13,6 +13,7 @@ export const metadata = pageMetadata({
 const TOC: TocItem[] = [
   { id: "pe-scurt", label: "Pe scurt" },
   { id: "vizitatori", label: "Date despre vizitatori" },
+  { id: "mesaje", label: "Mesajele primite" },
   { id: "cazuri", label: "Date despre cazuri" },
   { id: "articole", label: "Articole analizate" },
   { id: "firme", label: "Unde ajung datele" },
@@ -31,7 +32,7 @@ const RETENTION: [term: string, description: string][] = [
   ["Articolele unui caz", "Cât timp este păstrat cazul: legătura, titlul, rezumatul, citatele scurte și informațiile extrase."],
   ["Articole respinse", "Cel mult 12 luni: legătura, titlul, motivul respingerii și informațiile extrase, ca decizia să poată fi verificată."],
   ["Articole găsite automat", "Până la decizie. Cele care nu au putut fi citite sunt șterse după 90 de zile, la fel și lista adreselor deja verificate."],
-  ["Cereri de corectare", "Până la rezolvare și cel mult 12 luni după aceea. Datele de contact nu sunt publicate și nu sunt folosite în alt scop."],
+  ["Mesajele primite", "Cel mult 12 luni, împreună cu adresa de e-mail lăsată pentru răspuns."],
   ["Conturile echipei", "Sunt dezactivate când accesul nu mai este necesar. Jurnalul modificărilor rămâne cât timp funcționează site-ul."],
   ["Copii de siguranță", "Sunt criptate și se șterg după 30 de zile."],
   ["Numărul vizitelor", "Codul care deosebește vizitatorii expiră după o zi. Păstrăm doar totalurile."],
@@ -41,7 +42,7 @@ const RETENTION: [term: string, description: string][] = [
 /** Who else holds the data: the companies behind the site, each with what it does. */
 const COMPANIES: [name: string, role: string][] = [
   ["Vercel", "găzduiește site-ul și numără vizitele."],
-  ["Supabase", "ține baza de date și conturile echipei, în Irlanda."],
+  ["Supabase", "ține baza de date, mesajele primite și conturile echipei, în Irlanda."],
   ["GitHub", "ține copiile de siguranță, criptate."],
   ["Anthropic", "analizează articolele cu inteligență artificială."],
 ];
@@ -50,7 +51,6 @@ const COMPANIES: [name: string, role: string][] = [
 const UPDATED_ON = "2027-01-01";
 
 export default function PrivacyPage() {
-  const contactEmail = getContactEmail();
   const operator = getOperatorName();
 
   return (
@@ -62,7 +62,9 @@ export default function PrivacyPage() {
     >
       <ArticleSection id="pe-scurt" title="Pe scurt">
         <ul>
-          <li>Nu ai nevoie de cont și nu există formulare sau abonamente.</li>
+          <li>
+            Nu ai nevoie de cont și nu există abonamente. Singurul formular este cel de pe pagina <SiteLink href="/contact">Contact</SiteLink>.
+          </li>
           <li>Nu folosim reclame, pixeli de urmărire sau module ale rețelelor sociale.</li>
           <li>Paginile publice nu setează cookie-uri, nici ca să numărăm vizitele.</li>
           <li>Fonturile, harta și datele vin direct de pe acest site, fără cereri către alte firme.</li>
@@ -77,7 +79,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           Vizitatorii sunt deosebiți printr-un cod calculat din datele cererii, care expiră după o zi. Statisticile nu conțin adresa IP și nici
-          celelalte pagini pe care le citești.
+          celelalte pagini pe care le citești. Vizitele la pagina <SiteLink href="/ajutor">Ai nevoie de ajutor?</SiteLink> nu sunt numărate.
         </p>
         <p>
           Filtrele alese în arhivă și în statistici sunt scrise în adresa paginii, ca să poți trimite linkul mai departe. Fișierul CSV din
@@ -89,6 +91,22 @@ export default function PrivacyPage() {
         </p>
         <p>
           Articolele se deschid într-o filă nouă, iar celălalt site nu află de pe ce pagină ai venit. Acolo se aplică regulile acelui site.
+        </p>
+        <p>
+          Pagina de ajutor nu cere nicio informație. Butonul „Ieșire rapidă” deschide un site neutru, dar nu șterge istoricul browserului. O
+          fereastră privată (incognito) este mai sigură.
+        </p>
+      </ArticleSection>
+
+      <ArticleSection id="mesaje" title="Mesajele primite">
+        <p>
+          Dacă ne scrii de pe pagina <SiteLink href="/contact">Contact</SiteLink>, păstrăm mesajul, ora la care l-ai trimis și adresa ta de
+          e-mail, dacă ai lăsat-o. Le văd doar cei care administrează site-ul și le folosim doar ca să rezolvăm ce ne-ai scris. Nu apar pe
+          site, nu ajung la inteligența artificială și sunt șterse după cel mult 12 luni.
+        </p>
+        <p>
+          Ca să oprim mesajele trimise de programe, numărăm câte vin de la aceeași conexiune. Pentru asta păstrăm o zi un cod calculat din
+          adresa IP, nu adresa însăși.
         </p>
       </ArticleSection>
 
@@ -159,13 +177,9 @@ export default function PrivacyPage() {
           ștergerea sau retragerea lor. Poți cere și ca o persoană să verifice un caz publicat automat. Analizăm fiecare cerere, ținând cont
           de interesul public și de protecția persoanelor implicate, și răspundem în cel mult o lună.
         </p>
-        {contactEmail ? (
-          <p>
-            Scrie-ne la <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
-          </p>
-        ) : (
-          <p>O adresă de contact va fi publicată aici înainte de lansarea publică.</p>
-        )}
+        <p>
+          Scrie-ne de pe pagina <SiteLink href="/contact">Contact</SiteLink> și lasă o adresă de e-mail, ca să îți putem răspunde.
+        </p>
         <p>
           Poți depune și o plângere la{" "}
           <a href="https://www.dataprotection.ro/" target="_blank" rel="noopener noreferrer">
@@ -179,14 +193,7 @@ export default function PrivacyPage() {
       <ArticleDetails id="operator" title="Cine răspunde de aceste date?">
         {operator ? (
           <p>
-            Operatorul datelor este {operator}
-            {contactEmail && (
-              <>
-                {" "}
-                (<a href={`mailto:${contactEmail}`}>{contactEmail}</a>)
-              </>
-            )}
-            .
+            Operatorul datelor este {operator}. Îi poți scrie de pe pagina <SiteLink href="/contact">Contact</SiteLink>.
           </p>
         ) : (
           <p>

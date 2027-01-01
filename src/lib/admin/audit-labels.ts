@@ -59,6 +59,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "case.definition_checked": "a verificat cazul după definiția femicidului",
   "definition.check_started": "a început verificarea cazurilor publicate după definiția femicidului",
   "counties.filled": "a completat județele lipsă din orașele numite în articole",
+  "message.solved": "a marcat un mesaj ca rezolvat",
+  "message.reopened": "a mutat un mesaj înapoi la cele noi",
+  "message.deleted": "a șters un mesaj",
 };
 
 export function auditActionLabel(action: string): string {

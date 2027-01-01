@@ -17,6 +17,7 @@ import {
   updateCase,
   type MutationResult,
 } from "@/lib/admin/cases";
+import { deleteMessage, setMessageSolved } from "@/lib/admin/messages";
 import { updateAdministrator, updateDatasetSettings } from "@/lib/admin/settings";
 import { parseArticleFields, parseCaseFields, partialDateError, type FieldErrors } from "@/lib/admin/validation";
 import { TRANSITIONS, type WorkflowAction } from "@/lib/admin/workflow";
@@ -290,4 +291,20 @@ export async function updateAdministratorAction(_prev: ActionState, formData: Fo
   }
   refresh();
   return { message: "Contul a fost actualizat." };
+}
+
+/** "Rezolvat", "Mută la cele noi" and "Șterge" under a message (/admin/mesaje). */
+export async function messageAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const id = uuid.safeParse(formData.get("id"));
+  const action = z.enum(["solve", "reopen", "delete"]).safeParse(formData.get("action"));
+  if (!id.success || !action.success) return { error: "Cerere invalidă." };
+  try {
+    if (action.data === "delete") await deleteMessage(admin, id.data);
+    else await setMessageSolved(admin, id.data, action.data === "solve");
+    refresh();
+    return {};
+  } catch (error) {
+    return fail(error);
+  }
 }

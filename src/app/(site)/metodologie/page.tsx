@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ArticleBox, ArticleDetails, ArticlePage, ArticleSection, type TocItem } from "@/components/layout/ArticlePage";
 import { SiteLink } from "@/components/ui/SiteLink";
 import { pageMetadata } from "@/lib/config/page-metadata";
-import { getContactEmail, getOperatorName } from "@/lib/config/site";
+import { SITE_AUTHOR } from "@/lib/config/site";
 import { getPublishedData } from "@/lib/data/published";
 import { formatRomanianDate } from "@/lib/formatting/dates";
 
@@ -83,8 +83,6 @@ const UPDATED_ON = "2027-01-01";
 
 export default async function MethodologyPage() {
   const { meta } = await getPublishedData();
-  const contactEmail = getContactEmail();
-  const operator = getOperatorName();
 
   return (
     <ArticlePage
@@ -234,14 +232,8 @@ export default async function MethodologyPage() {
           publicației și poate conține astfel de informații.
         </p>
         <p>
-          <strong>Ai găsit o greșeală sau lipsește un caz?</strong>{" "}
-          {contactEmail ? (
-            <>
-              Scrie-ne la <a href={`mailto:${contactEmail}`}>{contactEmail}</a>, dacă se poate cu o legătură către o sursă publică.
-            </>
-          ) : (
-            "O adresă pentru corecturi va fi publicată aici înainte de lansare."
-          )}
+          <strong>Ai găsit o greșeală sau lipsește un caz?</strong> <SiteLink href="/contact">Scrie-ne</SiteLink>, dacă se poate cu un link
+          către o sursă publică.
         </p>
         <p>
           Limitele județelor vin de la Natural Earth (domeniu public). Harta Republicii Moldova este adaptată după{" "}
@@ -255,21 +247,15 @@ export default async function MethodologyPage() {
 
       <ArticleDetails id="despre" title="Cine face acest site?">
         <p>
-          Femicid România este un proiect independent{operator && `, făcut de ${operator}`}, bazat doar pe informații publice. Adună cazurile la
+          Femicid România este un proiect independent, realizat de {SITE_AUTHOR} și bazat doar pe informații publice. Adună cazurile la
           un loc, ca ele să nu rămână știri izolate.
         </p>
         <p>
           Nu reprezintă Guvernul, Poliția, o altă instituție publică sau o organizație neguvernamentală și nu are parteneri instituționali.
         </p>
         <p>
-          {contactEmail ? (
-            <>
-              Contact: <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
-            </>
-          ) : (
-            "Datele de contact vor fi publicate aici înainte de lansare."
-          )}{" "}
-          Dacă ești în pericol, sună la 112.
+          Ne poți scrie de pe pagina <SiteLink href="/contact">Contact</SiteLink>. Dacă ești în pericol, sună la 112 sau vezi pagina{" "}
+          <SiteLink href="/ajutor">Ai nevoie de ajutor?</SiteLink>
         </p>
       </ArticleDetails>
 

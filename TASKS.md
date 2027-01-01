@@ -7,10 +7,11 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 
 ### Before the launch: only the owner can do these
-- [ ] An address for corrections and the name of who answers for the site: `FEMICID_CONTACT_EMAIL` (not the
-      address used to sign in to `/admin`) and `FEMICID_OPERATOR_NAME`. Without them /confidentialitate and
-      /metodologie say that they are missing. If an organisation or a university answers for the site, the
-      sentence on /metodologie that the site represents none must change
+- [ ] The name of who answers for the site and its data: `FEMICID_OPERATOR_NAME`. Without it /confidentialitate
+      calls itself a draft. The name of the author in the footer does not answer this. If an organisation or a
+      university answers for the site, the sentence on /metodologie that the site represents none must change
+- [ ] Create the table for the messages of visitors: paste the SQL of `docs/DATABASE.md`, "Messages from visitors",
+      once in Supabase. Until then the form on /contact says that it cannot send
 - [ ] The domain femicid.ro: check and register it (rotld.ro), connect it in Vercel
 - [ ] Somebody with legal training reads /confidentialitate and /metodologie: data about offences (GDPR art. 10,
       Legea 190/2018), legal basis and controller, presumption of innocence, newspaper headlines that contain
@@ -27,14 +28,13 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
       answers the open points below (articles added directly to cases, Vâlcea and Iași, withdrawals)
 - [ ] Look at the site on a real phone
 - [ ] Rotate `FEMICID_SYNC_SECRET`: Vercel + redeploy, GitHub secret, Supabase Vault (`vault.update_secret`)
-- [ ] Open the official pages of the three help numbers in the footer once (addresses below; they could only be
-      read through a search)
+- [ ] Open the official pages of the help numbers once (addresses below; they could only be read through a search)
 
 ### Before the launch: decisions of the owner
 - [x] Hosting (1 January 2027): free at first; Vercel Pro with a spend limit in the month with much advertising
       (`docs/DEPLOYMENT.md`, "How many visitors the free plan holds"). The free plan is for non-commercial use only
 - [x] Counting visitors (1 January 2027): Vercel Web Analytics from the first public day, without cookies. Only the
-      first page of a visit is recorded, without searches and filters. /confidentialitate says so.
+      first page of a visit is recorded, without searches and filters, and never /ajutor. /confidentialitate says so.
       Still to do on the launch day: Enable in Vercel (`docs/DEPLOYMENT.md`, "Counting visitors")
 - [x] The Republic of Moldova (1 January 2027): stays visible without cases. It was hidden for a short time that
       day; the owner asked to have it back
@@ -42,11 +42,13 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [~] Tell Stop Femicidelor that the site counts the cases on their list and names them as the reason: the message
       is written (chat of 1 January 2027); the owner sends it
 - [x] Owner: approve updating `main` with these changes (live on the private site since 1 January 2027)
-- [x] The help page and its button (1 January 2027): removed, because help is not the purpose of the site. One line
-      in the footer keeps 112 and the free lines for domestic violence of both countries (sources below). The menu
+- [x] The help page (1 January 2027): stays, with the numbers of the Republic of Moldova beside those of Romania
+      (sources below), because visitors from there see its map. The owner tried the site without it first. The menu
       stands in the middle of the header
 - [x] All years together (1 January 2027): the sentence above the map and the title of the statistics end with the
       current year, also before its first case
+- [x] Contact page (1 January 2027): a form on the site itself; the messages are read in Admin → Mesaje, without an
+      e-mail service. "Realizat de Vlad Tutunaru" in the footer and on /metodologie, at the owner's request
 - [ ] Owner: approve updating `main` with these changes
 - [ ] A limit of automatic publications per day, or a notice for every new case, since nobody reads the cases
       before they appear
@@ -57,11 +59,14 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [ ] Every month: write down the number of visitors (Vercel → Analytics shows only the last month)
 - [ ] Every month: compare with the list of Stop Femicidelor; once a year with the official statistics that
       Legea nr. 53/2026 asks for
-- [ ] Correction form; until then corrections come by e-mail
+- [ ] Read Admin → Mesaje regularly: nothing is sent by e-mail. A notice by e-mail for every new message needs an
+      account at an e-mail service (owner's decision)
 - [ ] Restore one backup into a second, empty Supabase project (so far tested only locally)
 - [ ] GitHub stops scheduled workflows after 60 days without a change in the repository: the nightly backup
       depends on them
 - [ ] Supabase: "Enforce SSL"; a read-only database role for the backup
+- [ ] Ask STS or ANES what somebody who cannot speak should do when calling 112, and write it on /ajutor (in the
+      Republic of Moldova: an SMS with the place, or the app 112MD, says 112.md)
 
 ### Checked and repaired on 1 January 2027
 - [x] Security review of the whole project: no way into `/admin`, no secret in the repository or its history, no
@@ -80,15 +85,23 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [x] The daily backup succeeded every day since 20 December; the restore was tested locally
 - [x] GitHub e-mails the owner when a run fails or the AI cannot work (`.github/workflows/sync.yml` fails then)
 - [x] Romanian pages for errors; `favicon.ico`; picture for shared links (`npm run share:image`)
-- [x] Help numbers in the footer against the official sites, read through a web search. Romania:
+- [x] Help numbers against the official sites, read through a web search:
       112 ([STS](https://sts.ro/en/servicii/despre-112/apeluri-la-112/)),
       0800 500 333 ([ANES](https://anes.gov.ro/asistenta-pentru-victime/call-center/),
-      [European e-Justice Portal](https://e-justice.europa.eu/topics/your-rights/victims-crime/victims-rights-country/5-my-rights-support-and-assistance/ro_en)).
-      Republic of Moldova:
+      [European e-Justice Portal](https://e-justice.europa.eu/topics/your-rights/victims-crime/victims-rights-country/5-my-rights-support-and-assistance/ro_en)),
+      119 ([copii.gov.ro](https://copii.gov.ro/1/suna-gratuit-si-confidential-la-119-numar-unic-national-pentru-copii/),
+      [servicii publice](https://serviciipublice.gov.ro/serviciu/numarul-unic-national-pentru-copii-119)). The text about
+      protection orders agrees with [Legea 217/2003](https://legislatie.just.ro/public/detaliidocument/44014) and the
+      [Romanian Police](https://politiaromana.ro/ro/prevenire/violenta-domestica/ordinul-de-protectie-provizoriu)
+- [x] The same for the Republic of Moldova:
       112 ([Serviciul 112](https://112.md/cand-apelam-112/), [MAI](https://mai.gov.md/ro/node/8520)),
       0 8008 8008 ([ANPCV](https://anpcv.gov.md/en),
       [ARI, November 2026](https://www.bri.gov.md/ro/content/ari-instruie%C8%99te-mediatorii-comunitari-s%C4%83-%C3%AEndrume-persoanele-afectate-de-violen%C8%9Ba-%C3%AEn-familie),
-      [La Strada](https://lastrada.md/))
+      [La Strada](https://lastrada.md/)),
+      116 111 ([MMPS, June 2026](https://social.gov.md/comunicare/comunicate/serviciul-telefonul-copilului-implineste-12-ani-de-activitate-in-republica-moldova/),
+      [Telefonul Copilului](https://telefonulcopilului.md/despre-noi/)); protection orders:
+      [Legea 45/2007](https://www.legis.md/cautare/getResults?doc_id=110200&lang=ro),
+      [Police](https://politia.md/ro/content/politia-obligata-sa-dispuna-imediat-eliberarea-ordinului-de-restrictie-urgenta-intru)
 - [x] [Legea nr. 53/2026](https://legislatie.just.ro/Public/DetaliiDocumentAfis/309755) on femicide, in force since 26
       April 2026, is named on /metodologie with what it counts differently (any intentional killing of a woman)
 - [x] /confidentialitate rewritten: who receives which data, how long it is kept, who answers for the site
@@ -125,8 +138,7 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [x] "Cele mai recente cazuri" (8, newest first, incident vs publication date distinguished)
 - [x] Transparency note ("Despre aceste date") and restrained footer
 - [x] Intentional placeholder pages: /cazuri, /statistici, /despre (replaced in Phase 2)
-- [x] /ajutor with emergency numbers, protection-order note, quick-exit button and privacy explanation (removed on
-      1 January 2027 at the owner's request)
+- [x] /ajutor with emergency numbers, protection-order note, quick-exit button and privacy explanation
 - [x] Deterministic fictional dataset (135 cases, 228 articles, 2024–2026) + local stand-in article pages
 - [x] Demo mode explicit (`FEMICID_DATA_SOURCE`), production build fails if unset
 - [x] noindex/robots disallow outside indexable production; sitemap only with configured domain
@@ -177,7 +189,7 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [x] **/confidentialitate**: no tracking/cookies/third-party requests (verified in e2e tooling),
       help-page privacy, case-data protections, draft data-retention policy, explicit
       "not a legal compliance assessment" statement; linked from footer and sitemap
-- [x] Optional `FEMICID_CONTACT_EMAIL`; without it pages say contact details are not yet published
+- [x] Optional `FEMICID_CONTACT_EMAIL` (since 1 January 2027 shown only on /contact, beside the form)
 - [x] Exact victim ages never leave the server (age groups only; minors only as "Sub 18 ani")
 - [x] Demo data: prior-violence / protection-order / threat fields and one minor victim, added via an
       independent random stream so all existing counts stayed identical
@@ -196,7 +208,7 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [ ] Population-adjusted statistics: obtain INS (TEMPO) female population by county, cite source
       and reference year, then add rates with small-number caveats.
 - [x] /confidentialitate names the hosting and what it records (1 January 2027)
-- Legal review, contact address and correction form: see "Public launch"
+- Legal review: see "Public launch"
 
 ### Known issues / limitations
 - [~] The archive filters the full public dataset in the browser. Fine for thousands of cases;
@@ -565,7 +577,7 @@ encrypted backups, private stage first).
       (owner's requirement, 20 December 2026)
 - [x] Security, privacy and methodology reviews (1 January 2027; a legal review is still missing)
 - [~] Deployment, domain, monitoring, backups: all but the domain
-- [ ] Public submissions and correction requests (moderated, rate-limited)
+- [x] Public submissions and correction requests: the form on /contact (1 January 2027)
 
 ## Future improvements
 - [ ] Optional controlled zoom on mobile for the Bucharest/Ilfov area

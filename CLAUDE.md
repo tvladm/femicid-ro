@@ -31,8 +31,8 @@ its code (private-site switch `FEMICID_SITE_MODE`, encrypted backups,
 (`femicid-ro.vercel.app`, Supabase in Ireland); the owner turned the
 authenticator requirement off (`FEMICID_ADMIN_MFA=off`, password only).** The rest of
 Phase 5 (configuring real sources, the AI provider and the schedule on a
-deployment; public submissions, corrections, security/privacy/methodology
-review, deployment, domain, monitoring, backups) needs explicit approval,
+deployment; security/privacy/methodology review, deployment, domain,
+monitoring, backups) needs explicit approval,
 especially anything that deploys, purchases or incurs charges.
 
 ## Stack
@@ -126,6 +126,8 @@ production must never use demo data silently.
 - `src/lib/admin/` — validation (zod), pure workflow rules, mutations (one
   transaction each, version check, audit entry), URL normalization. User-facing
   errors are `AdminError`; anything else is logged and replaced by a generic message.
+- `src/lib/contact/` — the form on /contact (the only Server Action of the public pages): what may be sent,
+  saving, deletion after 12 months. Read in /admin/mesaje (`src/lib/admin/messages.ts`).
 - `src/lib/ingestion/` — Phases 4 and 5A (see ARCHITECTURE.md "Ingestion",
   `docs/AI_METHODOLOGY.md` and `docs/AUTOMATION.md`): discovery kinds
   (`discovery.ts`), detection and catalogue, backfill, incident grouping and
@@ -175,7 +177,8 @@ phones. All UI text in Romanian with comma-below ș/ț; code and docs in English
   a fictional marker, links only to `/demonstrativ/articol/*`. Unit tests enforce this.
 - No victim photos, addresses, minors' details, or personal profiles. No tracking. Visits are counted with
   Vercel Web Analytics (owner's decision, 1 January 2027): only the first page of a visit, without its
-  query string (`src/lib/config/visits.ts`; /confidentialitate says the same, keep both in step). Public pages set no cookies (the only exception is the signed
+  query string, and nothing at all on `/ajutor` (`src/lib/config/visits.ts`; /confidentialitate says the
+  same, keep both in step). Public pages set no cookies (the only exception is the signed
   admin preview cookie, set from /admin while the site is private); admin
   cookies are scoped to `/admin`.
 - Never store full article text (only metadata, content hash, verified short quotes,
@@ -197,11 +200,16 @@ phones. All UI text in Romanian with comma-below ș/ț; code and docs in English
   counts of 1–2 are suppressed in single-county statistics and always for minors.
 - Statistics: unknown is never "no"; show denominators and missing-data coverage;
   mark partial years; compare equal calendar spans only.
-- Never invent contact details: `FEMICID_CONTACT_EMAIL` and `FEMICID_OPERATOR_NAME` (who is responsible
-  for the site) are optional while the site is private, and pages say when they are missing.
+- Visitors write on /contact (owner's request, 1 January 2027): messages stay in the database, never reach the
+  AI, the audit log, the server's log or another service, and are deleted after 12 months (/confidentialitate says
+  the same). The site must work without their table (`contact_messages`): in production the owner creates it by hand.
+- Never invent contact details: `FEMICID_CONTACT_EMAIL` (shown on /contact beside the form) is optional;
+  `FEMICID_OPERATOR_NAME` (who is responsible for the site) is optional while the site is private, and
+  /confidentialitate says when it is missing. The author's name in the footer (`SITE_AUTHOR`, owner's request)
+  is not that answer.
 - Demo data changes: add new random draws via a separate PRNG stream in
   `scripts/generate-demo-data.ts`, so existing counts (asserted in tests) stay stable.
-- No help page and no help button (owner's decision, 1 January 2027: not the purpose of the site). The
-  footer keeps one line with 112 and the free lines for domestic violence of both countries, checked
-  against official sources that day (the addresses are in TASKS.md); check them again before changing it.
+- The help page and its button stay (owner's decision, 1 January 2027, after trying the site without them).
+  Its phone numbers were checked against official sources that day (the addresses are in TASKS.md);
+  check them again before changing that page.
 - Never commit secrets; configuration is documented in `.env.example`.

@@ -23,6 +23,8 @@ const PAGES = [
   "/statistici?vezi=autori&judet=cluj",
   "/metodologie",
   "/confidentialitate",
+  "/contact",
+  "/ajutor",
   "/demonstrativ/articol/demo-art-0001",
   "/pagina-inexistenta",
 ];

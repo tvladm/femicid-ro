@@ -20,6 +20,7 @@ queue (below). The public site still works without any of it
 | Administrator accounts (CLI) | `scripts/admin.ts` |
 | Import the fictional dataset into a database | `scripts/db-import-demo.ts` |
 | Article discovery and review queue (Phase 4) | `src/lib/ingestion/*`, `src/app/api/sync/route.ts` |
+| Messages from `/contact` | `src/lib/contact/*`, `src/lib/admin/messages.ts` |
 
 ### Data model (schema `femicid`)
 
@@ -40,8 +41,8 @@ queue (below). The public site still works without any of it
 - `administrators`: links `auth.users` to a role (`editor` or `admin`) and an active flag.
 - `audit_logs`: append-only. Triggers reject `UPDATE`, `DELETE` and `TRUNCATE`, and
   the application role has only `SELECT` and `INSERT` on it.
-- `rate_limits`: fixed-window counters with hashed keys, used by sign-in and
-  password reset.
+- `rate_limits`: fixed-window counters with hashed keys, used by sign-in,
+  password reset and the contact form; deleted after a day by the synchronization.
 - `public_cases`, `public_victims`, `public_case_articles`: the only
   objects the public site reads. They are `security_barrier` views limited to
   published cases, without moderation fields.
@@ -90,6 +91,21 @@ None of these is readable through the public views.
   article out of a group), `suggested_case_id` and `backfill_job_id`.
 - `ingestion_settings` gains `discovery_filter` (`strict` or `broad`) and
   `max_backfill_steps_per_run`.
+
+#### Messages from visitors (migration `20270101180000_contact_messages.sql`)
+
+- `contact_messages`: what somebody wrote on `/contact`, the e-mail address if
+  they left one, and when the message was marked as solved. Read only in
+  `/admin/mesaje`; the website can add, solve and delete a message but not change
+  its text. Deleted after 12 months by the synchronization. The code works
+  without the table too (the form then says that it cannot send), so a new
+  version of the site may be deployed before the migration is applied.
+- To apply the migration without the Supabase CLI, paste the whole file into the
+  SQL editor, followed by this line, so that a later `supabase db push` does not
+  try it again:
+  ```sql
+  insert into supabase_migrations.schema_migrations (version, name) values ('20270101180000', 'contact_messages');
+  ```
 
 ### Roles and least privilege
 

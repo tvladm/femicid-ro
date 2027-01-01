@@ -5,6 +5,7 @@ import { revalidateTag } from "next/cache";
 import { AdminError } from "@/lib/admin/errors";
 import { publishListedCase, restoreIfWithdrawnByAi } from "@/lib/admin/cases";
 import { AI_ACTOR } from "@/lib/auth/types";
+import { deleteOldMessages } from "@/lib/contact/messages";
 import { PUBLIC_DATA_TAG } from "@/lib/data/published";
 import { getPool, type Queryable } from "@/lib/db/pool";
 import { todayInBucharest } from "@/lib/formatting/dates";
@@ -1297,8 +1298,13 @@ export async function runSync(options: RunOptions): Promise<RunSummary> {
   }
 }
 
-/** Retention: feed history after 90 days, rejected candidates after 12 months, failed ones after 90 days. */
+/**
+ * Retention: feed history after 90 days, rejected candidates after 12 months, failed ones after 90 days,
+ * visitors' messages after 12 months, and the counters against too many attempts after a day.
+ */
 async function cleanup(db: Queryable): Promise<void> {
+  await deleteOldMessages(db);
+  await db.query("delete from femicid.rate_limits where window_started_at < now() - interval '1 day'");
   await db.query("delete from femicid.feed_items_seen where first_seen_at < now() - interval '90 days'");
   await db.query(
     `delete from femicid.candidate_articles

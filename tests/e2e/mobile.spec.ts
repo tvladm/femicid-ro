@@ -17,13 +17,15 @@ test.describe("mobile", () => {
   }
 
   test("the header fits every phone width", async ({ page }) => {
-    for (const width of [320, 360, 430]) {
+    for (const width of [320, 340, 352, 360, 368, 375, 412, 430]) {
       await page.setViewportSize({ width, height: 740 });
-      await page.goto("/metodologie");
+      await page.goto("/ajutor");
       const menu = (await page.getByRole("button", { name: "Deschide meniul" }).boundingBox())!;
+      const help = (await page.getByRole("banner").getByRole("link", { name: /jutor/ }).boundingBox())!;
       const home = (await page.getByRole("banner").getByRole("link", { name: /pagina principală/ }).boundingBox())!;
       expect(menu.x + menu.width, `menu at ${width}px`).toBeLessThanOrEqual(width);
-      expect(menu.x - (home.x + home.width), `gap at ${width}px`).toBeGreaterThanOrEqual(10);
+      expect(help.x - (home.x + home.width), `gap at ${width}px`).toBeGreaterThanOrEqual(10);
+      expect(menu.x - (help.x + help.width), `gap at ${width}px`).toBeGreaterThanOrEqual(6);
     }
   });
 
@@ -58,6 +60,8 @@ test.describe("mobile", () => {
     "/statistici?raion=basarabeasca",
     "/metodologie",
     "/confidentialitate",
+    "/contact",
+    "/ajutor",
   ]) {
     test(`${path} fits the screen without horizontal overflow`, async ({ page }) => {
       await page.goto(path);

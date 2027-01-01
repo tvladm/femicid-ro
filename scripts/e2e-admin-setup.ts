@@ -31,6 +31,7 @@ execFileSync("node", ["scripts/db-import-demo.ts"], { stdio: "inherit" });
 const db = new pg.Client({ connectionString: env("DATABASE_URL") });
 await db.connect();
 await db.query("delete from femicid.rate_limits");
+await db.query("delete from femicid.contact_messages");
 // Discovery starts empty: no sources, no candidates; quick politeness interval, AI off.
 await db.query("delete from femicid.candidate_articles");
 await db.query("delete from femicid.news_sources");

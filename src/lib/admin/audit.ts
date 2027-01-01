@@ -1,7 +1,7 @@
 import "server-only";
 import type { Queryable } from "@/lib/db/pool";
 
-export type AuditEntityType = "case" | "article" | "administrator" | "settings" | "source" | "candidate" | "ingestion";
+export type AuditEntityType = "case" | "article" | "administrator" | "settings" | "source" | "candidate" | "ingestion" | "message";
 
 export interface AuditEntry {
   action: string;

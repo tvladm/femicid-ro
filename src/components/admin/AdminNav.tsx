@@ -1,5 +1,6 @@
+import { countMessages } from "@/lib/admin/messages";
 import { getAdminSession } from "@/lib/auth/session";
-import { AdminNavLinks } from "./AdminNavLinks";
+import { AdminNavLinks, type AdminNavLink } from "./AdminNavLinks";
 import { SignOutButton } from "./SignOutButton";
 
 /** Navigation for signed-in administrators (nothing during the sign-in flow). */
@@ -7,10 +8,12 @@ export async function AdminNav() {
   const session = await getAdminSession();
   if (session.state !== "ok") return null;
   const { admin } = session;
-  const links = [
+  const messages = await countMessages();
+  const links: AdminNavLink[] = [
     { href: "/admin", label: "Panou" },
     { href: "/admin/cazuri", label: "Cazuri" },
     { href: "/admin/candidati", label: "Articole" },
+    { href: "/admin/mesaje", label: "Mesaje", unread: messages?.new },
     { href: "/admin/import", label: "Import" },
     { href: "/admin/sincronizare", label: "Sincronizare" },
     { href: "/admin/jurnal", label: "Jurnal" },

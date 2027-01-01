@@ -3,7 +3,7 @@ import { account, main, signIn, storageState } from "./helpers";
 
 test.describe("access control", () => {
   test("signed-out visitors are sent to the sign-in page, which is not cached or indexed", async ({ page }) => {
-    for (const path of ["/admin", "/admin/cazuri", "/admin/cazuri/descarca", "/admin/setari", "/admin/jurnal"]) {
+    for (const path of ["/admin", "/admin/cazuri", "/admin/cazuri/descarca", "/admin/setari", "/admin/jurnal", "/admin/mesaje"]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/admin\/conectare$/);
     }
@@ -15,7 +15,7 @@ test.describe("access control", () => {
   test("public pages never set cookies, and the admin cookie is limited to /admin", async ({ browser }) => {
     const context = await browser.newContext();
     const page = await context.newPage();
-    for (const path of ["/", "/cazuri", "/statistici", "/confidentialitate"]) {
+    for (const path of ["/", "/cazuri", "/statistici", "/contact", "/ajutor"]) {
       const response = await page.goto(path);
       expect(response?.headers()["set-cookie"]).toBeUndefined();
     }

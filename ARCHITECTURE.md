@@ -14,7 +14,7 @@ Phase 4 adds article discovery and analysis feeding a human review queue
 ```
 app/layout.tsx              html/body, fonts, skip link (no site chrome)
 app/(site)/layout.tsx       SiteChrome: DemoNotice · SiteHeader · SiteFooter
-app/(site)/…                public pages: / /cazuri /statistici /metodologie /confidentialitate
+app/(site)/…                public pages: / /cazuri /statistici /metodologie /confidentialitate /contact /ajutor
                             /demonstrativ/articol/[id]; /despre redirects to /metodologie
 app/admin/layout.tsx        admin chrome (noindex), AdminNav; "unavailable" without DB/Auth config
 app/admin/…                 sign-in + MFA flow, overview, cases, journal, administrators, settings
@@ -113,11 +113,21 @@ Homepage:
 **Visits** are counted with Vercel Web Analytics (owner's decision, 1 January 2027), in
 `VisitCounter` at the end of the public layout, and only on the real site once it is open
 (`countsVisits`). `src/lib/config/visits.ts` decides what may be sent: the first page of a visit,
-without its query string (searches, filters); a page opened from another page of the site belongs
-to a visit that is already counted.
+without its query string (searches, filters). `/ajutor` is never counted and does not load the
+script, and a page opened from another page of the site belongs to a visit that is already counted.
 There are no cookies, and the browser talks only to this site's own address
 (`/_vercel/insights/*`), which the content security policy allows already. `/confidentialitate`
 describes exactly this. What the numbers mean: `docs/DEPLOYMENT.md`.
+
+**Messages** from `/contact` (owner's request, 1 January 2027) go through the only Server Action of
+the public pages (`app/(site)/contact/actions.ts`) into `femicid.contact_messages`, and are read,
+solved and deleted in `/admin/mesaje`. No e-mail is sent, so no e-mail service is needed; the admin menu
+shows how many are new. `lib/contact/validation.ts` is shared by the form and the action. Against
+automatic messages: a field that people do not see, at most 10 messages an hour from one connection
+and 300 a day in all, no third-party script. What was typed is never lost when sending fails, errors
+in the server's log never repeat it, and the audit log does not either. The synchronization deletes
+messages after 12 months. Without the table, or with the bundled demonstration data, the form says that it
+cannot send; everything else works.
 
 ## Data model (`src/types/case.ts`)
 
@@ -153,8 +163,8 @@ Implemented in `supabase/migrations/` (schema `femicid`): `counties`, `cases`,
 row-level security: [`docs/DATABASE.md`](docs/DATABASE.md). Phase 4 adds
 `news_sources`, `feed_items_seen`, `candidate_articles`, `ingestion_runs`,
 `ai_usage`, `fetch_hosts` and `ingestion_settings` (none readable through the
-public views). Tables for Phase 5 (`public_submissions`,
-`correction_requests`, `population_statistics`) are not created yet.
+public views). `contact_messages` holds what visitors write on `/contact`, also outside the public
+views. `population_statistics` (Phase 5) is not created yet.
 
 ## Data access abstraction
 

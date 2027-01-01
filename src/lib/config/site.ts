@@ -78,15 +78,16 @@ export function isIndexingAllowed(): boolean {
 
 export const SITE_NAME = "Femicid România";
 export const SITE_WORDMARK = "femicid.ro";
+/** Who made the site: in the footer and on /metodologie, at the owner's request. Who answers for its data is a separate setting (getOperatorName). */
+export const SITE_AUTHOR = "Vlad Tutunaru";
 export const SITE_DESCRIPTION =
   "Platformă independentă pentru documentarea și monitorizarea cazurilor de femicid din România.";
 
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 
 /**
- * Public contact address for corrections and questions, if the owner has
- * configured one (FEMICID_CONTACT_EMAIL). Never invented: without it, pages
- * say that contact details are not yet published.
+ * E-mail address shown on /contact beside the form, if the owner has
+ * configured one (FEMICID_CONTACT_EMAIL). Never invented.
  */
 export function getContactEmail(): string | null {
   const raw = process.env.FEMICID_CONTACT_EMAIL?.trim();

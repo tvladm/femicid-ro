@@ -205,7 +205,7 @@ select cron.schedule(
 
 The round trip (backup → fresh database built from the migrations → restore →
 every table's row count compared) is tested by `npm run backup:test-restore`
-on the local stack: 19 tables, 921 rows matched on 20 December 2026. A restore
+on the local stack: 20 tables, 2541 rows matched on 1 January 2027. A restore
 into a hosted Supabase project has not been tested yet (step 11).
 
 ## Stage 2 — public release (separate approval)
@@ -218,7 +218,7 @@ Variables:
 | `FEMICID_SITE_MODE` | delete it |
 | `NEXT_PUBLIC_SITE_URL` | the public address, `https://femicid.ro` once the domain works (used for canonical links, the sitemap, the sharing picture and sign-in e-mails) |
 | `FEMICID_ALLOW_INDEXING` | `true` |
-| `FEMICID_CONTACT_EMAIL` | a real, monitored address, not the one used to sign in to `/admin` |
+| `FEMICID_CONTACT_EMAIL` | optional: an address shown on `/contact` beside the form (a real, monitored one, not the one used to sign in to `/admin`) |
 | `FEMICID_OPERATOR_NAME` | who is responsible for the site, as it should be published |
 
 In Vercel → Analytics press Enable. Then redeploy (the variables are read during the
@@ -234,7 +234,8 @@ build) and check:
    In Supabase → Authentication → URL Configuration, replace the site address too.
 5. The next synchronization ends well (`/admin/sincronizare`).
 6. Vercel → Analytics shows the visit made at step 2.
-7. Google Search Console: add the domain and submit the sitemap.
+7. A message written on `/contact` appears in `/admin/mesaje`.
+8. Google Search Console: add the domain and submit the sitemap.
 
 To close the site again: set `FEMICID_SITE_MODE=private` and redeploy.
 Later: custom SMTP before more editors, and then

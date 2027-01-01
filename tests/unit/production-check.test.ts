@@ -55,10 +55,8 @@ describe("production configuration check", () => {
       checkProductionEnv({ ...GOOD, FEMICID_SITE_MODE: undefined, FEMICID_ALLOW_INDEXING: "true", ...env })
         .filter((r) => r.level === "warn")
         .map((r) => r.message.split(" ")[0]);
-    expect(warnings({})).toEqual(expect.arrayContaining(["FEMICID_CONTACT_EMAIL", "FEMICID_OPERATOR_NAME"]));
-    const complete = warnings({ FEMICID_CONTACT_EMAIL: "contact@fictiv.test", FEMICID_OPERATOR_NAME: "Asociația Fictivă" });
-    expect(complete).not.toContain("FEMICID_CONTACT_EMAIL");
-    expect(complete).not.toContain("FEMICID_OPERATOR_NAME");
+    expect(warnings({})).toContain("FEMICID_OPERATOR_NAME");
+    expect(warnings({ FEMICID_OPERATOR_NAME: "Asociația Fictivă" })).not.toContain("FEMICID_OPERATOR_NAME");
     expect(checkProductionEnv(GOOD).map((r) => r.message).join(" ")).not.toContain("FEMICID_OPERATOR_NAME");
   });
 });

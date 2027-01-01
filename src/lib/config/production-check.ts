@@ -102,7 +102,6 @@ export function checkProductionEnv(env: Env): CheckResult[] {
 
   const contact = env.FEMICID_CONTACT_EMAIL?.trim();
   if (contact && !EMAIL.test(contact)) fail("FEMICID_CONTACT_EMAIL is not a valid e-mail address.");
-  else if (!contact && siteMode === "public") warn("FEMICID_CONTACT_EMAIL is not set: pages say no contact address is published.");
   if (!set("FEMICID_OPERATOR_NAME") && siteMode === "public") warn("FEMICID_OPERATOR_NAME is not set: the privacy page calls itself a draft.");
 
   const mfa = env.FEMICID_ADMIN_MFA?.trim();

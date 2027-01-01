@@ -350,7 +350,7 @@ Cazuri
 Statistici
 Despre proiect
 
-Right (removed on 1 January 2027 by the owner's decision; see section 19):
+Right:
 Ai nevoie de ajutor?
 
 The navigation should:
@@ -1268,10 +1268,6 @@ of automated information extraction.
 19. HELP AND SUPPORT — /ajutor
 ============================================================
 
-(Removed on 1 January 2027 by the owner's decision: help is not the purpose of this
-site, and somebody in danger does not look for it here. One line in the footer keeps
-112 and the free lines for domestic violence; they stay verified as described below.)
-
 Create a dedicated page titled:
 
 "Ai nevoie de ajutor?"
@@ -1657,7 +1653,9 @@ failures, and estimated costs.
 26. PUBLIC SUBMISSIONS AND CORRECTIONS
 ============================================================
 
-FUTURE PHASE.
+(Implemented on 1 January 2027, at the owner's request, as one page for both: the form
+on /contact. The link to an article is part of the message, not a separate field, and
+nothing is read from that address automatically.)
 
 Provide a discreet option:
 

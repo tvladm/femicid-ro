@@ -167,6 +167,8 @@ test.describe("other pages", () => {
     ["/statistici", "46 de cazuri în 2026"],
     ["/metodologie", "Cum numărăm cazurile"],
     ["/confidentialitate", "Ce date păstrăm"],
+    ["/contact", "Scrie-ne"],
+    ["/ajutor", "Ai nevoie de ajutor?"],
   ] as const) {
     test(`${path} renders intentionally`, async ({ page }) => {
       const tracker = trackConsole(page);
@@ -208,25 +210,40 @@ test.describe("other pages", () => {
   });
 
   test("the menu stands in the middle of the page", async ({ page }) => {
-    for (const width of [768, 1024, 1440]) {
+    for (const width of [1024, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/metodologie");
       const menu = (await page.getByRole("navigation", { name: "Navigație principală", exact: true }).boundingBox())!;
       const home = (await page.getByRole("banner").getByRole("link", { name: /pagina principală/ }).boundingBox())!;
+      const help = (await page.getByRole("banner").getByRole("link", { name: "Ai nevoie de ajutor?" }).boundingBox())!;
       const middle = await page.evaluate(() => document.documentElement.clientWidth / 2);
       expect(Math.abs(menu.x + menu.width / 2 - middle), `middle at ${width}px`).toBeLessThanOrEqual(1);
       expect(menu.x - (home.x + home.width), `gap at ${width}px`).toBeGreaterThanOrEqual(24);
+      expect(help.x - (menu.x + menu.width), `gap at ${width}px`).toBeGreaterThanOrEqual(24);
     }
   });
 
-  test("every page ends with the numbers for help", async ({ page }) => {
-    for (const path of ["/", "/cazuri"]) {
-      await page.goto(path);
-      const numbers = page.getByRole("contentinfo").locator('a[href^="tel:"]');
-      await expect(numbers).toHaveText(["112", "0800 500 333", "0 8008 8008"]);
-      // The number that is dialled is the one that is shown.
-      expect(await numbers.evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual(["tel:112", "tel:0800500333", "tel:080088008"]);
-    }
+  test("the footer leads to the contact page, which sends nothing in the demonstration", async ({ page }) => {
+    await page.goto("/statistici");
+    const footer = page.getByRole("contentinfo");
+    await expect(footer.getByText("Realizat de Vlad Tutunaru.")).toBeVisible();
+    await footer.getByRole("link", { name: "Contact" }).click();
+    await expect(page).toHaveURL("/contact");
+    await expect(page.locator("main:visible").getByText("mesajele nu se trimit")).toBeVisible();
+    await expect(page.locator("main:visible").getByLabel("Mesajul tău")).toBeDisabled();
+    await expect(page.locator("main:visible").getByRole("button", { name: "Trimite mesajul" })).toBeDisabled();
+  });
+
+  test("help page offers the numbers of both countries and a quick exit", async ({ page }) => {
+    await page.goto("/ajutor");
+    await expect(page.locator('a[href="tel:112"]')).toBeVisible();
+    const numbers = (country: string) => page.getByRole("region", { name: country }).getByRole("link", { name: /^Sună la/ });
+    await expect(numbers("România")).toHaveText(["0800 500 333", "119"]);
+    await expect(numbers("Republica Moldova")).toHaveText(["0 8008 8008", "116 111"]);
+    // The number that is dialled is the one that is shown.
+    for (const link of await page.locator('main:visible a[href^="tel:"]').all())
+      expect(await link.getAttribute("href")).toBe(`tel:${(await link.innerText()).replace(/\s/g, "")}`);
+    await expect(page.getByRole("button", { name: "Ieșire rapidă" })).toBeVisible();
   });
 
   test("unknown routes show a Romanian 404", async ({ page }) => {

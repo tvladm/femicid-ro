@@ -4,7 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-export function AdminNavLinks({ links }: { links: { href: string; label: string }[] }) {
+export interface AdminNavLink {
+  href: string;
+  label: string;
+  /** New messages waiting behind the link. */
+  unread?: number;
+}
+
+export function AdminNavLinks({ links }: { links: AdminNavLink[] }) {
   const pathname = usePathname();
   const nav = useRef<HTMLElement>(null);
   // On phones the menu scrolls sideways: keep the current page's link in view.
@@ -27,7 +34,13 @@ export function AdminNavLinks({ links }: { links: { href: string; label: string 
                   current ? "border-accent font-semibold text-accent" : "border-transparent text-ink hover:text-accent"
                 }`}
               >
-                {l.label}
+                {l.label}{" "}
+                {Boolean(l.unread) && (
+                  <span className="ml-1 inline-block min-w-6 rounded-full bg-accent-dark px-1.5 text-center text-[0.8125rem] leading-6 font-semibold text-white">
+                    {l.unread}
+                    <span className="sr-only">{l.unread === 1 ? " nou" : " noi"}</span>
+                  </span>
+                )}
               </Link>
             </li>
           );

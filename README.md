@@ -14,7 +14,8 @@ Romania:
   aggregated CSV export (Phase 2).
 - **Metodologie** (`/metodologie`; the old `/despre` redirects) — how cases are
   counted, found and corrected; **Confidențialitate**
-  (`/confidentialitate`).
+  (`/confidentialitate`); **Contact** (`/contact`) — a form whose messages are read in
+  `/admin/mesaje`; **Ai nevoie de ajutor?** (`/ajutor`).
 - **Administrare** (`/admin`) — invitation-only editorial area with
   authenticator-app sign-in: manual case creation, sources, review and
   publication workflow, merge of duplicates, audit log (Phase 3; needs
@@ -144,8 +145,8 @@ public/geography/          Optimized TopoJSON (WGS84) for future consumers
 scripts/                   build-geography.mjs, build-share-image.mjs, generate-demo-data.ts, admin.ts (accounts),
                            db-import-demo.ts, e2e-admin-setup.ts, sync.ts (scheduled sync)
 supabase/                  config, migrations, local seed, Romanian auth e-mail templates
-src/app/(site)/            Public routes: / /moldova /cazuri /statistici /metodologie /confidentialitate
-src/app/admin/             Admin area (sign-in, MFA, cases, candidates, import, sources,
+src/app/(site)/            Public routes: / /moldova /cazuri /statistici /metodologie /confidentialitate /contact /ajutor
+src/app/admin/             Admin area (sign-in, MFA, cases, candidates, messages, import, sources,
                            synchronization, journal, administrators, settings)
 src/app/api/sync/          Scheduled synchronization endpoint (bearer secret)
 src/app/                   Root layout, icons, robots, sitemap, 404

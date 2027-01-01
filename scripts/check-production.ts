@@ -27,7 +27,7 @@ if (process.argv.includes("--connect") && process.env.DATABASE_URL) {
     else if (!role.app) results.push({ level: "fail", message: "The database role is not a member of femicid_app." });
     else results.push({ level: "ok", message: "Database: connected with a least-privilege role." });
 
-    const { rows: [schema] } = await client.query<{ latest: string | null }>("select to_regclass('femicid.backfill_jobs')::text as latest");
+    const { rows: [schema] } = await client.query<{ latest: string | null }>("select to_regclass('femicid.contact_messages')::text as latest");
     if (!schema.latest) results.push({ level: "fail", message: "Database: migrations are missing (run supabase db push --remote)." });
     else results.push({ level: "ok", message: "Database: migrations applied." });
 

@@ -38,7 +38,7 @@ describe("site mode", () => {
 
   it("private mode answers public pages with the placeholder only", async () => {
     process.env.FEMICID_SITE_MODE = "private";
-    for (const p of ["/", "/moldova", "/cazuri", "/cazuri/caz-fictiv", "/statistici", "/confidentialitate", "/sitemap.xml", "/demonstrativ/articol/1"]) {
+    for (const p of ["/", "/moldova", "/cazuri", "/cazuri/caz-fictiv", "/statistici", "/ajutor", "/sitemap.xml", "/demonstrativ/articol/1"]) {
       const r = await run(p, { headers: { rsc: "1" } });
       expect(passesThrough(r), p).toBe(false);
       expect(r.headers.get("cache-control")).toBe("no-store");
@@ -80,6 +80,8 @@ describe("sitemap", () => {
       "/statistici",
       "/metodologie",
       "/confidentialitate",
+      "/contact",
+      "/ajutor",
     ]);
   });
 });

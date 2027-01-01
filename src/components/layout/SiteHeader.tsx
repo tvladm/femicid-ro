@@ -2,11 +2,12 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Container } from "@/components/ui/Container";
+import { FILLED_PILL } from "@/components/ui/Pill";
 import { SiteLink } from "@/components/ui/SiteLink";
 import { Wordmark } from "./Wordmark";
-import { PRIMARY_NAV, isActivePath } from "./navigation";
+import { CONTACT_NAV, HELP_NAV, PRIMARY_NAV, isActivePath } from "./navigation";
 
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
@@ -47,13 +48,13 @@ export function SiteHeader() {
   return (
     <header ref={headerRef} className="relative z-40">
       {/* Both sides are equally wide, so the menu stands in the middle of the page. */}
-      <Container wide className="flex h-[var(--header-height)] items-center">
-        <div className="flex flex-1">
+      <Container wide className="flex h-[var(--header-height)] items-center justify-between gap-3">
+        <div className="flex lg:flex-1">
           <Wordmark />
         </div>
 
-        <nav aria-label="Navigație principală" className="hidden md:block">
-          <ul className="flex items-center gap-8 lg:gap-10">
+        <nav aria-label="Navigație principală" className="hidden lg:block">
+          <ul className="flex items-center gap-10">
             {PRIMARY_NAV.map((item) => {
               const active = isActivePath(pathname, item.href);
               return (
@@ -73,11 +74,20 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        <div className="flex flex-1 justify-end">
+        <div className="flex items-center justify-end gap-4 max-[22.99rem]:gap-2 xs:gap-9 lg:flex-1 lg:gap-0">
+          <SiteLink
+            href={HELP_NAV.href}
+            aria-current={isActivePath(pathname, HELP_NAV.href) ? "page" : undefined}
+            className={`${FILLED_PILL} h-[2.375rem] gap-2 pr-2.5 pl-3 text-[0.8125rem] md:h-12 md:gap-3 md:pr-[1.125rem] md:pl-[1.4375rem] md:text-[1rem]`}
+          >
+            <span className="max-[22.49rem]:hidden">{HELP_NAV.label}</span>
+            <span className="hidden max-[22.49rem]:inline">Ajutor</span>
+            <ArrowUpRight aria-hidden strokeWidth={1.75} className="size-[0.9375rem] md:size-[1.125rem]" />
+          </SiteLink>
           <button
             ref={buttonRef}
             type="button"
-            className="-mr-2.5 inline-flex size-11 items-center justify-center rounded-full text-ink md:hidden"
+            className="-mr-2.5 inline-flex size-11 items-center justify-center rounded-full text-ink lg:hidden"
             aria-expanded={menuOpen}
             aria-controls={menuId}
             aria-label={menuOpen ? "Închide meniul" : "Deschide meniul"}
@@ -92,13 +102,13 @@ export function SiteHeader() {
         </div>
       </Container>
 
-      <div id={menuId} hidden={!menuOpen} className="absolute inset-x-4 top-[calc(100%-0.25rem)] sm:right-8 sm:left-auto sm:w-80 md:hidden">
+      <div id={menuId} hidden={!menuOpen} className="absolute inset-x-4 top-[calc(100%-0.25rem)] sm:right-8 sm:left-auto sm:w-80 lg:hidden">
         <nav
           aria-label="Navigație principală (mobil)"
           className="rounded-lg border border-line bg-surface px-6 py-2 shadow-[var(--shadow-float)]"
         >
           <ul className="divide-y divide-line">
-            {PRIMARY_NAV.map((item) => {
+            {[...PRIMARY_NAV, CONTACT_NAV].map((item) => {
               const active = isActivePath(pathname, item.href);
               return (
                 <li key={item.href}>

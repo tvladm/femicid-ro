@@ -16,8 +16,12 @@ describe("counting visits", () => {
     expect(countedAddress(`${SITE}/`, "")).toBe(`${SITE}/`);
   });
 
+  it("never counts the help page", () => {
+    for (const address of ["/ajutor", "/ajutor?a=1", "/ajutor#telefoane"]) expect(countedAddress(SITE + address, ""), address).toBeNull();
+  });
+
   it("counts a visit once, without the page it came from on this site", () => {
-    expect(countedAddress(`${SITE}/cazuri`, `${SITE}/`)).toBeNull();
+    expect(countedAddress(`${SITE}/cazuri`, `${SITE}/ajutor`)).toBeNull();
     // Another site whose address begins the same way.
     expect(countedAddress(`${SITE}/cazuri`, `${SITE}.alt.test/`)).toBe(`${SITE}/cazuri`);
   });
