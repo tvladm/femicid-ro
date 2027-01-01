@@ -49,7 +49,7 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
       current year, also before its first case
 - [x] Contact page (1 January 2027): a form on the site itself; the messages are read in Admin → Mesaje, without an
       e-mail service. "Realizat de Vlad Tutunaru" in the footer and on /metodologie, at the owner's request
-- [ ] Owner: approve updating `main` with these changes
+- [x] Owner: approve updating `main` with these changes (live on the private site since 1 January 2027)
 - [ ] A limit of automatic publications per day, or a notice for every new case, since nobody reads the cases
       before they appear
 - [ ] Repository public or private (private: 2,000 minutes of Actions and 500 MB of backups a month); protect `main`
