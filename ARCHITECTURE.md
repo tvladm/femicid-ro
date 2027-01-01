@@ -193,9 +193,11 @@ synthetic data silently. The source is required in production builds.
   pipeline fetches pages, through its SSRF-safe fetcher.
 - **Admin pages** export `instant = false` (per page; it does not cascade from
   the layout) because they are dynamic by design (`connection()`).
-- **Security headers** for every route come from `next.config.ts` (CSP
-  `frame-ancestors`/`form-action`/`base-uri`/`object-src`, `X-Frame-Options`,
-  `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP, HSTS on https).
+- **Security headers** for every route come from `next.config.ts`: a Content
+  Security Policy under which a page loads nothing from, and sends nothing to,
+  another site (inline scripts stay allowed, because nonces would make every
+  page dynamic), `X-Frame-Options`, `nosniff`, `Referrer-Policy`,
+  `Permissions-Policy`, COOP, HSTS on https.
 
 ## Ingestion (Phases 4 and 5A)
 

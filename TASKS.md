@@ -2,6 +2,80 @@
 
 Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-up
 
+## Public launch (everything checked on 1 January 2027; the site is still private)
+
+The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
+
+### Before the launch: only the owner can do these
+- [ ] An address for corrections and the name of who answers for the site: `FEMICID_CONTACT_EMAIL` (not the
+      address used to sign in to `/admin`) and `FEMICID_OPERATOR_NAME`. Without them /confidentialitate and
+      /metodologie say that they are missing. If an organisation or a university answers for the site, the
+      sentence on /metodologie that the site represents none must change
+- [ ] The domain femicid.ro: check and register it (rotld.ro), connect it in Vercel
+- [ ] Somebody with legal training reads /confidentialitate and /metodologie: data about offences (GDPR art. 10,
+      Legea 190/2018), legal basis and controller, presumption of innocence, newspaper headlines that contain
+      names. Nothing here is a legal assessment
+- [ ] Credit at Anthropic, with a monthly budget that the credit covers: without it nothing new is published
+- [ ] Send the CSV of Admin → Cazuri once more, for a last check of every published case: nobody has read them
+      all. It also answers the open points below (articles added directly to cases, Vâlcea and Iași, withdrawals)
+- [ ] Look at the site on a real phone
+- [ ] The posts of Stop Femicidelor from 2025, and their number 8 of 2026, to compare 2025 too
+- [ ] Rotate `FEMICID_SYNC_SECRET`: Vercel + redeploy, GitHub secret, Supabase Vault (`vault.update_secret`)
+- [ ] Open the official pages of the help numbers once (addresses below; they could only be read through a search)
+
+### Before the launch: decisions of the owner
+- [ ] Free or paid hosting while the site is advertised (`docs/DEPLOYMENT.md`, "How many visitors the free plan
+      holds"); the free plan is for non-commercial use only
+- [ ] Counting visitors: it has to run before the launch, past visits cannot be counted, and /confidentialitate
+      changes with it
+- [ ] The Republic of Moldova: hidden until it has cases, or shown empty. Before its cases it needs its own help
+      numbers, verified against official sources
+- [ ] The year the site opens on in January: the first case of 2027 makes the map open on 2027 with one case
+- [ ] A limit of automatic publications per day, or a notice for every new case, since nobody reads the cases
+      before they appear
+- [ ] Repository public or private (private: 2,000 minutes of Actions and 500 MB of backups a month); protect `main`
+- [ ] Tell Stop Femicidelor that the site counts the cases on their list and names them as the reason
+
+### After the launch
+- [ ] Every week at first: new cases (Admin → Articole → Aprobate), last synchronizations, usage in Vercel
+- [ ] Every month: compare with the list of Stop Femicidelor; once a year with the official statistics that
+      Legea nr. 53/2026 asks for
+- [ ] Correction form; until then corrections come by e-mail
+- [ ] Restore one backup into a second, empty Supabase project (so far tested only locally)
+- [ ] GitHub stops scheduled workflows after 60 days without a change in the repository: the nightly backup
+      depends on them
+- [ ] Supabase: "Enforce SSL"; a read-only database role for the backup
+- [ ] Ask STS or ANES what somebody who cannot speak should do when calling 112, and write it on /ajutor
+
+### Checked and repaired on 1 January 2027
+- [x] Security review of the whole project: no way into `/admin`, no secret in the repository or its history, no
+      table readable through Supabase's own API. Repaired: one bad page, feed or robots.txt could stop the
+      collection; links of a source must lead to its own site; connections to the database are encrypted and
+      verified; one run at a time without session locks; wrong passwords of an outsider no longer keep an
+      administrator out; a headline replaced by an editor no longer reaches the browser; pages may load nothing
+      from other sites. Not checked: the settings of the production services
+- [x] Rehearsal of the launch on a local production build: 188 addresses crawled, every link works, no cookies on
+      public pages, robots.txt and sitemap right, every page with its own title, description, address and picture
+- [x] Firefox and Safari's engine (WebKitGTK): every page and interaction, at 320–1366 px; the header was wider
+      than the screen on phones of 352–364 px
+- [x] Speed (Lighthouse, phone): map 92, cases 96, statistics 82, the other pages 100; accessibility 100 everywhere
+- [x] A visit makes about half of the requests it made before, so the free hosting plan holds more visitors
+- [x] Real news sites again (`npm run test:live`, seven publications): 15,227 entries read, 9 articles queued
+- [x] The daily backup succeeded every day since 20 December; the restore was tested locally
+- [x] GitHub e-mails the owner when a run fails or the AI cannot work (`.github/workflows/sync.yml` fails then)
+- [x] Romanian pages for errors; `favicon.ico`; picture for shared links (`npm run share:image`)
+- [x] Help numbers against the official sites, read through a web search:
+      112 ([STS](https://sts.ro/en/servicii/despre-112/apeluri-la-112/)),
+      0800 500 333 ([ANES](https://anes.gov.ro/asistenta-pentru-victime/call-center/),
+      [European e-Justice Portal](https://e-justice.europa.eu/topics/your-rights/victims-crime/victims-rights-country/5-my-rights-support-and-assistance/ro_en)),
+      119 ([copii.gov.ro](https://copii.gov.ro/1/suna-gratuit-si-confidential-la-119-numar-unic-national-pentru-copii/),
+      [servicii publice](https://serviciipublice.gov.ro/serviciu/numarul-unic-national-pentru-copii-119)). The text about
+      protection orders agrees with [Legea 217/2003](https://legislatie.just.ro/public/detaliidocument/44014) and the
+      [Romanian Police](https://politiaromana.ro/ro/prevenire/violenta-domestica/ordinul-de-protectie-provizoriu)
+- [x] [Legea nr. 53/2026](https://legislatie.just.ro/Public/DetaliiDocumentAfis/309755) on femicide, in force since 26
+      April 2026, is named on /metodologie with what it counts differently (any intentional killing of a woman)
+- [x] /confidentialitate rewritten: who receives which data, how long it is kept, who answers for the site
+
 ## Phase 1 — Visual foundation and interactive map (complete — approved by the owner on 20 December 2026)
 
 ### Done
@@ -36,23 +110,19 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 - [x] Documentation: SPEC, CLAUDE, README, ARCHITECTURE, DATA_SOURCES, TASKS, .env.example
 
 ### Blockers / must do before any public release
-- [ ] **Verify help-page numbers against official sources** (112.ro, anes.gov.ro, anpdca.ro).
-      Official sites were unreachable from the build environment; numbers shown (112,
-      0800 500 333, 119) are consistent across secondary sources only. Then set
-      `CONTACTS_OFFICIALLY_VERIFIED = true` in `src/app/(site)/ajutor/page.tsx`.
+- [x] Help-page numbers checked against official sources (1 January 2027; addresses under "Public launch")
 - [x] Owner approval of the visual design and Phase 1 implementation (20 December 2026).
 
 ### Known issues / limitations
 - [~] Bucharest outline is coarse at Natural Earth 1:10m (19 vertices). Correct location/size;
       consider a higher-resolution, openly licensed source (e.g. geoBoundaries CC BY 4.0) later.
-- [~] Firefox and WebKit were not tested automatically (only Chromium is available in the build
-      environment). Manual check in Firefox on Linux and Safari recommended.
+- [x] Firefox and WebKit: the public pages were checked in both engines on 1 January 2027. The automatic
+      tests still run in Chromium only
 - [~] On 1366×768 the legend sits just below the fold (map itself is fully visible). Intentional:
       map size is prioritised.
 - [~] On desktop, popovers for central/southern counties may overlap part of the heading or
       neighbouring counties (they never cover the selected county and stay in the viewport).
-- [ ] Open Graph image not yet designed (metadata text is set).
-- [ ] No `favicon.ico` fallback (SVG + PNG icons only).
+- [x] Picture for shared links (`public/share.jpg`) and `favicon.ico` (1 January 2027)
 
 ## Phase 2 — Public website functionality (complete — approved by the owner on 20 December 2026)
 
@@ -96,14 +166,11 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
       Statistical Commission, March 2022), three categories and "at least one of eight criteria"
       rule were verified via search; the PDF itself (unodc.org) was unreachable from the build
       environment, so the criteria are referenced but not listed.
-- [ ] Review the methodology against Romanian legislation adopted in 2026 on femicide (reported in
-      the press as Legea nr. 53/2026); verify against the official text before citing it.
+- [x] The methodology names the Romanian law on femicide, Legea nr. 53/2026 (1 January 2027)
 - [ ] Population-adjusted statistics: obtain INS (TEMPO) female population by county, cite source
       and reference year, then add rates with small-number caveats.
-- [ ] Hosting provider and server-log retention to be named on /confidentialitate; legal review
-      of the privacy page (data controller, legal bases).
-- [ ] Configure `FEMICID_CONTACT_EMAIL` with a real, monitored address (never invented).
-- [ ] Correction/submission form (Phase 5) — /metodologie currently says it will be published before launch.
+- [x] /confidentialitate names the hosting and what it records (1 January 2027)
+- Legal review, contact address and correction form: see "Public launch"
 
 ### Known issues / limitations
 - [~] The archive filters the full public dataset in the browser. Fine for thousands of cases;
@@ -161,15 +228,12 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 
 ### Blockers / must do before using real data in production
 - [x] Owner review and approval of Phase 3 (20 December 2026).
-- [ ] Choose and set up hosting + a hosted Supabase project (free tier) — needs the owner's approval
-      (no deployment has been made). Configure custom SMTP for Auth e-mails (the built-in mailer is
-      for testing only) and the Auth settings listed in docs/DATABASE.md.
-- [~] Backups: encrypted nightly backup workflow and restore script done and round-trip tested
-      locally (`docs/DEPLOYMENT.md`); still to do on the deployment: set its secrets, keep the
-      private key safe, test one restore into a hosted project. Retention of audit logs to be
-      confirmed in the privacy policy.
-- [ ] Set `dataset_settings.coverage_start` before the first real build: **2025-01-01** (owner's
-      decision, 20 December 2026); the historical search starts at the same date. Coverage gaps as found.
+- [x] Hosting (Vercel) and a hosted Supabase project, both on free plans (20 December 2026). Custom SMTP
+      only when other editors are invited (the built-in mailer reaches the owner only)
+- [x] Encrypted nightly backup on the deployment (since 20 December 2026); a restore into a hosted project
+      is still to be tried, see "Public launch"
+- [x] `dataset_settings.coverage_start` = **2025-01-01** (owner's decision, 20 December 2026); the
+      historical search starts at the same date. Coverage gaps as found
 - [ ] Decide whether to enable `FEMICID_REQUIRE_INDEPENDENT_APPROVAL` (recommended with ≥ 2 editors).
 
 ### Known issues / limitations
@@ -184,8 +248,8 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
       sign-in. Write this into the operating procedures.
 - [~] Rate limits are per IP and per e-mail; behind a proxy the client IP comes from
       `x-forwarded-for`, which must be set by a trusted proxy (true on Vercel).
-- [~] Content-Security-Policy restricts framing, forms, base URI and plugins only; a full
-      script-src policy (nonces) is not set yet.
+- [~] The Content-Security-Policy keeps pages from loading anything from other sites (since 1 January 2027);
+      inline scripts stay allowed, because nonces would make every page dynamic.
 - [~] Next.js dev mode logs a "params outside Suspense" warning for `/demonstrativ/articol/[id]`
       (production build unaffected).
 
@@ -232,11 +296,10 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partially done / needs follow-u
 - [x] Owner review and approval of Phase 4 (20 December 2026).
 - [~] Sources: a starting catalogue and automatic detection now exist (Phase 5A); each real
       source still needs the publisher's terms checked before it is enabled.
-- [~] Scheduled synchronization: `.github/workflows/sync.yml` calls `/api/sync` every 15 minutes
-      once its secrets are set (Phase 5A); needs a deployment.
-- [ ] If a language model is enabled: the owner decides the provider account, the monthly budget,
-      and confirms the provider's data-processing terms; the privacy page already says that
-      article text is then sent to the provider.
+- [x] Scheduled synchronization every 15 minutes from Supabase (`docs/DEPLOYMENT.md`), and a few times a day
+      from GitHub
+- [x] Language model: Anthropic, on the owner's account and budget (23 December 2026); /confidentialitate
+      says that the text of the articles is sent to it
 - [ ] Legal review of storing short evidence quotes from news articles (kept minimal on purpose).
 
 ### Known issues / limitations
@@ -293,21 +356,18 @@ work should be Approve/Reject only. Operations, services and costs: `docs/AUTOMA
 - [ ] GDELT answered HTTP 429 from the shared sandbox address; confirm it works from the
       deployment's own address. HotNews (now `hotnews.ro`) and the regional/police catalogue
       entries are still untested.
-- [ ] A deployment (hosting + Supabase) with `FEMICID_SYNC_SECRET`, and the workflow secrets
-      `FEMICID_SYNC_URL` / `FEMICID_SYNC_SECRET` — needs the owner's approval (Phase 5).
+- [x] A deployment with `FEMICID_SYNC_SECRET`, and the workflow secrets (20 December 2026)
 - [ ] The owner checks each publisher's terms before enabling sources; record them in
       DATA_SOURCES.md.
 - [x] AI analysis on the deployment (23 December 2026): Anthropic key in Vercel, Claude Haiku
       5.5, monthly budget set by the owner.
-- [ ] Owner's choice (23–24 December 2026): the AI's decision is final. It publishes the
+- [x] Owner's choice (23–24 December 2026): the AI's decision is final. It publishes the
       femicides it finds, adds later reports to their case (asking the AI about uncertain
       resemblances) and rejects everything else; nobody sorts articles by hand. The owner
-      checks the automatically published cases (Candidați → Aprobate, Jurnal) and withdraws
-      wrong ones. Before the public launch: review every automatically published case
-      (including those with an unknown county), check a sample of automatic rejections, and
-      consider a public mark for cases not yet checked by a person.
-- [ ] Public pages: the privacy page no longer claims two-step authentication (it is off in
-      production by the owner's choice); re-check all public claims before launch.
+      checks the automatically published cases (Articole → Aprobate, Jurnal) and withdraws
+      wrong ones. The check of every published case before the launch is under "Public launch";
+      /metodologie says that nobody reads the cases before they appear.
+- [x] Every claim of the public pages checked again before the launch (1 January 2027)
 
 ### Known issues / limitations
 - [~] With the rule-based analyser, reports that omit the county, date or locality are not grouped
@@ -339,7 +399,6 @@ encrypted backups, private stage first).
 ### Next (owner actions, see the plan's steps 3–11)
 - [x] `main` created from `claude/sharp-planck-3k72e8` (owner's approval, 20 December 2026)
 - [x] `main` is the default branch (20 December 2026)
-- [ ] Owner: protect `main` (pull requests only) — optional, the owner's choice
 - [x] Supabase project created by the owner (West EU / Ireland): migrations, `femicid_web`, coverage
       start 2025-01-01; database checks ok (20 December 2026)
 - [x] Supabase Auth: sign-ups off, password rules, TOTP enabled, URL configuration; e-mail templates
@@ -419,7 +478,6 @@ encrypted backups, private stage first).
       cases, so January does not start empty; public browser tests pass with the clock in 2026 and in 2027
 - [x] Owner: approve updating `main` with the new interface (approved from pictures; live on the private
       site since 31 December 2026)
-- [ ] Owner: look at the new interface on a real phone
 - [x] /metodologie completed at the owner's request (31 December 2026): the definition (what is counted and what
       is not) and the four steps from a newspaper to the site are open, no longer behind a "+"; new are the
       list of publications, what happens when the author is unknown, why other lists have other totals and how to
@@ -445,7 +503,6 @@ encrypted backups, private stage first).
 - [ ] Check that the two reported only by local press (Vâlcea, Iași) were published after the synchronization;
       an article whose page cannot be read or has no date waits at "De analizat" instead. Then 2026 has all
       47 incidents of the list and three others
-- [ ] Compare 2025 too: the owner has only sent their posts of 2026
 - [ ] Owner: import the lost case of 2025 (without the tick)
 - [x] Four published cases that are not femicides of the covered period (an article about the law; killings of
       2024, 1999 and about 2005) are withdrawn by the next synchronization, at the owner's request (1 January
@@ -468,25 +525,21 @@ encrypted backups, private stage first).
       districts, run by the owner in Supabase), the admin form, the definition for the AI (new
       `METHODOLOGY_VERSION`) and /metodologie, duplicates per country, the descriptions of /cazuri and
       /statistici for search engines
-- [ ] **Before launch: help numbers for the Republic of Moldova** on /ajutor, verified against official sources
 - [ ] Follow the reform that would replace the districts from the local elections of 2027
-- [ ] About once a month, compare the archive with the list of Stop Femicidelor and import what is missing
 - [ ] Look again at a withdrawn case of January 2025 (Ilfov): one of its articles may mention a sign listed in
       the definition
 - [ ] An autopsy that shows a woman was not killed does not reach her published case: the article is
       rejected on its own (seen once, April 2026)
 - [ ] Check `src/lib/geography/cities.ts` against the official register of localities (SIRUTA)
-- [ ] Owner: rotate `FEMICID_SYNC_SECRET` (it was pasted in a chat): Vercel + redeploy, GitHub
-      secret, Supabase Vault (`vault.update_secret`)
 - [ ] Owner: stop the Adevărul archive search and disable "Adevărul (arhivă)" (owner's decision:
       too slow; the Adevărul feed keeps monitoring new articles)
 
-## Phase 5 — Production readiness (not started)
-- [ ] Configure real news sources, the AI provider (optional), scheduled processing and historical
-      collection on the deployment (owner's requirement, 20 December 2026)
+## Phase 5 — Production readiness (see "Public launch" at the top)
+- [x] Real news sources, the AI provider, scheduled processing and historical collection on the deployment
+      (owner's requirement, 20 December 2026)
+- [x] Security, privacy and methodology reviews (1 January 2027; a legal review is still missing)
+- [~] Deployment, domain, monitoring, backups: all but the domain
 - [ ] Public submissions and correction requests (moderated, rate-limited)
-- [ ] Security, privacy and methodology reviews (baseline security headers added in Phase 3)
-- [ ] Deployment, domain, monitoring, backups
 
 ## Future improvements
 - [ ] Optional controlled zoom on mobile for the Bucharest/Ilfov area

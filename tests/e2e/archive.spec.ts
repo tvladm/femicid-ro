@@ -43,6 +43,8 @@ test.describe("cases archive", () => {
     const country = (name: string) => page.locator("main:visible").getByRole("navigation", { name: "Țara" }).getByRole("link", { name });
     await expect(country("România")).toHaveAttribute("aria-current", "page");
     await expect(page.locator(heading)).toHaveText("1 caz");
+    // The list arrives hidden; until it is shown, the switch of the loading page opens the whole archive.
+    await expect(page.locator(heading)).toBeVisible();
 
     await country("Republica Moldova").click();
     await expect(page).toHaveURL(/\/cazuri\?tara=moldova&an=2025$/);

@@ -12,7 +12,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
         <title>Pagina nu s-a încărcat — Femicid România</title>
         <main style={{ maxWidth: "36rem", margin: "0 auto", padding: "18vh 1.5rem 3rem" }}>
           <h1 style={{ margin: "0 0 1.25rem", font: '400 2.5rem/1.15 Georgia, "Times New Roman", serif', letterSpacing: "-.02em" }}>
-            Pagina nu s-a încărcat
+            Pagina nu <span style={{ whiteSpace: "nowrap" }}>s-a</span> încărcat
           </h1>
           <p style={{ margin: "0 0 2rem", color: "#66535c" }}>
             Este o problemă la noi. Încearcă din nou peste câteva momente. Dacă ești în pericol, sună la{" "}

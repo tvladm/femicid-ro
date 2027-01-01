@@ -1,27 +1,43 @@
 # Deployment plan
 
-Status: **plan approved by the owner on 20 December 2026; code prepared;
-nothing is deployed.** Every step that creates an account, deploys, buys or
-incurs charges is done by the owner or needs their explicit approval.
-Prepared 20 December 2026; plan limits change, so check them again when acting.
+Status: **stage 1 (private operation) is live since 20 December 2026** at
+`femicid-ro.vercel.app`: visitors see a placeholder, collection and the admin
+area work for real. **Stage 2 (public release) needs the owner's explicit
+approval**; what is left to do is in TASKS.md, "Public launch". Every step that
+creates an account, deploys, buys or incurs charges is done by the owner or
+needs their approval. Plan limits were last checked on 1 January 2027; they
+change, so check them again when acting.
 
-Goal: the collection pipeline runs on its own every 15 minutes, and the
-editor's only recurring work is Approve/Reject in `/admin`.
+Goal: the collection pipeline runs on its own every 15 minutes and publishes
+what the AI finds to be a femicide; the owner looks at the published cases
+afterwards.
 
 ## Recommended setup (no cost)
 
 | Part | Service and plan | Why | Limits that matter |
 | --- | --- | --- | --- |
-| Website and server functions | Vercel, Hobby (free) | Native Next.js 16 support (Cache Components, Server Actions) | Functions run at most 300 s (`/api/sync` stops itself at 240 s). Hobby is for non-commercial use only: fine for a volunteer, non-profit archive without ads or paid services. |
+| Website and server functions | Vercel, Hobby (free) | Native Next.js 16 support (Cache Components, Server Actions) | Functions run at most 300 s (`/api/sync` stops itself at 240 s). Hobby is for non-commercial use only: fine for a volunteer, non-profit archive without ads or paid services. Traffic limits: see "How many visitors the free plan holds". |
 | Database and sign-in | Supabase, Free, region West EU (Ireland, `eu-west-1`; created 20 December 2026) | PostgreSQL + Auth already used locally; EU data location | 500 MB database (metadata only, so years of use); **no automatic backups**; a project with no database activity for a week is paused (the 15-minute sync keeps it active). |
-| Schedule | GitHub Actions (`.github/workflows/sync.yml`, included) | Free for public repositories | GitHub turns scheduled workflows off after 60 days without repository activity; the admin dashboard shows the last run, and re-enabling is one click. |
+| Schedule | Supabase pg_cron, every 15 minutes (below); GitHub Actions (`.github/workflows/sync.yml`) a few times a day as a fallback | Free | The GitHub run also raises the alarm: it fails, and GitHub e-mails the owner, when the site does not answer, a run breaks or the AI cannot work (no credit, budget spent). GitHub turns scheduled workflows, backups included, off after 60 days without repository activity; re-enabling is one click. |
 | Backups | Nightly encrypted dump by GitHub Actions (`.github/workflows/backup.yml`) | Free; the repository is public, so the dump is encrypted with a key only the owner holds | Keeps 30 days. Alternative: Supabase Pro (about $25/month) with daily backups. |
 | Discovery | Publishers' feeds and sitemaps, GDELT | No key, no cost | GDELT rate-limits shared addresses; retried automatically. |
-| AI analysis | Off (rule-based analyser) | No key needed | Optional later: Anthropic API key + monthly budget (see `AUTOMATION.md`). |
+| AI analysis | Anthropic API, Claude Haiku 5.5 (owner's choice, 23 December 2026) | Decides what is published | Paid from the owner's credit, at most the monthly budget set in `/admin/sincronizare`. Without credit or budget articles wait and nothing new is published. |
 | Address | `<project>.vercel.app` first | No purchase needed | A domain such as femicid.ro is a purchase: the owner's decision. |
 | Auth e-mails | Supabase built-in mailer at first | Enough for the owner's own invitation | Sends only to the Supabase project's team members, a few per hour; custom SMTP is needed before inviting other editors. |
 
 Region: the Vercel functions run in Dublin (`dub1`, `vercel.json`) next to the database in Ireland.
+
+### How many visitors the free plan holds
+
+Vercel Hobby includes, per month, 1 million requests, 1 million function
+invocations, 4 hours of CPU time, 360 GB-hours of memory and 100 GB of traffic
+(checked 1 January 2027). Above a limit the site can be paused, usually until 30
+days have passed. Requests run out first. Measured on a production build on 1
+January 2027: the first view of the map makes 17 requests (410 KB), a visit that
+goes on to the cases and the statistics about 25 (490 KB). The free plan
+therefore holds roughly 40,000 such visits a month, or 58,000 that see only the
+map. Vercel Pro costs $20 a month and continues above its included volume for a
+charge, so a spend limit must be set there.
 
 ## Stage 1 — private operation (recommended first)
 
@@ -127,8 +143,8 @@ GitHub runs scheduled workflows late or not at all on busy days (on 21
 December 2026 the 15-minute schedule ran once in five hours). The reliable,
 free alternative is Supabase's own scheduler: `pg_cron` starts a job every
 15 minutes and `pg_net` sends the request; the secret stays in Supabase Vault.
-Overlapping calls are harmless (runs take a PostgreSQL advisory lock), so the
-GitHub workflow can stay as a backup.
+Overlapping calls are harmless (a run starts only when no other one is active,
+`src/lib/ingestion/runs.ts`), so the GitHub workflow can stay as a backup.
 
 1. Supabase dashboard → Integrations → Cron: enable it (installs `pg_cron`).
    Database → Extensions: enable `pg_net`.
@@ -177,15 +193,38 @@ into a hosted Supabase project has not been tested yet (step 11).
 
 ## Stage 2 — public release (separate approval)
 
-After the TASKS.md release blockers are done: remove `FEMICID_SITE_MODE`, set
-`FEMICID_ALLOW_INDEXING=true`, optionally a domain, `FEMICID_CONTACT_EMAIL`
-(real, monitored), custom SMTP before more editors, and decide on
-`FEMICID_REQUIRE_INDEPENDENT_APPROVAL` (recommended with two or more editors).
+After "Public launch" in TASKS.md is done. In Vercel → Settings → Environment
+Variables:
+
+| Variable | Value |
+| --- | --- |
+| `FEMICID_SITE_MODE` | delete it |
+| `NEXT_PUBLIC_SITE_URL` | the public address, `https://femicid.ro` once the domain works (used for canonical links, the sitemap, the sharing picture and sign-in e-mails) |
+| `FEMICID_ALLOW_INDEXING` | `true` |
+| `FEMICID_CONTACT_EMAIL` | a real, monitored address, not the one used to sign in to `/admin` |
+| `FEMICID_OPERATOR_NAME` | who is responsible for the site, as it should be published |
+
+Then redeploy (the variables are read during the build) and check:
+
+1. `npm run check:production -- --connect` with the new variables: nothing marked FAIL.
+2. Every page opens in a private browser window; `/robots.txt` allows pages and
+   disallows `/admin`; `/sitemap.xml` lists the public pages with the new address.
+3. The address sent in a WhatsApp or Facebook message shows the title and the picture.
+4. If the domain becomes the main address and `femicid-ro.vercel.app` redirects to
+   it, change the address in the Supabase job (`cron.alter_job`) and in the GitHub
+   secret `FEMICID_SYNC_URL`: a redirected POST does not reach the endpoint.
+   In Supabase → Authentication → URL Configuration, replace the site address too.
+5. The next synchronization ends well (`/admin/sincronizare`).
+6. Google Search Console: add the domain and submit the sitemap.
+
+To close the site again: set `FEMICID_SITE_MODE=private` and redeploy.
+Later: custom SMTP before more editors, and then
+`FEMICID_REQUIRE_INDEPENDENT_APPROVAL`.
 
 ## Costs
 
-Stage 1 and 2 as above: **€0/month**. Possible later costs, each the owner's
-decision: a domain (yearly fee), Supabase Pro for managed backups (about
-$25/month), AI analysis (capped by the budget set in `/admin/sincronizare`;
-estimates in `AUTOMATION.md`), Vercel Pro if the project ever becomes
-commercial or needs longer functions.
+Hosting as above: **€0/month**. AI analysis is paid from the owner's Anthropic
+credit, at most the budget set in `/admin/sincronizare` (estimates in
+`AUTOMATION.md`). Possible other costs, each the owner's decision: a domain
+(yearly fee), Supabase Pro for managed backups (from $25/month), Vercel Pro
+($20/month) for months with many visitors or if the project becomes commercial.

@@ -76,7 +76,7 @@ const PUBLICATIONS =
   "Adevărul, Antena 3 CNN, Click!, Context.ro, Cotidianul, Digi24, Europa FM, G4Media, Gândul, HotNews.ro, Jurnalul, Libertatea, Mediafax, News.ro, Newsweek România, Observator, Realitatea, România TV, Spotmedia, Știri pe surse și Știrile ProTV";
 
 /** Last change of the rules described here, not of the wording. */
-const UPDATED_ON = "2026-12-31";
+const UPDATED_ON = "2027-01-01";
 
 export default async function MethodologyPage() {
   const { meta } = await getPublishedData();
