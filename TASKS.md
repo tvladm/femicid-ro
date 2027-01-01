@@ -463,7 +463,7 @@ encrypted backups, private stage first).
 - [x] The Republic of Moldova on /cazuri and /statistici (owner's request, 1 January 2027): the same switch
       between the countries stands above the title, the list of places holds the districts, and the pages say
       that no case was added yet. Checked with fictional cases placed in Moldova for a moment
-- [ ] Owner: approve updating `main` with the names and the filters
+- [x] Owner: approve updating `main` with the names and the filters (live on the private site since 1 January 2027)
 - [ ] Owner: find news sources from the Republic of Moldova; then its cases: a migration (country and
       districts, run by the owner in Supabase), the admin form, the definition for the AI (new
       `METHODOLOGY_VERSION`) and /metodologie, duplicates per country, the descriptions of /cazuri and
