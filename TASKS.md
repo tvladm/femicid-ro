@@ -18,7 +18,10 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [ ] Credit at Anthropic, with a monthly budget that the credit covers: without it nothing new is published
 - [ ] Import, with the tick, the articles of the eleven cases of 2025 that are on the list published by Scena9 and
       not on the site: five withdrawn by the definition check, six never recorded. The addresses are in the chat of
-      1 January 2027, not here. Also number 8 of 2026 of Stop Femicidelor, if its article is found
+      1 January 2027, not here. One more killing of 2025, known only from the local press of Satu Mare and on no list
+      we have, is imported without the tick: the AI decides
+- [ ] Number 8 of 2026 of Stop Femicidelor is still not confirmed: the press names no case as their eighth. Between
+      their numbers 7 and 9 the site has one case, in Gorj (14 March), probably the same one
 - [ ] After that import and a synchronization, send the CSV of Admin → Cazuri once more, for a last check of every
       published case: nobody has read them all. It now holds every rejected article since 1 January 2025 too, and it
       answers the open points below (articles added directly to cases, Vâlcea and Iași, withdrawals)
