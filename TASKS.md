@@ -39,7 +39,7 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [x] January (1 January 2027): the map and the statistics open on the newest year with at least five cases
 - [~] Tell Stop Femicidelor that the site counts the cases on their list and names them as the reason: the message
       is written (chat of 1 January 2027); the owner sends it
-- [ ] Owner: approve updating `main` with these changes
+- [x] Owner: approve updating `main` with these changes (live on the private site since 1 January 2027)
 - [ ] A limit of automatic publications per day, or a notice for every new case, since nobody reads the cases
       before they appear
 - [ ] Repository public or private (private: 2,000 minutes of Actions and 500 MB of backups a month); protect `main`
