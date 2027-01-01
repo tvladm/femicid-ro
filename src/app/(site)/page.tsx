@@ -22,7 +22,7 @@ export default async function HomePage() {
         range={data.range}
         coverageGaps={data.meta.coverageGaps}
       />
-      <RecentCases cases={data.cases.slice(0, RECENT_CASES_LIMIT)} lastUpdated={data.meta.lastUpdated} />
+      <RecentCases cases={data.cases.slice(0, RECENT_CASES_LIMIT)} />
       <MethodologyNote wide />
     </main>
   );

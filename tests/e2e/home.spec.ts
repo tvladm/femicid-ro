@@ -134,6 +134,24 @@ test.describe("homepage", () => {
     await expect(page).toHaveURL("/");
   });
 
+  test("a recent case has its date on the left and its publication under the headline", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/");
+    const section = page.locator("section[aria-labelledby=recente-titlu]");
+    await expect(section).not.toContainText("Actualizat la");
+    const row = section.locator("ol > li").first();
+    const link = row.getByRole("link");
+    await expect(link).toHaveCount(1);
+    const when = (await row.locator("time").boundingBox())!;
+    const headline = (await link.getByRole("heading").boundingBox())!;
+    const publication = (await link.locator("p").boundingBox())!;
+    expect(headline.x).toBeGreaterThan(when.x + when.width);
+    expect(Math.abs(publication.x - headline.x)).toBeLessThan(1);
+    expect(publication.y).toBeGreaterThanOrEqual(headline.y + headline.height);
+    const [popup] = await Promise.all([page.waitForEvent("popup"), link.locator("p").click()]);
+    await expect(popup.getByText("Articol fictiv — pagină demonstrativă")).toBeVisible();
+  });
+
   test("keyboard users can reach and open counties", async ({ page }) => {
     await page.goto("/");
     await page.getByLabel("Alege un județ").focus();

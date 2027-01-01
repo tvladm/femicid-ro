@@ -14,10 +14,10 @@ export function CaseDate({ item }: { item: PublicCase }) {
 }
 
 /** "publicat pe 3 mai 2025" — shown when there is no incident date. */
-export function PublishedOn({ date }: { date: string }) {
+export function PublishedOn({ date, startsLine = false }: { date: string; startsLine?: boolean }) {
   return (
     <span>
-      publicat pe{" "}
+      {startsLine ? "Publicat" : "publicat"} pe{" "}
       <time dateTime={date} className="whitespace-nowrap">{formatRomanianDate(date)}</time>
     </span>
   );
