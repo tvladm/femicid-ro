@@ -61,9 +61,7 @@ new deployment. Past visits cannot be counted. Limits checked on 1 January 2027:
 ## Stage 1 — private operation (recommended first)
 
 Run collection and review for real, without opening the public site yet.
-Public release still has blockers (help-page numbers verified against official
-sources, privacy page naming the host and reviewed, methodology criteria,
-contact address; see TASKS.md). Whether Vercel's free plan can password-protect
+Public release still has blockers (TASKS.md, "Public launch"). Whether Vercel's free plan can password-protect
 the production address is unclear in its own documentation, so the site gets
 its own switch:
 

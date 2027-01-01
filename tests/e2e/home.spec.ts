@@ -208,9 +208,15 @@ test.describe("other pages", () => {
     await expect(page.getByText("Știri pe surse și Știrile ProTV")).toBeInViewport();
   });
 
-  test("help page offers emergency numbers and a quick exit", async ({ page }) => {
+  test("help page offers the numbers of both countries and a quick exit", async ({ page }) => {
     await page.goto("/ajutor");
     await expect(page.locator('a[href="tel:112"]')).toBeVisible();
+    const numbers = (country: string) => page.getByRole("region", { name: country }).getByRole("link", { name: /^Sună la/ });
+    await expect(numbers("România")).toHaveText(["0800 500 333", "119"]);
+    await expect(numbers("Republica Moldova")).toHaveText(["0 8008 8008", "116 111"]);
+    // The number that is dialled is the one that is shown.
+    for (const link of await page.locator('main:visible a[href^="tel:"]').all())
+      expect(await link.getAttribute("href")).toBe(`tel:${(await link.innerText()).replace(/\s/g, "")}`);
     await expect(page.getByRole("button", { name: "Ieșire rapidă" })).toBeVisible();
   });
 

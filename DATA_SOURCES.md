@@ -130,12 +130,12 @@ fictional hosts (`*.fictiv.test`) served locally.
 
 ## Help page contact details
 
-`/ajutor` lists 112, 0800 500 333 (ANES, free, 24/7) and 119. During Phase 1 these
-could only be cross-checked against secondary sources (national news outlets,
-Council of Europe help-lines listing); the official sites (112.ro, anes.gov.ro,
-anpdca.ro) were unreachable from the build environment. **They must be verified
-against official sources before public release** (tracked in TASKS.md). Apart from 112 they
-are Romanian numbers; the page has none for the Republic of Moldova yet.
+`/ajutor` lists 112, which is the same in both countries, and two lines for each: 0800 500 333
+(ANES) and 119 in Romania, 0 8008 8008 (La Strada) and 116 111 (Telefonul Copilului) in the
+Republic of Moldova. All were checked on 1 January 2027 against the official sites of both
+countries, read through a web search, because the sites themselves cannot be opened from the
+build environment. The addresses are in TASKS.md, "Public launch"; check them again before the
+page changes.
 
 ## Methodology reference
 
