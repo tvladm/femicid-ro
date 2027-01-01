@@ -1,8 +1,7 @@
 "use client";
 
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next";
-import { usePathname } from "next/navigation";
-import { UNCOUNTED_PAGE, countedAddress } from "@/lib/config/visits";
+import { countedAddress } from "@/lib/config/visits";
 
 let counted = false;
 
@@ -16,6 +15,5 @@ function firstPage(event: BeforeSendEvent): BeforeSendEvent | null {
 
 /** Counts visits with Vercel Web Analytics: no cookies, and requests only to this site. */
 export function VisitCounter() {
-  if (usePathname() === UNCOUNTED_PAGE) return null;
   return <Analytics mode="production" beforeSend={firstPage} />;
 }

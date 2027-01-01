@@ -15,7 +15,7 @@ test.describe("access control", () => {
   test("public pages never set cookies, and the admin cookie is limited to /admin", async ({ browser }) => {
     const context = await browser.newContext();
     const page = await context.newPage();
-    for (const path of ["/", "/cazuri", "/statistici", "/ajutor"]) {
+    for (const path of ["/", "/cazuri", "/statistici", "/confidentialitate"]) {
       const response = await page.goto(path);
       expect(response?.headers()["set-cookie"]).toBeUndefined();
     }

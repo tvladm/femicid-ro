@@ -1,15 +1,18 @@
 import { Container } from "@/components/ui/Container";
 import { SiteLink } from "@/components/ui/SiteLink";
 import { Wordmark } from "./Wordmark";
-import { HELP_NAV } from "./navigation";
 
 const FOOTER_NAV = [
   { href: "/metodologie#surse", label: "Surse și corecturi" },
   { href: "/confidentialitate", label: "Confidențialitate" },
-  HELP_NAV,
 ];
 
-/** One quiet line: the wordmark, what the site is, and the pages that are not in the main menu. */
+/**
+ * The wordmark, what the site is, the pages that are not in the main menu, and
+ * one line for somebody who needs help. Its numbers were checked against
+ * official sources on 1 January 2027 (the addresses are in TASKS.md); check
+ * them again before changing them.
+ */
 export function SiteFooter({ demo }: { demo: boolean }) {
   return (
     <footer className="mt-24 sm:mt-28">
@@ -31,12 +34,27 @@ export function SiteFooter({ demo }: { demo: boolean }) {
             </ul>
           </nav>
         </div>
+        <p className="mt-6 text-[0.9375rem] leading-7 text-ink-2 lg:mt-4">
+          Ești în pericol? Sună la <PhoneLink number="112" />. Pentru violență domestică, linii gratuite:{" "}
+          <PhoneLink number="0800 500 333" /> (România), <PhoneLink number="0 8008 8008" /> (Republica Moldova).
+        </p>
         {demo && (
-          <p className="mt-5 text-[0.875rem] text-muted">
+          <p className="mt-4 text-[0.875rem] text-muted">
             Versiune demonstrativă. Toate cazurile, titlurile și publicațiile afișate sunt fictive.
           </p>
         )}
       </Container>
     </footer>
+  );
+}
+
+function PhoneLink({ number }: { number: string }) {
+  return (
+    <a
+      href={`tel:${number.replaceAll(" ", "")}`}
+      className="font-semibold whitespace-nowrap text-ink transition-colors duration-150 hover:text-accent"
+    >
+      {number}
+    </a>
   );
 }

@@ -27,13 +27,14 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
       answers the open points below (articles added directly to cases, Vâlcea and Iași, withdrawals)
 - [ ] Look at the site on a real phone
 - [ ] Rotate `FEMICID_SYNC_SECRET`: Vercel + redeploy, GitHub secret, Supabase Vault (`vault.update_secret`)
-- [ ] Open the official pages of the help numbers once (addresses below; they could only be read through a search)
+- [ ] Open the official pages of the three help numbers in the footer once (addresses below; they could only be
+      read through a search)
 
 ### Before the launch: decisions of the owner
 - [x] Hosting (1 January 2027): free at first; Vercel Pro with a spend limit in the month with much advertising
       (`docs/DEPLOYMENT.md`, "How many visitors the free plan holds"). The free plan is for non-commercial use only
 - [x] Counting visitors (1 January 2027): Vercel Web Analytics from the first public day, without cookies. Only the
-      first page of a visit is recorded, without searches and filters, and never /ajutor. /confidentialitate says so.
+      first page of a visit is recorded, without searches and filters. /confidentialitate says so.
       Still to do on the launch day: Enable in Vercel (`docs/DEPLOYMENT.md`, "Counting visitors")
 - [x] The Republic of Moldova (1 January 2027): stays visible without cases. It was hidden for a short time that
       day; the owner asked to have it back
@@ -41,9 +42,9 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [~] Tell Stop Femicidelor that the site counts the cases on their list and names them as the reason: the message
       is written (chat of 1 January 2027); the owner sends it
 - [x] Owner: approve updating `main` with these changes (live on the private site since 1 January 2027)
-- [x] Help numbers of the Republic of Moldova on /ajutor (1 January 2027; sources below): visitors from there
-      see its map, so they need its numbers too
-- [ ] Owner: approve updating `main` with these numbers
+- [x] The help page and its button (1 January 2027): removed, because help is not the purpose of the site. One line
+      in the footer keeps 112 and the free lines for domestic violence of both countries (sources below)
+- [ ] Owner: approve updating `main` without the help page
 - [ ] A limit of automatic publications per day, or a notice for every new case, since nobody reads the cases
       before they appear
 - [ ] Repository public or private (private: 2,000 minutes of Actions and 500 MB of backups a month); protect `main`
@@ -58,8 +59,6 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [ ] GitHub stops scheduled workflows after 60 days without a change in the repository: the nightly backup
       depends on them
 - [ ] Supabase: "Enforce SSL"; a read-only database role for the backup
-- [ ] Ask STS or ANES what somebody who cannot speak should do when calling 112, and write it on /ajutor (in the
-      Republic of Moldova: an SMS with the place, or the app 112MD, says 112.md)
 
 ### Checked and repaired on 1 January 2027
 - [x] Security review of the whole project: no way into `/admin`, no secret in the repository or its history, no
@@ -78,23 +77,15 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [x] The daily backup succeeded every day since 20 December; the restore was tested locally
 - [x] GitHub e-mails the owner when a run fails or the AI cannot work (`.github/workflows/sync.yml` fails then)
 - [x] Romanian pages for errors; `favicon.ico`; picture for shared links (`npm run share:image`)
-- [x] Help numbers against the official sites, read through a web search:
+- [x] Help numbers in the footer against the official sites, read through a web search. Romania:
       112 ([STS](https://sts.ro/en/servicii/despre-112/apeluri-la-112/)),
       0800 500 333 ([ANES](https://anes.gov.ro/asistenta-pentru-victime/call-center/),
-      [European e-Justice Portal](https://e-justice.europa.eu/topics/your-rights/victims-crime/victims-rights-country/5-my-rights-support-and-assistance/ro_en)),
-      119 ([copii.gov.ro](https://copii.gov.ro/1/suna-gratuit-si-confidential-la-119-numar-unic-national-pentru-copii/),
-      [servicii publice](https://serviciipublice.gov.ro/serviciu/numarul-unic-national-pentru-copii-119)). The text about
-      protection orders agrees with [Legea 217/2003](https://legislatie.just.ro/public/detaliidocument/44014) and the
-      [Romanian Police](https://politiaromana.ro/ro/prevenire/violenta-domestica/ordinul-de-protectie-provizoriu)
-- [x] The same for the Republic of Moldova:
+      [European e-Justice Portal](https://e-justice.europa.eu/topics/your-rights/victims-crime/victims-rights-country/5-my-rights-support-and-assistance/ro_en)).
+      Republic of Moldova:
       112 ([Serviciul 112](https://112.md/cand-apelam-112/), [MAI](https://mai.gov.md/ro/node/8520)),
       0 8008 8008 ([ANPCV](https://anpcv.gov.md/en),
       [ARI, November 2026](https://www.bri.gov.md/ro/content/ari-instruie%C8%99te-mediatorii-comunitari-s%C4%83-%C3%AEndrume-persoanele-afectate-de-violen%C8%9Ba-%C3%AEn-familie),
-      [La Strada](https://lastrada.md/)),
-      116 111 ([MMPS, June 2026](https://social.gov.md/comunicare/comunicate/serviciul-telefonul-copilului-implineste-12-ani-de-activitate-in-republica-moldova/),
-      [Telefonul Copilului](https://telefonulcopilului.md/despre-noi/)); protection orders:
-      [Legea 45/2007](https://www.legis.md/cautare/getResults?doc_id=110200&lang=ro),
-      [Police](https://politia.md/ro/content/politia-obligata-sa-dispuna-imediat-eliberarea-ordinului-de-restrictie-urgenta-intru)
+      [La Strada](https://lastrada.md/))
 - [x] [Legea nr. 53/2026](https://legislatie.just.ro/Public/DetaliiDocumentAfis/309755) on femicide, in force since 26
       April 2026, is named on /metodologie with what it counts differently (any intentional killing of a woman)
 - [x] /confidentialitate rewritten: who receives which data, how long it is kept, who answers for the site
@@ -131,7 +122,8 @@ The steps of the day itself are in `docs/DEPLOYMENT.md`, "Stage 2".
 - [x] "Cele mai recente cazuri" (8, newest first, incident vs publication date distinguished)
 - [x] Transparency note ("Despre aceste date") and restrained footer
 - [x] Intentional placeholder pages: /cazuri, /statistici, /despre (replaced in Phase 2)
-- [x] /ajutor with emergency numbers, protection-order note, quick-exit button and privacy explanation
+- [x] /ajutor with emergency numbers, protection-order note, quick-exit button and privacy explanation (removed on
+      1 January 2027 at the owner's request)
 - [x] Deterministic fictional dataset (135 cases, 228 articles, 2024–2026) + local stand-in article pages
 - [x] Demo mode explicit (`FEMICID_DATA_SOURCE`), production build fails if unset
 - [x] noindex/robots disallow outside indexable production; sitemap only with configured domain

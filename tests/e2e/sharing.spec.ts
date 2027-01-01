@@ -9,7 +9,6 @@ const PAGES: [path: string, title: string, canonical: string | null][] = [
   ["/statistici?judet=cluj", "Statistici — Femicid România", null],
   ["/metodologie", "Metodologie — Femicid România", "/metodologie"],
   ["/confidentialitate", "Confidențialitate — Femicid România", "/confidentialitate"],
-  ["/ajutor", "Ai nevoie de ajutor? — Femicid România", "/ajutor"],
 ];
 
 test.describe("shared links", () => {

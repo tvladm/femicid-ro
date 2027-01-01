@@ -2,11 +2,11 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { SiteLink } from "@/components/ui/SiteLink";
 import { Wordmark } from "./Wordmark";
-import { HELP_NAV, PRIMARY_NAV, isActivePath } from "./navigation";
+import { PRIMARY_NAV, isActivePath } from "./navigation";
 
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
@@ -49,7 +49,7 @@ export function SiteHeader() {
       <Container wide className="flex h-[var(--header-height)] items-center justify-between gap-3">
         <Wordmark />
 
-        <nav aria-label="Navigație principală" className="hidden lg:block">
+        <nav aria-label="Navigație principală" className="hidden md:block">
           <ul className="flex items-center gap-10">
             {PRIMARY_NAV.map((item) => {
               const active = isActivePath(pathname, item.href);
@@ -70,35 +70,24 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        <div className="flex items-center gap-4 max-[22.99rem]:gap-2 xs:gap-9 lg:gap-0">
-          <SiteLink
-            href={HELP_NAV.href}
-            aria-current={isActivePath(pathname, HELP_NAV.href) ? "page" : undefined}
-            className="inline-flex h-[2.375rem] items-center gap-2 rounded-full bg-accent-dark pr-2.5 pl-3 text-[0.8125rem] whitespace-nowrap text-white transition-colors duration-150 hover:bg-accent-deep focus-visible:rounded-full md:h-12 md:gap-3 md:pr-[1.125rem] md:pl-[1.4375rem] md:text-[1rem]"
-          >
-            <span className="max-[22.49rem]:hidden">{HELP_NAV.label}</span>
-            <span className="hidden max-[22.49rem]:inline">Ajutor</span>
-            <ArrowUpRight aria-hidden strokeWidth={1.75} className="size-[0.9375rem] md:size-[1.125rem]" />
-          </SiteLink>
-          <button
-            ref={buttonRef}
-            type="button"
-            className="-mr-2.5 inline-flex size-11 items-center justify-center rounded-full text-ink lg:hidden"
-            aria-expanded={menuOpen}
-            aria-controls={menuId}
-            aria-label={menuOpen ? "Închide meniul" : "Deschide meniul"}
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            {menuOpen ? (
-              <X aria-hidden strokeWidth={1.75} className="size-6" />
-            ) : (
-              <Menu aria-hidden strokeWidth={1.75} className="size-6" />
-            )}
-          </button>
-        </div>
+        <button
+          ref={buttonRef}
+          type="button"
+          className="-mr-2.5 inline-flex size-11 items-center justify-center rounded-full text-ink md:hidden"
+          aria-expanded={menuOpen}
+          aria-controls={menuId}
+          aria-label={menuOpen ? "Închide meniul" : "Deschide meniul"}
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          {menuOpen ? (
+            <X aria-hidden strokeWidth={1.75} className="size-6" />
+          ) : (
+            <Menu aria-hidden strokeWidth={1.75} className="size-6" />
+          )}
+        </button>
       </Container>
 
-      <div id={menuId} hidden={!menuOpen} className="absolute inset-x-4 top-[calc(100%-0.25rem)] sm:right-8 sm:left-auto sm:w-80 lg:hidden">
+      <div id={menuId} hidden={!menuOpen} className="absolute inset-x-4 top-[calc(100%-0.25rem)] sm:right-8 sm:left-auto sm:w-80 md:hidden">
         <nav
           aria-label="Navigație principală (mobil)"
           className="rounded-lg border border-line bg-surface px-6 py-2 shadow-[var(--shadow-float)]"

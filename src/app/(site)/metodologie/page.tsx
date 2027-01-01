@@ -269,7 +269,7 @@ export default async function MethodologyPage() {
           ) : (
             "Datele de contact vor fi publicate aici înainte de lansare."
           )}{" "}
-          Dacă ești în pericol, sună la 112 sau vezi pagina <SiteLink href="/ajutor">Ai nevoie de ajutor?</SiteLink>
+          Dacă ești în pericol, sună la 112.
         </p>
       </ArticleDetails>
 

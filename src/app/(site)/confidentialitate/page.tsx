@@ -77,7 +77,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           Vizitatorii sunt deosebiți printr-un cod calculat din datele cererii, care expiră după o zi. Statisticile nu conțin adresa IP și nici
-          celelalte pagini pe care le citești. Vizitele la pagina <SiteLink href="/ajutor">Ai nevoie de ajutor?</SiteLink> nu sunt numărate.
+          celelalte pagini pe care le citești.
         </p>
         <p>
           Filtrele alese în arhivă și în statistici sunt scrise în adresa paginii, ca să poți trimite linkul mai departe. Fișierul CSV din
@@ -89,10 +89,6 @@ export default function PrivacyPage() {
         </p>
         <p>
           Articolele se deschid într-o filă nouă, iar celălalt site nu află de pe ce pagină ai venit. Acolo se aplică regulile acelui site.
-        </p>
-        <p>
-          Pagina de ajutor nu cere nicio informație. Butonul „Ieșire rapidă” deschide un site neutru, dar nu șterge istoricul browserului. O
-          fereastră privată (incognito) este mai sigură.
         </p>
       </ArticleSection>
 

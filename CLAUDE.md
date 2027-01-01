@@ -175,8 +175,7 @@ phones. All UI text in Romanian with comma-below ș/ț; code and docs in English
   a fictional marker, links only to `/demonstrativ/articol/*`. Unit tests enforce this.
 - No victim photos, addresses, minors' details, or personal profiles. No tracking. Visits are counted with
   Vercel Web Analytics (owner's decision, 1 January 2027): only the first page of a visit, without its
-  query string, and nothing at all on `/ajutor` (`src/lib/config/visits.ts`; /confidentialitate says the
-  same, keep both in step). Public pages set no cookies (the only exception is the signed
+  query string (`src/lib/config/visits.ts`; /confidentialitate says the same, keep both in step). Public pages set no cookies (the only exception is the signed
   admin preview cookie, set from /admin while the site is private); admin
   cookies are scoped to `/admin`.
 - Never store full article text (only metadata, content hash, verified short quotes,
@@ -202,6 +201,7 @@ phones. All UI text in Romanian with comma-below ș/ț; code and docs in English
   for the site) are optional while the site is private, and pages say when they are missing.
 - Demo data changes: add new random draws via a separate PRNG stream in
   `scripts/generate-demo-data.ts`, so existing counts (asserted in tests) stay stable.
-- Help-page phone numbers were checked against official sources on 1 January 2027 (the addresses are
-  in TASKS.md); check them again before changing that page.
+- No help page and no help button (owner's decision, 1 January 2027: not the purpose of the site). The
+  footer keeps one line with 112 and the free lines for domestic violence of both countries, checked
+  against official sources that day (the addresses are in TASKS.md); check them again before changing it.
 - Never commit secrets; configuration is documented in `.env.example`.

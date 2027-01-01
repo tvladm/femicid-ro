@@ -128,14 +128,13 @@ fetched by `FemicidBot` only when robots.txt allows it, with pauses between
 requests to the same site; paywalls are never bypassed. Tests use only
 fictional hosts (`*.fictiv.test`) served locally.
 
-## Help page contact details
+## Help numbers in the footer
 
-`/ajutor` lists 112, which is the same in both countries, and two lines for each: 0800 500 333
-(ANES) and 119 in Romania, 0 8008 8008 (La Strada) and 116 111 (Telefonul Copilului) in the
-Republic of Moldova. All were checked on 1 January 2027 against the official sites of both
-countries, read through a web search, because the sites themselves cannot be opened from the
-build environment. The addresses are in TASKS.md, "Public launch"; check them again before the
-page changes.
+Every page ends with 112, which is the same in both countries, and the free lines for domestic
+violence: 0800 500 333 (ANES) in Romania and 0 8008 8008 (La Strada) in the Republic of Moldova.
+They were checked on 1 January 2027 against the official sites of both countries, read through a
+web search, because the sites themselves cannot be opened from the build environment. The
+addresses are in TASKS.md, "Public launch"; check them again before the line changes.
 
 ## Methodology reference
 

@@ -11,8 +11,6 @@ export const PRIMARY_NAV: readonly NavItem[] = [
   { href: "/metodologie", label: "Metodologie" },
 ];
 
-export const HELP_NAV: NavItem = { href: "/ajutor", label: "Ai nevoie de ajutor?" };
-
 export function isActivePath(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/" || pathname === "/moldova";
   return pathname === href || pathname.startsWith(`${href}/`);

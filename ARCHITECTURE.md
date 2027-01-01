@@ -14,7 +14,7 @@ Phase 4 adds article discovery and analysis feeding a human review queue
 ```
 app/layout.tsx              html/body, fonts, skip link (no site chrome)
 app/(site)/layout.tsx       SiteChrome: DemoNotice · SiteHeader · SiteFooter
-app/(site)/…                public pages: / /cazuri /statistici /metodologie /confidentialitate /ajutor
+app/(site)/…                public pages: / /cazuri /statistici /metodologie /confidentialitate
                             /demonstrativ/articol/[id]; /despre redirects to /metodologie
 app/admin/layout.tsx        admin chrome (noindex), AdminNav; "unavailable" without DB/Auth config
 app/admin/…                 sign-in + MFA flow, overview, cases, journal, administrators, settings
@@ -113,8 +113,8 @@ Homepage:
 **Visits** are counted with Vercel Web Analytics (owner's decision, 1 January 2027), in
 `VisitCounter` at the end of the public layout, and only on the real site once it is open
 (`countsVisits`). `src/lib/config/visits.ts` decides what may be sent: the first page of a visit,
-without its query string (searches, filters). `/ajutor` is never counted and does not load the
-script, and a page opened from another page of the site belongs to a visit that is already counted.
+without its query string (searches, filters); a page opened from another page of the site belongs
+to a visit that is already counted.
 There are no cookies, and the browser talks only to this site's own address
 (`/_vercel/insights/*`), which the content security policy allows already. `/confidentialitate`
 describes exactly this. What the numbers mean: `docs/DEPLOYMENT.md`.
