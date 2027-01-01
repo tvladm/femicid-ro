@@ -62,5 +62,5 @@ async function adminProxy(request: NextRequest) {
 
 export const config = {
   // Everything except build assets and icons (needed by the admin area too).
-  matcher: ["/((?!_next/static|_next/image|icon.svg|apple-icon.png).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png).*)"],
 };

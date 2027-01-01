@@ -33,7 +33,7 @@ test.describe("Republic of Moldova", () => {
     await expect(page.getByRole("button", { name: "Chișinău: niciun caz adăugat încă" })).toBeVisible();
 
     await expect(page.getByText("Pentru 2026 nu am adăugat încă niciun caz din Republica Moldova.")).toBeVisible();
-    await expect(page.getByText("Abia începem să adunăm cazurile.")).toBeVisible();
+    await expect(page.getByText("Urmează să adunăm cazurile și de aici.")).toBeVisible();
     await choosePeriod(page, "Toți anii");
     await expect(page.getByText("Nu am adăugat încă niciun caz din Republica Moldova.")).toBeVisible();
     await choosePeriod(page, "2025");

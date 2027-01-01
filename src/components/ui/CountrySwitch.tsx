@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { COUNTRIES, type CountryKey } from "@/lib/geography/countries";
+import { SiteLink } from "./SiteLink";
 
 interface CountrySwitchProps {
   current: CountryKey;
@@ -19,7 +19,7 @@ export function CountrySwitch({ current, hrefs, onChange }: CountrySwitchProps) 
       <ul className="inline-flex max-w-full gap-0.5 rounded-full bg-tint p-[0.3125rem] max-md:bg-tint-strong md:gap-1.5">
         {Object.values(COUNTRIES).map(({ key, name }) => (
           <li key={key}>
-            <Link
+            <SiteLink
               href={hrefs[key]}
               scroll={false}
               prefetch={onChange ? false : undefined}
@@ -36,7 +36,7 @@ export function CountrySwitch({ current, hrefs, onChange }: CountrySwitchProps) 
               }`}
             >
               {name}
-            </Link>
+            </SiteLink>
           </li>
         ))}
       </ul>

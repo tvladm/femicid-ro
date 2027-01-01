@@ -1,4 +1,4 @@
-import { RELATIONSHIPS, type AgeGroupKey, type RelationshipKey } from "@/lib/classification/categories";
+import { RELATIONSHIPS, getAgeGroup, type AgeGroupKey, type RelationshipKey } from "@/lib/classification/categories";
 import { ROMANIAN_MONTHS } from "@/lib/formatting/dates";
 import { CASE_NOUN, VICTIM_NOUN, formatNumber, formatQuantity } from "@/lib/formatting/plural";
 import { COUNTRIES, getRegion, type CountryKey, type RegionCode } from "@/lib/geography/countries";
@@ -115,17 +115,6 @@ export function countyFinding(
   return { text: atMost(max, `într-un ${noun.one}`), named: new Set() };
 }
 
-/** Age groups as they read in a sentence. */
-const AGE_PHRASE: Record<Exclude<AgeGroupKey, "unknown">, string> = {
-  under18: "sub 18 ani",
-  "18-24": "între 18 și 24 de ani",
-  "25-34": "între 25 și 34 de ani",
-  "35-44": "între 35 și 44 de ani",
-  "45-54": "între 45 și 54 de ani",
-  "55-64": "între 55 și 64 de ani",
-  "65plus": "65 de ani sau mai mult",
-};
-
 /** Names the largest group only with enough known ages, and never minors. */
 export function ageFinding(ages: Distribution<AgeGroupKey>): Finding<AgeGroupKey> {
   if (ages.total === 0) return { text: "Nu știm câte victime au fost.", named: new Set() };
@@ -141,7 +130,7 @@ export function ageFinding(ages: Distribution<AgeGroupKey>): Finding<AgeGroupKey
           : `Știm vârsta pentru ${formatNumber(ages.known)} din cele ${formatQuantity(ages.total, VICTIM_NOUN)}.`;
   const top = ages.known >= MIN_KNOWN_AGES ? largestCategory(ages, "unknown") : null;
   if (!top || top.key === "under18" || top.key === "unknown") return { text: coverage, named: new Set() };
-  return { text: `Cele mai multe victime aveau ${AGE_PHRASE[top.key]}. ${coverage}`, named: new Set([top.key]) };
+  return { text: `Grupa de vârstă cu cele mai multe victime: ${getAgeGroup(top.key).label}. ${coverage}`, named: new Set([top.key]) };
 }
 
 const PARTNERS: ReadonlySet<RelationshipKey> = new Set(RELATIONSHIPS.filter((r) => r.intimatePartner).map((r) => r.key));
@@ -154,7 +143,7 @@ const PARTNERS: ReadonlySet<RelationshipKey> = new Set(RELATIONSHIPS.filter((r) 
 export function relationshipFinding(partner: TriStateCount, narrowScope: boolean): Finding<RelationshipKey> {
   const { yes, no } = partner;
   const known = yes + no;
-  if (known === 0) return { text: "Nu știm relația dintre autor și victimă în niciun caz.", named: new Set() };
+  if (known === 0) return { text: "Nu știm relația dintre autor și victimă.", named: new Set() };
   if (narrowScope && known < SMALL_COUNT_THRESHOLD) {
     return { text: "Sunt prea puține cazuri cu informație ca să arătăm cifra exactă.", named: new Set() };
   }

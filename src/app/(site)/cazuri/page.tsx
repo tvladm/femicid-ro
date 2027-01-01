@@ -1,16 +1,16 @@
-import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { ArchiveExplorer } from "@/components/archive/ArchiveExplorer";
 import { ArchiveHeader } from "@/components/archive/ArchiveHeader";
 import { Container } from "@/components/ui/Container";
 import { archiveHref } from "@/lib/archive/filters";
+import { pageMetadata } from "@/lib/config/page-metadata";
 import { getPublishedData } from "@/lib/data/published";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Cazuri",
   description:
     "Arhiva cazurilor de femicid documentate în România, cu sursele publice originale. Căutare și filtrare după județ, an, lună și alte criterii.",
-};
+});
 
 export default async function CasesPage({ searchParams }: PageProps<"/cazuri">) {
   const { meta, cases, today } = await getPublishedData();

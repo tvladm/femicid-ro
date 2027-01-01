@@ -345,7 +345,7 @@ export const ADDITIONAL_INDICATORS = [
   },
   {
     key: "previousViolence",
-    label: "Violență domestică raportată anterior",
+    label: "Violență domestică anterioară",
     value: (c: PublicCase) => c.previousViolenceReported,
   },
   {
@@ -355,7 +355,7 @@ export const ADDITIONAL_INDICATORS = [
   },
   {
     key: "previousThreats",
-    label: "Amenințări documentate anterior",
+    label: "Amenințări anterioare",
     value: (c: PublicCase) => c.previousThreatsDocumented,
   },
 ] as const;

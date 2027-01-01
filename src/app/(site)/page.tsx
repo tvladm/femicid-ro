@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
 import { MethodologyNote } from "@/components/cases/MethodologyNote";
 import { RecentCases } from "@/components/cases/RecentCases";
 import { RomaniaExplorer } from "@/components/map/RomaniaExplorer";
 import { getHomepageData } from "@/lib/data/homepage";
+
+/** Title and description come from the layout. */
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const RECENT_CASES_LIMIT = 6;
 

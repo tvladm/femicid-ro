@@ -49,4 +49,16 @@ describe("production configuration check", () => {
     expect(fails({ ...GOOD, FEMICID_AI_PROVIDER: "anthropic" })[0]).toContain("ANTHROPIC_API_KEY");
     expect(fails({ ...GOOD, FEMICID_SYNC_MAX_SECONDS: "400" })[0]).toContain("280");
   });
+
+  it("names what a public site still lacks", () => {
+    const warnings = (env: Record<string, string | undefined>) =>
+      checkProductionEnv({ ...GOOD, FEMICID_SITE_MODE: undefined, FEMICID_ALLOW_INDEXING: "true", ...env })
+        .filter((r) => r.level === "warn")
+        .map((r) => r.message.split(" ")[0]);
+    expect(warnings({})).toEqual(expect.arrayContaining(["FEMICID_CONTACT_EMAIL", "FEMICID_OPERATOR_NAME"]));
+    const complete = warnings({ FEMICID_CONTACT_EMAIL: "contact@fictiv.test", FEMICID_OPERATOR_NAME: "Asociația Fictivă" });
+    expect(complete).not.toContain("FEMICID_CONTACT_EMAIL");
+    expect(complete).not.toContain("FEMICID_OPERATOR_NAME");
+    expect(checkProductionEnv(GOOD).map((r) => r.message).join(" ")).not.toContain("FEMICID_OPERATOR_NAME");
+  });
 });

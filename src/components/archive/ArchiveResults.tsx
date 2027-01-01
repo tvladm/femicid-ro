@@ -175,7 +175,9 @@ function ArchiveCaseItem({ item }: { item: PublicCase }) {
 
 /**
  * Known classifications only; unknown values are left out of the list rather
- * than shown as negatives. Ages appear as groups, never exact values.
+ * than shown as negatives. Ages appear as groups, never exact values. Next to
+ * the place and the date a relationship can point to one person, who is often
+ * only a suspect, so nobody is called the perpetrator here.
  */
 function caseDetails(item: PublicCase): [string, string][] {
   const out: [string, string][] = [];
@@ -184,7 +186,7 @@ function caseDetails(item: PublicCase): [string, string][] {
   if (knownAges.length > 0) {
     out.push([item.victimAgeGroups.length > 1 ? "Victimele" : "Victima", knownAges.map((g) => getAgeGroup(g).label).join(", ")]);
   }
-  if (item.relationship) out.push(["Autorul", getRelationship(item.relationship).label.toLowerCase()]);
+  if (item.relationship) out.push(["Relația cu victima", getRelationship(item.relationship).label.toLowerCase()]);
   return out;
 }
 

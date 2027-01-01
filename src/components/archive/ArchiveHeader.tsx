@@ -19,7 +19,7 @@ export function ArchiveHeader({ country, pending, lastUpdated, hrefs, onCountryC
       <h1 className="title-page mt-6 md:mt-8">Toate cazurile</h1>
       <p className="mt-4 max-w-[39rem] text-[1.0625rem] leading-7 text-ink-2 md:mt-6 md:text-[1.125rem]">
         {pending ? (
-          `Abia începem să adunăm cazurile din ${COUNTRIES[country].name}. Arhiva se va completa treptat.`
+          `Urmează să adunăm cazurile din ${COUNTRIES[country].name}. Arhiva se va completa treptat.`
         ) : (
           <>
             Fiecare rând este un incident. Titlul deschide articolul original.

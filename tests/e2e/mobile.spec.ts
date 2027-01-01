@@ -16,6 +16,19 @@ test.describe("mobile", () => {
     });
   }
 
+  test("the header fits every phone width", async ({ page }) => {
+    for (const width of [320, 340, 352, 360, 368, 375, 412, 430]) {
+      await page.setViewportSize({ width, height: 740 });
+      await page.goto("/ajutor");
+      const menu = (await page.getByRole("button", { name: "Deschide meniul" }).boundingBox())!;
+      const help = (await page.getByRole("banner").getByRole("link", { name: /jutor/ }).boundingBox())!;
+      const home = (await page.getByRole("banner").getByRole("link", { name: /pagina principală/ }).boundingBox())!;
+      expect(menu.x + menu.width, `menu at ${width}px`).toBeLessThanOrEqual(width);
+      expect(help.x - (home.x + home.width), `gap at ${width}px`).toBeGreaterThanOrEqual(10);
+      expect(menu.x - (help.x + help.width), `gap at ${width}px`).toBeGreaterThanOrEqual(6);
+    }
+  });
+
   test("tapping a county opens a bottom sheet that can be closed", async ({ page }) => {
     await page.goto("/");
     const path = page.locator('path[data-county="CJ"]');

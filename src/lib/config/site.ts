@@ -88,3 +88,12 @@ export function getContactEmail(): string | null {
   if (!EMAIL.test(raw)) throw new Error(`FEMICID_CONTACT_EMAIL is not a valid e-mail address: "${raw}"`);
   return raw;
 }
+
+/**
+ * The person or organisation responsible for the site and its data
+ * (FEMICID_OPERATOR_NAME), as the owner wants it published. Without it, the
+ * privacy page says that it is a draft.
+ */
+export function getOperatorName(): string | null {
+  return process.env.FEMICID_OPERATOR_NAME?.trim() || null;
+}

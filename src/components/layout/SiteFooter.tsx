@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Container } from "@/components/ui/Container";
+import { SiteLink } from "@/components/ui/SiteLink";
 import { Wordmark } from "./Wordmark";
 import { HELP_NAV } from "./navigation";
 
@@ -23,9 +23,9 @@ export function SiteFooter({ demo }: { demo: boolean }) {
             <ul className="flex flex-wrap gap-x-8 gap-y-3 text-[0.9375rem]">
               {FOOTER_NAV.map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href} className="text-ink-2 transition-colors duration-150 hover:text-accent">
+                  <SiteLink href={item.href} className="text-ink-2 transition-colors duration-150 hover:text-accent">
                     {item.label}
-                  </Link>
+                  </SiteLink>
                 </li>
               ))}
             </ul>

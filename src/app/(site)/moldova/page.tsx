@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import { MethodologyNote } from "@/components/cases/MethodologyNote";
 import { MoldovaExplorer } from "@/components/map/MoldovaExplorer";
+import { pageMetadata } from "@/lib/config/page-metadata";
 import { getHomepageData } from "@/lib/data/homepage";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Harta cazurilor de femicid din Republica Moldova",
   description: "Harta pe raioane a cazurilor de femicid documentate în Republica Moldova.",
-};
+  canonical: "/moldova",
+});
 
 export default async function MoldovaPage() {
   const data = await getHomepageData("md");

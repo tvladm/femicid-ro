@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Container } from "@/components/ui/Container";
+import { SiteLink } from "@/components/ui/SiteLink";
 import { Wordmark } from "./Wordmark";
 import { HELP_NAV, PRIMARY_NAV, isActivePath } from "./navigation";
 
@@ -55,7 +55,7 @@ export function SiteHeader() {
               const active = isActivePath(pathname, item.href);
               return (
                 <li key={item.href}>
-                  <Link
+                  <SiteLink
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={`relative block py-2 text-[1.0625rem] leading-6 tracking-[-0.018em] transition-colors duration-150 after:absolute after:inset-x-0 after:top-full after:h-0.5 ${
@@ -63,23 +63,23 @@ export function SiteHeader() {
                     }`}
                   >
                     {item.label}
-                  </Link>
+                  </SiteLink>
                 </li>
               );
             })}
           </ul>
         </nav>
 
-        <div className="flex items-center gap-4 xs:gap-9 lg:gap-0">
-          <Link
+        <div className="flex items-center gap-4 max-[22.99rem]:gap-2 xs:gap-9 lg:gap-0">
+          <SiteLink
             href={HELP_NAV.href}
             aria-current={isActivePath(pathname, HELP_NAV.href) ? "page" : undefined}
             className="inline-flex h-[2.375rem] items-center gap-2 rounded-full bg-accent-dark pr-2.5 pl-3 text-[0.8125rem] whitespace-nowrap text-white transition-colors duration-150 hover:bg-accent-deep focus-visible:rounded-full md:h-12 md:gap-3 md:pr-[1.125rem] md:pl-[1.4375rem] md:text-[1rem]"
           >
-            <span className="max-[21.99rem]:hidden">{HELP_NAV.label}</span>
-            <span className="hidden max-[21.99rem]:inline">Ajutor</span>
+            <span className="max-[22.49rem]:hidden">{HELP_NAV.label}</span>
+            <span className="hidden max-[22.49rem]:inline">Ajutor</span>
             <ArrowUpRight aria-hidden strokeWidth={1.75} className="size-[0.9375rem] md:size-[1.125rem]" />
-          </Link>
+          </SiteLink>
           <button
             ref={buttonRef}
             type="button"
@@ -108,14 +108,14 @@ export function SiteHeader() {
               const active = isActivePath(pathname, item.href);
               return (
                 <li key={item.href}>
-                  <Link
+                  <SiteLink
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     onClick={() => setMenuOpen(false)}
                     className={`flex min-h-14 items-center text-[1.125rem] ${active ? "font-bold text-accent" : "text-ink"}`}
                   >
                     {item.label}
-                  </Link>
+                  </SiteLink>
                 </li>
               );
             })}

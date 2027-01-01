@@ -48,7 +48,7 @@ test.describe("cases archive", () => {
     await expect(page).toHaveURL(/\/cazuri\?tara=moldova&an=2025$/);
     await expect(country("Republica Moldova")).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("heading", { level: 1, name: "Toate cazurile" })).toBeVisible();
-    await expect(page.getByText("Abia începem să adunăm cazurile din Republica Moldova.")).toBeVisible();
+    await expect(page.getByText("Urmează să adunăm cazurile din Republica Moldova.")).toBeVisible();
     await expect(page.getByText("Niciun caz adăugat încă")).toBeVisible();
     await expect(page.locator(heading)).toHaveCount(0);
 
@@ -68,9 +68,9 @@ test.describe("cases archive", () => {
     await page.goto("/cazuri");
     const more = page.getByRole("button", { name: "Mai multe filtre" });
     await expect(more).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByLabel("Mediu de rezidență")).toBeHidden();
+    await expect(page.getByLabel("Urban sau rural")).toBeHidden();
     await more.click();
-    await page.getByLabel("Mediu de rezidență").selectOption("rural");
+    await page.getByLabel("Urban sau rural").selectOption("rural");
     await expect(page).toHaveURL(/\?mediu=rural$/);
 
     // A shared link names the filter above the results, also while the section is closed.

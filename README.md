@@ -134,14 +134,14 @@ demo-only preview:
 
 A demo preview needs no database; `/admin` then explains that the admin area is
 not configured. A deployment with the database follows the steps in
-[`docs/DATABASE.md`](docs/DATABASE.md#production-setup-when-approved--not-done-yet).
+[`docs/DATABASE.md`](docs/DATABASE.md#production-setup).
 
 ## Project structure
 
 ```
 data/geography/source/     Raw boundary subset (Natural Earth, public domain)
 public/geography/          Optimized TopoJSON (WGS84) for future consumers
-scripts/                   build-geography.mjs, generate-demo-data.ts, admin.ts (accounts),
+scripts/                   build-geography.mjs, build-share-image.mjs, generate-demo-data.ts, admin.ts (accounts),
                            db-import-demo.ts, e2e-admin-setup.ts, sync.ts (scheduled sync)
 supabase/                  config, migrations, local seed, Romanian auth e-mail templates
 src/app/(site)/            Public routes: / /moldova /cazuri /statistici /metodologie /confidentialitate /ajutor
@@ -151,7 +151,7 @@ src/app/api/sync/          Scheduled synchronization endpoint (bearer secret)
 src/app/                   Root layout, icons, robots, sitemap, 404
 src/proxy.ts               Session refresh + no-store/noindex for /admin
 src/components/layout/     Header, footer, wordmark, demo notice, article page layout
-src/components/ui/         Page container, country switch, pill buttons, line of choices, select
+src/components/ui/         Page container, links between pages, country switch, pill buttons, line of choices, select
 src/components/map/        Map, tooltip, popover, bottom sheet, legend, period selector, county list
 src/components/archive/    Archive explorer, search, filters, results, pagination
 src/components/statistics/ Statistics explorer, one panel per tab, column and bar charts, data tables

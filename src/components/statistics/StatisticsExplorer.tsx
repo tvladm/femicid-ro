@@ -166,7 +166,7 @@ export function StatisticsExplorer({ cases, coverageStart, coverageGaps, cutoff,
         </>
       ) : (
         <p className="mt-6 max-w-[40rem] text-[1.0625rem] leading-7 text-ink-2 md:text-[1.125rem]">
-          Abia începem să adunăm cazurile din {countryName}. Statisticile vor apărea aici odată cu primele cazuri. Absența cazurilor
+          Urmează să adunăm cazurile din {countryName}. Statisticile vor apărea aici odată cu primele cazuri. Absența cazurilor
           documentate nu înseamnă că astfel de incidente nu au avut loc.
         </p>
       )}

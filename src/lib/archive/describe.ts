@@ -28,8 +28,8 @@ export function activeFilterTags(f: ArchiveFilters): ActiveFilterTag[] {
   }
   if (f.age) tags.push({ label: `Vârsta victimei: ${getAgeGroup(f.age).label}`, clears: { age: null } });
   if (f.relationship)
-    tags.push({ label: `Relația cu autorul: ${getRelationship(f.relationship).label}`, clears: { relationship: null } });
-  if (f.area) tags.push({ label: getArea(f.area).key === "unknown" ? "Mediu: informație indisponibilă" : getArea(f.area).label, clears: { area: null } });
+    tags.push({ label: `Relația cu victima: ${getRelationship(f.relationship).label}`, clears: { relationship: null } });
+  if (f.area) tags.push({ label: getArea(f.area).key === "unknown" ? "Mediu: nu se știe" : getArea(f.area).label, clears: { area: null } });
   return tags;
 }
 

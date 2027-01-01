@@ -7,7 +7,7 @@ import type { AreaType, PerpetratorRelationship } from "@/types/case";
  */
 
 /** Label for information that sources do not report (never read as "no"). */
-export const UNKNOWN_LABEL = "Informație indisponibilă";
+export const UNKNOWN_LABEL = "Nu se știe";
 
 // ---------------------------------------------------------------------------
 // Victim age groups

@@ -1,16 +1,17 @@
-import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArticleBox, ArticleDetails, ArticlePage, ArticleSection, type TocItem } from "@/components/layout/ArticlePage";
-import { getContactEmail } from "@/lib/config/site";
+import { SiteLink } from "@/components/ui/SiteLink";
+import { pageMetadata } from "@/lib/config/page-metadata";
+import { getContactEmail, getOperatorName } from "@/lib/config/site";
 import { getPublishedData } from "@/lib/data/published";
 import { formatRomanianDate } from "@/lib/formatting/dates";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Metodologie",
   description:
     "Cum numără Femicid România cazurile: ce este un caz, ce dată folosim, ce numărăm ca femicid, cum găsim cazurile și ce limite au cifrele.",
-};
+  canonical: "/metodologie",
+});
 
 /** Primary reference for the definition (verified title, publishers, year). */
 const UN_FRAMEWORK = {
@@ -18,6 +19,9 @@ const UN_FRAMEWORK = {
     "Statistical framework for measuring the gender-related killings of women and girls (also referred to as “femicide/feminicide”)",
   url: "https://www.unodc.org/documents/data-and-analysis/statistics/Statistical_framework_femicide_2022.pdf",
 };
+
+/** Official text; checked on 1 January 2027 through a search of the site and the report of G4Media. */
+const LAW_URL = "https://legislatie.just.ro/Public/DetaliiDocumentAfis/309755";
 
 /** `automatizare` is also the address the collecting program gives to publishers. */
 const TOC: TocItem[] = [
@@ -77,6 +81,7 @@ const UPDATED_ON = "2026-12-31";
 export default async function MethodologyPage() {
   const { meta } = await getPublishedData();
   const contactEmail = getContactEmail();
+  const operator = getOperatorName();
 
   return (
     <ArticlePage
@@ -109,7 +114,7 @@ export default async function MethodologyPage() {
             definiția UNODC și UN Women
             <span className="sr-only"> (se deschide într-o filă nouă)</span>
           </a>
-          , aprobată de Comisia de Statistică a ONU în 2022.
+          , aprobată de Comisia de Statistică a ONU în 2022. Numărăm și moartea provocată de o agresiune.
         </p>
         <div className="grid gap-x-12 gap-y-8 pt-3 pb-2 sm:grid-cols-2">
           {CRITERIA.map(([title, items]) => (
@@ -136,12 +141,14 @@ export default async function MethodologyPage() {
             Stop Femicidelor
             <span className="sr-only"> (se deschide într-o filă nouă)</span>
           </a>{" "}
-          le consideră femicide, chiar dacă articolul nu arată aceste semne. Și ele au ca sursă un articol din presă.
+          le consideră femicide, chiar dacă articolul nu arată aceste semne. Și ele au ca sursă un articol din presă. Deocamdată am făcut asta
+          doar pentru 2026.
         </p>
         <p>
-          Clasificarea este editorială, nu juridică. Orice persoană suspectată beneficiază de prezumția de nevinovăție până la o hotărâre
-          definitivă.
+          Clasificarea este editorială, nu juridică. „Autor” este persoana pe care presa o numește autor sau suspect. Orice persoană este
+          considerată nevinovată până la o hotărâre definitivă.
         </p>
+        <p>Numărăm și cazurile aflate în anchetă. Dacă aflăm că nu a fost femicid, corectăm sau scoatem cazul.</p>
       </ArticleSection>
 
       <ArticleSection id="data" title="Ce dată folosim?">
@@ -173,8 +180,8 @@ export default async function MethodologyPage() {
         </p>
         <p>Dacă nu știm județul, cazul intră în total, dar nu apare pe hartă.</p>
         <p>
-          Uneori apare „1–2” în loc de cifra exactă: mereu pentru minori și în datele unui singur județ. Așa, nimeni nu poate fi recunoscut
-          dintr-un grup foarte mic.
+          Uneori apare „1–2” în loc de cifra exactă: mereu pentru minori și în datele unui singur județ. Așa, nu scoatem în evidență o
+          singură persoană.
         </p>
       </ArticleDetails>
 
@@ -186,7 +193,14 @@ export default async function MethodologyPage() {
           </li>
           <li>Numerele sunt mici. O diferență între doi ani sau două județe poate fi întâmplătoare și nu arată un risc mai mare.</li>
           <li>Un an neterminat este comparat doar cu aceeași perioadă din anul dinainte.</li>
-          <li>Nu este o statistică oficială. Alte liste pot avea alte cifre, pentru că folosesc alte surse sau altă definiție.</li>
+          <li>
+            Nu este o statistică oficială. Alte liste pot avea alte cifre, pentru că folosesc alte surse sau altă definiție. De exemplu,{" "}
+            <a href={LAW_URL} target="_blank" rel="noopener noreferrer">
+              Legea nr. 53/2026
+              <span className="sr-only"> (se deschide într-o filă nouă)</span>
+            </a>{" "}
+            numește femicid orice ucidere intenționată a unei femei, indiferent de autor.
+          </li>
         </ul>
         <p>
           {meta.coverageStart && (
@@ -194,20 +208,20 @@ export default async function MethodologyPage() {
               Urmărim cazurile începând cu <time dateTime={meta.coverageStart}>{formatRomanianDate(meta.coverageStart)}</time>.{" "}
             </>
           )}
-          Cifrele se pot descărca din <Link href="/statistici">Statistici</Link>. Când le folosești, scrie sursa și data la care le-ai luat,
+          Cifrele se pot descărca din <SiteLink href="/statistici">Statistici</SiteLink>. Când le folosești, scrie sursa și data la care le-ai luat,
           pentru că se schimbă când apar informații noi.
         </p>
       </ArticleDetails>
 
       <ArticleDetails id="surse" title="Surse și corecturi">
         <p>
-          Fiecare caz trimite la articolul original. Când mai multe publicații scriu despre același caz, arătăm una singură, de regulă pe cea
-          mai de încredere.
+          Fiecare caz trimite la articolul original. Când mai multe publicații scriu despre același caz, arătăm una singură, aleasă după o
+          ordine stabilită de noi.
         </p>
         <p>Căutăm în peste 20 de publicații naționale, printre care {PUBLICATIONS}.</p>
         <p>
-          Nu republicăm articolele și nu adăugăm fotografii, adrese, nume sau detalii despre minori. Titlul este însă cel al publicației și
-          poate conține astfel de informații.
+          Nu republicăm articolele și nu adăugăm fotografii, adrese sau nume. Despre minori scriem doar „sub 18 ani”. Titlul este însă cel al
+          publicației și poate conține astfel de informații.
         </p>
         <p>
           <strong>Ai găsit o greșeală sau lipsește un caz?</strong>{" "}
@@ -231,8 +245,8 @@ export default async function MethodologyPage() {
 
       <ArticleDetails id="despre" title="Cine face acest site?">
         <p>
-          Femicid România este un proiect independent, bazat doar pe informații publice. Adună cazurile la un loc, cu aceeași metodă pentru
-          fiecare, ca ele să nu rămână știri izolate.
+          Femicid România este un proiect independent{operator && `, făcut de ${operator}`}, bazat doar pe informații publice. Adună cazurile la
+          un loc, ca ele să nu rămână știri izolate.
         </p>
         <p>
           Nu reprezintă Guvernul, Poliția, o altă instituție publică sau o organizație neguvernamentală și nu are parteneri instituționali.
@@ -245,7 +259,7 @@ export default async function MethodologyPage() {
           ) : (
             "Datele de contact vor fi publicate aici înainte de lansare."
           )}{" "}
-          Dacă ești în pericol, sună la 112 sau vezi pagina <Link href="/ajutor">Ai nevoie de ajutor?</Link>
+          Dacă ești în pericol, sună la 112 sau vezi pagina <SiteLink href="/ajutor">Ai nevoie de ajutor?</SiteLink>
         </p>
       </ArticleDetails>
 

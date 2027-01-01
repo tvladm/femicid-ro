@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Lora } from "next/font/google";
+import { SITE_OPEN_GRAPH, SITE_TITLE } from "@/lib/config/page-metadata";
 import { SITE_DESCRIPTION, SITE_NAME, getSiteUrl, isIndexingAllowed } from "@/lib/config/site";
 import "./globals.css";
 
@@ -23,20 +24,14 @@ const indexable = isIndexingAllowed();
 export const metadata: Metadata = {
   ...(siteUrl ? { metadataBase: siteUrl } : {}),
   title: {
-    default: `${SITE_NAME} — Harta cazurilor de femicid`,
+    default: SITE_TITLE,
     template: `%s — ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   // Demonstration, development and staging builds must never be indexed.
   robots: indexable ? { index: true, follow: true } : { index: false, follow: false, nocache: true },
-  openGraph: {
-    type: "website",
-    locale: "ro_RO",
-    siteName: SITE_NAME,
-    title: `${SITE_NAME} — Harta cazurilor de femicid`,
-    description: SITE_DESCRIPTION,
-  },
+  openGraph: SITE_OPEN_GRAPH,
   formatDetection: { telephone: false },
 };
 

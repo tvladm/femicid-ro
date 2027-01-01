@@ -1,20 +1,19 @@
 import { Phone } from "lucide-react";
-import type { Metadata } from "next";
 import { Container } from "@/components/ui/Container";
+import { pageMetadata } from "@/lib/config/page-metadata";
 import { QuickExit } from "./QuickExit";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Ai nevoie de ajutor?",
   description: "Numere de urgență și linii de sprijin pentru persoanele care se confruntă cu violență domestică în România.",
-};
+  canonical: "/ajutor",
+});
 
 /**
- * Contact details on this page MUST be re-verified against official sources
- * (112.ro, anes.gov.ro, anpdca.ro) before public release. See TASKS.md.
- * Phase 1 shows only the three numbers corroborated by multiple sources.
+ * Checked on 1 January 2027 against what the official sites say (sts.ro,
+ * anes.gov.ro, copii.gov.ro, e-justice.europa.eu; the addresses are in
+ * TASKS.md). Check again whenever something here changes.
  */
-const CONTACTS_OFFICIALLY_VERIFIED = false;
-
 interface Helpline {
   number: string;
   /** Digits for the tel: link. */
@@ -105,7 +104,8 @@ export default function HelpPage() {
             </h2>
             <p className="mt-3 text-[1.0625rem] leading-7 text-ink-2">
               Poliția poate emite, în situațiile de risc, un ordin de protecție provizoriu, iar instanța poate emite un ordin de protecție la
-              cererea victimei. Poți întreba despre aceste măsuri la 112, la orice secție de poliție sau la linia gratuită 0800 500 333.
+              cererea victimei. Pentru informații, mergi la orice secție de poliție sau sună la linia gratuită 0800 500 333. Dacă ești în
+              pericol, sună la 112.
             </p>
           </section>
 
@@ -115,18 +115,12 @@ export default function HelpPage() {
             </h2>
             <p className="mt-3 text-[1.0625rem] leading-7 text-ink-2">
               Te duce imediat pe un site neutru, dar nu șterge istoricul browserului. Dacă cineva îți verifică telefonul sau calculatorul,
-              folosește o fereastră privată sau alt dispozitiv și șterge istoricul după vizită.
+              folosește alt dispozitiv sau o fereastră privată. Dacă ștergi istoricul, șterge doar paginile acestui site: unul complet gol
+              poate atrage atenția.
             </p>
-            <p className="mt-3 text-[1.0625rem] leading-7 text-ink-2">Această pagină nu colectează date personale și nu are reclame.</p>
+            <p className="mt-3 text-[1.0625rem] leading-7 text-ink-2">Această pagină nu îți cere date personale și nu are reclame.</p>
           </section>
         </div>
-
-        {!CONTACTS_OFFICIALLY_VERIFIED && (
-          <p className="mt-12 max-w-[44rem] text-[0.9375rem] leading-6 text-muted">
-            Notă pentru versiunea de dezvoltare: numerele de mai sus vor fi reverificate cu sursele oficiale înainte de lansarea publică a
-            site-ului.
-          </p>
-        )}
       </Container>
       <QuickExit />
     </main>

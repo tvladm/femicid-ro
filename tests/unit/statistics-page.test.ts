@@ -158,7 +158,7 @@ describe("sentence about the ages", () => {
 
   it("names the largest group with its denominator", () => {
     expect(ageFinding(ages({ "35-44": 6, "65plus": 7, unknown: 3 })).text).toBe(
-      "Cele mai multe victime aveau 65 de ani sau mai mult. Știm vârsta pentru 13 din cele 16 victime.",
+      "Grupa de vârstă cu cele mai multe victime: 65 de ani și peste. Știm vârsta pentru 13 din cele 16 victime.",
     );
   });
 
@@ -176,7 +176,7 @@ describe("sentence about the perpetrators", () => {
 
   it("counts partners among the known relationships only", () => {
     expect(text(25, 17, false)).toBe("În 25 din cele 42 de cazuri în care știm relația, autorul era partenerul sau fostul partener al victimei.");
-    expect(text(0, 0, false)).toBe("Nu știm relația dintre autor și victimă în niciun caz.");
+    expect(text(0, 0, false)).toBe("Nu știm relația dintre autor și victimă.");
     expect(text(1, 0, false)).toBe("În singurul caz în care știm relația, autorul era partenerul sau fostul partener al victimei.");
   });
 

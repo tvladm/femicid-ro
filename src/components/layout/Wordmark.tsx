@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SiteLink } from "@/components/ui/SiteLink";
 
 interface WordmarkProps {
   className?: string;
@@ -16,8 +16,8 @@ export function Wordmark({ className = "text-[1.46875rem] md:text-[1.875rem]", a
   );
   if (!asLink) return mark;
   return (
-    <Link href="/" aria-label="femicid.ro — pagina principală" className="inline-flex items-center">
+    <SiteLink href="/" aria-label="femicid.ro — pagina principală" className="inline-flex items-center">
       {mark}
-    </Link>
+    </SiteLink>
   );
 }

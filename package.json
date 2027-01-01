@@ -16,6 +16,7 @@
     "test:e2e": "npm run build:demo && playwright test",
     "test:e2e:admin": "node --env-file-if-exists=.env.local scripts/e2e-admin-setup.ts && next build && playwright test -c playwright.admin.config.ts",
     "geo:build": "node scripts/build-geography.mjs",
+    "share:image": "node scripts/build-share-image.mjs",
     "demo:generate": "node scripts/generate-demo-data.ts",
     "check": "npm run typecheck && npm run lint && npm run test",
     "admin": "node --env-file-if-exists=.env.local scripts/admin.ts",

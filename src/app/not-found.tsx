@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { SiteChrome } from "@/components/layout/SiteChrome";
 import { Container } from "@/components/ui/Container";
 import { PillLink } from "@/components/ui/Pill";
+
+export const metadata: Metadata = { title: "Pagina nu a fost găsită" };
 
 /** Rendered outside the "(site)" layout, so it brings the public chrome itself. */
 export default function NotFound() {

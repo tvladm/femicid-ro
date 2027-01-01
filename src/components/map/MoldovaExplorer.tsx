@@ -23,7 +23,7 @@ const MOLDOVA: MapCountry = {
     map: "Harta Republicii Moldova pe raioane. Fiecare zonă poate fi selectată pentru a vedea cazurile documentate.",
     choose: "Alege o zonă",
     hint: "Selectează o zonă pe hartă sau din listă pentru a citi articolele despre fiecare caz.",
-    pending: "Abia începem să adunăm cazurile. Harta se va completa treptat.",
+    pending: "Urmează să adunăm cazurile și de aici. Harta se va completa treptat.",
   },
   credit: (
     <>

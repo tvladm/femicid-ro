@@ -40,7 +40,7 @@ test.describe("statistics", () => {
     await expect(page).toHaveURL(/\?tara=moldova&an=2025&vezi=judete$/);
     await expect(country("Republica Moldova")).toHaveAttribute("aria-current", "page");
     await expect(title(page)).toHaveText("Niciun caz adăugat încă");
-    await expect(page.getByText("Abia începem să adunăm cazurile din Republica Moldova.")).toBeVisible();
+    await expect(page.getByText("Urmează să adunăm cazurile din Republica Moldova.")).toBeVisible();
     await expect(page.getByRole("tab")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /CSV/ })).toHaveCount(0);
 
@@ -64,7 +64,7 @@ test.describe("statistics", () => {
     await expect(page.getByText("În București am documentat 12 cazuri, cele mai multe din țară.")).toBeVisible();
     await expect(page.getByText("Cazuri în 21 din cele 42 de județe (cu București).")).toBeVisible();
     await page.getByRole("tab", { name: "Victime" }).click();
-    await expect(page.getByText("Cele mai multe victime aveau 65 de ani sau mai mult. Știm vârsta pentru 27 din cele 37 de victime.")).toBeVisible();
+    await expect(page.getByText("Grupa de vârstă cu cele mai multe victime: 65 de ani și peste. Știm vârsta pentru 27 din cele 37 de victime.")).toBeVisible();
     await page.getByRole("tab", { name: "Autori" }).click();
     await expect(page.getByText(/În 25 din cele 42 de cazuri în care știm relația/)).toBeVisible();
     await expect(page.getByRole("row", { name: /^Ordin de protecție emis anterior/ })).toContainText(/\d+/);

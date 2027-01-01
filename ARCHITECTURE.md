@@ -204,7 +204,9 @@ touch the network, the database or secrets (a unit test checks this).
 
 | Module | Role |
 | --- | --- |
-| `net.ts`, `fetcher.ts` | URL validation, DNS check against private/reserved ranges (on every redirect), size/time limits, `FemicidBot` user agent, conditional requests |
+| `net.ts`, `fetcher.ts` | URL validation, DNS check against private/reserved ranges (on every redirect), limits on the size and on the whole duration of a request, `FemicidBot` user agent, conditional requests |
+| `time-limit.ts` | Interrupts the reading of a page, feed or sitemap after a few seconds, however it is written |
+| `runs.ts` | One run at a time: the row of the active run is its lock and expires by itself (no session locks behind Supabase's pooler) |
 | `robots.ts`, `host-policy.ts` | robots.txt parsing and caching (`fetch_hosts`), per-host minimum interval and `Crawl-delay` |
 | `feeds.ts`, `html.ts`, `text.ts` | RSS/Atom parsing (feeds declaring entities are rejected), page metadata (JSON-LD, Open Graph, paywall flag), readable text, Romanian folding, quote matching |
 | `extraction.ts` | `METHODOLOGY_VERSION`, the zod schema both analysers return, `sanitizeExtraction` (quotes verified against the article) |
@@ -224,7 +226,7 @@ touch the network, the database or secrets (a unit test checks this).
 | `corrections.ts` | Published cases the owner asked to have withdrawn without opening the admin area; the next synchronization withdraws each once, as an administrator's decision |
 | `case-county.ts` | County of cases whose articles name only a city: for later reports, and one pass over published cases per methodology version (no AI) |
 | `dedup.ts` | Duplicate scoring against cases and candidates (pure) |
-| `pipeline.ts` | `runSync`: advisory lock, discovery (all source kinds), backfill steps (≤ 40% of the run), claim with lease (`FOR UPDATE SKIP LOCKED`, new reports first, hosts interleaved), fetch, analyse, dedup, automatic grouping, backoff, retention cleanup, run log |
+| `pipeline.ts` | `runSync`: discovery (all source kinds; a source's links and their redirects must stay on its own site, except GDELT), backfill steps (≤ 40% of the run), claim with lease (`FOR UPDATE SKIP LOCKED`, new reports first, hosts interleaved), fetch, analyse, dedup, automatic grouping, backoff (attempts are counted before the work, so what stops a run is not tried first in the next one), retention cleanup, run log |
 | `review.ts`, `sources.ts`, `settings.ts` | Editor decisions, manual imports, source and settings mutations (transaction + version check + audit entry) |
 | `queries.ts`, `labels.ts` | Admin read models; Romanian labels and form prefills (pure) |
 

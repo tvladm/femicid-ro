@@ -1,4 +1,4 @@
-import type { AgeGroupKey } from "@/lib/classification/categories";
+import { UNKNOWN_LABEL, type AgeGroupKey } from "@/lib/classification/categories";
 import { CASE_NOUN, formatQuantity, quantityNoun } from "@/lib/formatting/plural";
 import { chartScale } from "@/lib/statistics/chart";
 import { ageFinding } from "@/lib/statistics/findings";
@@ -16,12 +16,12 @@ const AGE_LABEL: Record<AgeGroupKey, string> = {
   "45-54": "45–54",
   "55-64": "55–64",
   "65plus": "65+",
-  unknown: "Nu se știe",
+  unknown: UNKNOWN_LABEL,
 };
 
-export const SUPPRESSION_NOTE = `„${SUPPRESSED_COUNT}”: grupurile foarte mici nu au cifra exactă, ca nimeni să nu poată fi recunoscut.`;
+export const SUPPRESSION_NOTE = `„${SUPPRESSED_COUNT}”: grupurile foarte mici nu au cifra exactă, ca să nu scoatem în evidență o singură persoană.`;
 
-/** "Victime": age groups, and whether the victims lived in a town or a village. */
+/** "Victime": age groups, and whether it happened in a town or a village. */
 export function VictimsPanel({ report, onDownload }: { report: StatisticsReport; onDownload: () => void }) {
   const { county, overview, ages, areas } = report;
   const narrowScope = county !== null;
@@ -60,7 +60,7 @@ export function VictimsPanel({ report, onDownload }: { report: StatisticsReport;
           caption="Vârsta victimelor"
           headers={["Vârsta", "Victime", "Din vârstele cunoscute"]}
           rows={groups.map(({ key, label, count, shown }) => [
-            key === "unknown" ? "Nu se știe" : label,
+            label,
             shown.text,
             key === "unknown" || shown.hidden || ages.known === 0 ? "—" : `${share(count, ages.known)}%`,
           ])}
@@ -68,10 +68,10 @@ export function VictimsPanel({ report, onDownload }: { report: StatisticsReport;
       }
     >
       {ages.total > 0 && <ColumnChart label="Victime pe grupe de vârstă" marks={marks} scale={scale} />}
-      <h3 className="title-small mt-12">Unde locuiau?</h3>
+      <h3 className="title-small mt-12">Unde s-a întâmplat?</h3>
       <p className="mt-3 text-[1.0625rem] leading-7 text-ink-2 md:text-[1.125rem]">
         {areas.known === 0 ? (
-          "Nu știm în niciun caz dacă în mediul urban sau în mediul rural."
+          "Nu știm dacă în mediul urban sau în mediul rural."
         ) : (
           <>
             {cases(area.urban)} în mediul urban, {area.rural.count === 0 ? "niciunul" : area.rural.text} în mediul rural.

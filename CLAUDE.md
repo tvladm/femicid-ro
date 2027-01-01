@@ -66,6 +66,7 @@ npm run check          # typecheck + lint + unit tests
 npm run test           # unit tests (Vitest)
 npm run test:e2e       # build + Playwright e2e (chromium; desktop + mobile)
 npm run geo:build      # regenerate map geometry from data/geography/source
+npm run share:image    # regenerate public/share.jpg, the picture shown when a page is shared
 npm run demo:generate  # regenerate deterministic fictional dataset
 npm run db:start       # local Supabase (Docker); SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io if ghcr is blocked
 npm run db:import-demo # fictional dataset into the local database
@@ -98,8 +99,12 @@ production must never use demo data silently.
   /statistici); every displayed number comes from here. `report.ts` gathers everything
   /statistici and its CSV show, `findings.ts` writes the sentence above each chart (and
   says which marks are crimson), `url.ts` holds the address (keep the names stable).
+- `src/lib/config/page-metadata.ts` — title, description, canonical address and sharing data of the
+  public pages (`pageMetadata`); a page with its own `openGraph` must list the picture itself.
 - `src/components/ui/` — `Container`, `CountrySwitch`, `Pill` (`QUIET_PILL`, `PillLink`), `Segmented`,
-  `PillSelect`: the controls of the public pages. `src/components/admin/ui.tsx` — those of
+  `PillSelect`: the controls of the public pages. `SiteLink` — every link between public pages: it loads
+  the other page in advance only when somebody points at the link (`next/link` alone does it for every
+  visible link, which doubles the requests counted by the free hosting plan). `src/components/admin/ui.tsx` — those of
   the admin area. Use them instead of styling a control again.
 - `src/lib/classification/categories.ts` — age groups, relationships, area types,
   Romanian labels and URL slugs (shared by archive and statistics).
@@ -109,6 +114,9 @@ production must never use demo data silently.
   and `db-repository.ts` (reads only the `femicid.public_*` views). `public-case.ts`
   is the client-safe projection. Data sources: `demo`, `database`, `database-demo`;
   the database's `dataset_settings.kind` must match.
+- `src/lib/db/ssl.ts` — connections to Supabase are always encrypted and verified with its own root
+  certificates (use `databaseSsl` for every new `pg` client). The pooler works in transaction mode:
+  no session-level locks or settings outside a transaction.
 - `supabase/migrations/` — schema `femicid`, role `femicid_app`, RLS on every
   table, append-only `audit_logs`. New tables need RLS + a `femicid_app` policy
   (a unit test checks). See `docs/DATABASE.md`.
@@ -123,7 +131,9 @@ production must never use demo data silently.
   one-click decisions (`incident.ts`, `incident-review.ts`), cases the owner asks in chat to take
   off the site (`corrections.ts`: neutral reasons, no names; applied once by the next sync); sources stay
   disabled until an admin confirms the publisher's terms; SSRF-safe fetcher (`FemicidBot`, robots.txt, per-host
-  pauses), feeds, extraction schema + `sanitizeExtraction`, heuristic analyser
+  pauses, one time limit for the whole request); whatever reads another site's document runs inside
+  `withTimeLimit` (`time-limit.ts`), and its attempt is counted before the work; a source's links must
+  lead to its own site (GDELT excepted); one run at a time (`runs.ts`); feeds, extraction schema + `sanitizeExtraction`, heuristic analyser
   (default), optional Anthropic analyser (only with key AND DB budget > 0; cached by
   content hash + `METHODOLOGY_VERSION`), dedup, `runSync` pipeline, review actions.
   Changing the prompt, schema, heuristic or validation means bumping
@@ -185,10 +195,10 @@ phones. All UI text in Romanian with comma-below ș/ț; code and docs in English
   counts of 1–2 are suppressed in single-county statistics and always for minors.
 - Statistics: unknown is never "no"; show denominators and missing-data coverage;
   mark partial years; compare equal calendar spans only.
-- Never invent contact details: `FEMICID_CONTACT_EMAIL` is optional and pages say
-  when none is published.
+- Never invent contact details: `FEMICID_CONTACT_EMAIL` and `FEMICID_OPERATOR_NAME` (who is responsible
+  for the site) are optional while the site is private, and pages say when they are missing.
 - Demo data changes: add new random draws via a separate PRNG stream in
   `scripts/generate-demo-data.ts`, so existing counts (asserted in tests) stay stable.
-- Help-page phone numbers must be re-verified against official sources before
-  public release (see TASKS.md blocker).
+- Help-page phone numbers were checked against official sources on 1 January 2027 (the addresses are
+  in TASKS.md); check them again before changing that page.
 - Never commit secrets; configuration is documented in `.env.example`.

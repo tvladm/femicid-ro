@@ -1,16 +1,16 @@
-import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { MethodologyNote } from "@/components/cases/MethodologyNote";
 import { StatisticsExplorer } from "@/components/statistics/StatisticsExplorer";
 import { Container } from "@/components/ui/Container";
+import { pageMetadata } from "@/lib/config/page-metadata";
 import { isDemoMode } from "@/lib/config/site";
 import { getPublishedData } from "@/lib/data/published";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Statistici",
   description:
-    "Statistici despre cazurile de femicid documentate în România: pe luni, pe județe, vârsta victimelor și relația cu autorul, cu limitele datelor explicate.",
-};
+    "Statistici despre cazurile de femicid documentate în România: pe luni, pe județe, vârsta victimelor și relația dintre autor și victimă, cu limitele datelor explicate.",
+});
 
 export default async function StatisticsPage({ searchParams }: PageProps<"/statistici">) {
   const { meta, cases, today, currentYear } = await getPublishedData();

@@ -54,13 +54,13 @@ export function MoreFilters({ filters, minDate, maxDate, onChange }: FilterProps
           onChange={(v) => onChange({ age: (v || null) as ArchiveFilters["age"] })}
         />
         <FilterSelect
-          label="Relația cu autorul"
+          label="Relația cu victima"
           value={filters.relationship ?? ALL}
           options={[[ALL, "Toate relațiile"], ...RELATIONSHIPS.map((r): Option => [r.key, r.label])]}
           onChange={(v) => onChange({ relationship: (v || null) as ArchiveFilters["relationship"] })}
         />
         <FilterSelect
-          label="Mediu de rezidență"
+          label="Urban sau rural"
           value={filters.area ?? ALL}
           options={[[ALL, "Urban și rural"], ...AREAS.map((a): Option => [a.key, a.label])]}
           onChange={(v) => onChange({ area: (v || null) as ArchiveFilters["area"] })}
@@ -69,7 +69,7 @@ export function MoreFilters({ filters, minDate, maxDate, onChange }: FilterProps
         <DateInput label="Până la" value={filters.to} min={filters.from ?? minDate} max={maxDate} onChange={(to) => onChange({ to })} />
       </div>
       <p className="mt-4 px-1 text-[0.9375rem] leading-6 text-ink-2">
-        Intervalul folosește data incidentului, nu data articolului. „Informație indisponibilă” înseamnă că articolele nu spun asta.
+        Intervalul folosește data incidentului, nu data articolului. „Nu se știe” înseamnă că articolele nu spun asta.
       </p>
     </div>
   );

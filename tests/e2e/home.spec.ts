@@ -218,5 +218,6 @@ test.describe("other pages", () => {
     const response = await page.goto("/pagina-inexistenta");
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "Pagina nu a fost găsită" })).toBeVisible();
+    await expect(page).toHaveTitle("Pagina nu a fost găsită — Femicid România");
   });
 });
